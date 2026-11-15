@@ -196,6 +196,68 @@ body {
   animation: shimmer 1.4s ease-in-out infinite;
 }
 
+/* ── Metallic Silver Glow & Shimmer Animation ── */
+@keyframes silver-shimmer {
+  0% {
+    background-position: -250% 0;
+  }
+  100% {
+    background-position: 250% 0;
+  }
+}
+
+@keyframes silver-glow-pulse {
+  0%, 100% {
+    box-shadow: 0 0 15px rgba(210, 220, 235, 0.04), inset 0 0 12px rgba(210, 220, 235, 0.02);
+    border-color: rgba(226, 232, 240, 0.09);
+  }
+  50% {
+    box-shadow: 0 0 25px rgba(226, 232, 240, 0.16), inset 0 0 18px rgba(226, 232, 240, 0.06);
+    border-color: rgba(226, 232, 240, 0.26);
+  }
+}
+
+@keyframes silver-badge-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 4px rgba(226, 232, 240, 0.15));
+  }
+  50% {
+    filter: drop-shadow(0 0 10px rgba(226, 232, 240, 0.35));
+  }
+}
+
+.skeleton-silver,
+.silver-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.03) 0%,
+    rgba(203, 213, 225, 0.09) 25%,
+    rgba(241, 245, 249, 0.25) 50%,
+    rgba(203, 213, 225, 0.09) 75%,
+    rgba(255, 255, 255, 0.03) 100%
+  );
+  background-size: 250% 100%;
+  animation: silver-shimmer 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  box-shadow: 0 0 14px rgba(226, 232, 240, 0.05);
+}
+
+.silver-glow-card {
+  background-color: #11141a;
+  border: 1px solid rgba(226, 232, 240, 0.1);
+  animation: silver-glow-pulse 3.5s ease-in-out infinite;
+}
+
+.silver-shimmer-badge {
+  background: linear-gradient(
+    90deg,
+    rgba(226, 232, 240, 0.1) 0%,
+    rgba(255, 255, 255, 0.25) 50%,
+    rgba(226, 232, 240, 0.1) 100%
+  );
+  background-size: 200% 100%;
+  animation: silver-shimmer 2s ease-in-out infinite, silver-badge-glow 3s ease-in-out infinite;
+}
+
 /* ── Smooth default transitions ── */
 *,
 *::before,

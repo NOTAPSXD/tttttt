@@ -5,6 +5,7 @@ import { connectDB, Server } from "@/lib/db";
 import { isAdmin } from "@/lib/permissions";
 import { logAudit } from "@/lib/audit";
 import { parseBody, renameSchema } from "@/lib/validation";
+import { invalidateClientCache } from "@/lib/client-data";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
     try {
@@ -29,6 +30,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
 
         const trimmed = name.trim();
         const updatedServer = await Server.findByIdAndUpdate(id, { name: trimmed }, { new: true });
+        invalidateClientCache(String(server.ownerId || ""), id);
 
         const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || undefined;
         await logAudit(

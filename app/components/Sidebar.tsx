@@ -41,6 +41,11 @@ export default function Sidebar({ user }: { user: any }) {
     const [open, setOpen] = useState(false);
     const routes      = ctx === "ADMIN" ? adminRoutes : clientRoutes;
 
+    // Close mobile drawer on route change
+    useEffect(() => {
+        setOpen(false);
+    }, [pathname]);
+
     // Close mobile drawer on Escape key
     useEffect(() => {
         if (!open) return;
@@ -63,27 +68,42 @@ export default function Sidebar({ user }: { user: any }) {
         };
     }, [open]);
 
-    const SidebarContent = () => (
-        <div className="flex h-full w-[240px] flex-col bg-[#0a0c10] text-[#e6e8ec] select-none">
-            {/* Header: Logo + App Name */}
+    const SidebarContent = ({ isMobile }: { isMobile?: boolean }) => (
+        <div className={cn(
+            "flex h-full flex-col bg-[#0a0c10] text-[#e6e8ec] select-none",
+            isMobile ? "w-full" : "w-[240px]"
+        )}>
+            {/* Header: Logo + App Name (+ Close button on mobile) */}
             <div
-                className="flex h-16 shrink-0 items-center gap-3 px-5"
+                className="flex h-16 shrink-0 items-center justify-between px-5"
                 style={{ borderBottom: "1px solid #1f242d" }}
             >
-                <div
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#11141a]"
-                    style={{ border: "1px solid #1f242d" }}
-                >
-                    <img src="/logo.png" alt="VexaNode" className="h-4 w-4 object-contain" />
+                <div className="flex items-center gap-3 min-w-0">
+                    <div
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[8px] bg-[#11141a]"
+                        style={{ border: "1px solid #1f242d" }}
+                    >
+                        <img src="/logo.png" alt="VexaNode" className="h-4 w-4 object-contain" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                        <span className="block text-[13px] font-semibold tracking-wider text-[#e6e8ec]">
+                            VEXANODE
+                        </span>
+                        <span className="block text-[10px] font-medium uppercase tracking-wider text-[#8b93a1]">
+                            {ctx === "ADMIN" ? "Admin Panel" : "Client Portal"}
+                        </span>
+                    </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                    <span className="block text-[13px] font-semibold tracking-wider text-[#e6e8ec]">
-                        VEXANODE
-                    </span>
-                    <span className="block text-[10px] font-medium uppercase tracking-wider text-[#8b93a1]">
-                        {ctx === "ADMIN" ? "Admin Panel" : "Client Portal"}
-                    </span>
-                </div>
+
+                {isMobile && (
+                    <button
+                        onClick={() => setOpen(false)}
+                        className="flex h-8 w-8 items-center justify-center rounded-[8px] bg-white/[0.05] hover:bg-white/[0.1] text-[#8b93a1] hover:text-[#e6e8ec] transition-colors active:scale-95 ml-2"
+                        aria-label="Close navigation menu"
+                    >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                )}
             </div>
 
             {/* Navigation Body */}
@@ -110,7 +130,7 @@ export default function Sidebar({ user }: { user: any }) {
                     </span>
                 </div>
 
-                {/* Nav Links with single-line labels (no tiny subtitles) */}
+                {/* Nav Links */}
                 {routes.map((route) => {
                     const active =
                         pathname === route.href ||
@@ -122,14 +142,11 @@ export default function Sidebar({ user }: { user: any }) {
                             href={route.href}
                             onClick={() => setOpen(false)}
                             className={cn(
-                                "flex items-center gap-2.5 rounded-[8px] px-3 py-2.5 text-[13px] font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:outline-none min-h-[40px]",
+                                "flex items-center gap-2.5 rounded-[8px] px-3 py-2.5 text-[13px] font-medium transition-all duration-150 focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:outline-none min-h-[42px]",
                                 active
-                                    ? "bg-[#11141a] text-[#e6e8ec]"
-                                    : "text-[#8b93a1] hover:bg-[#11141a]/60 hover:text-[#e6e8ec]"
+                                    ? "bg-gradient-to-r from-blue-500/15 via-[#131926] to-[#11141a] text-white border border-blue-500/30 shadow-[0_0_12px_rgba(59,130,246,0.12)] font-semibold"
+                                    : "text-[#8b93a1] hover:bg-white/[0.04] hover:text-[#e6e8ec] border border-transparent"
                             )}
-                            style={{
-                                border: active ? "1px solid #1f242d" : "1px solid transparent",
-                            }}
                             aria-current={active ? "page" : undefined}
                         >
                             <route.icon
@@ -147,7 +164,7 @@ export default function Sidebar({ user }: { user: any }) {
 
             {/* Footer: User profile + Sign out */}
             <div
-                className="shrink-0 p-4"
+                className="shrink-0 p-4 bg-[#0a0c10]"
                 style={{ borderTop: "1px solid #1f242d" }}
             >
                 {/* User Row */}
@@ -172,7 +189,7 @@ export default function Sidebar({ user }: { user: any }) {
                 {/* Sign Out Button */}
                 <button
                     onClick={() => signOut({ callbackUrl: "/login" })}
-                    className="flex w-full items-center justify-center gap-2 rounded-[8px] px-3 py-2 text-[12px] font-semibold text-[#8b93a1] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:outline-none min-h-[36px]"
+                    className="flex w-full items-center justify-center gap-2 rounded-[8px] px-3 py-2 text-[12px] font-semibold text-[#8b93a1] hover:text-[#ef4444] hover:bg-[#ef4444]/10 transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:outline-none min-h-[38px]"
                     style={{ border: "1px solid #1f242d" }}
                     aria-label="Sign out of your account"
                 >
@@ -185,22 +202,24 @@ export default function Sidebar({ user }: { user: any }) {
 
     return (
         <>
-            {/* Mobile Menu Hamburger Button */}
-            <button
-                onClick={() => setOpen(!open)}
-                className="md:hidden fixed top-3 left-4 z-[90] flex h-11 w-11 items-center justify-center rounded-[8px] bg-[#11141a] text-[#8b93a1] hover:text-[#e6e8ec] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:outline-none"
-                style={{ border: "1px solid #1f242d" }}
-                aria-label={open ? "Close navigation menu" : "Open navigation menu"}
-                aria-expanded={open}
-            >
-                {open ? <X className="h-4 w-4" aria-hidden="true" /> : <Menu className="h-4 w-4" aria-hidden="true" />}
-            </button>
+            {/* Mobile Menu Hamburger Button (shown when drawer is closed) */}
+            {!open && (
+                <button
+                    onClick={() => setOpen(true)}
+                    className="md:hidden fixed top-2.5 left-4 z-[40] flex h-9 w-9 items-center justify-center rounded-[8px] bg-[#11141a] text-[#8b93a1] hover:text-[#e6e8ec] transition-all duration-150 focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:outline-none active:scale-95"
+                    style={{ border: "1px solid #1f242d" }}
+                    aria-label="Open navigation menu"
+                    aria-expanded="false"
+                >
+                    <Menu className="h-4 w-4" aria-hidden="true" />
+                </button>
+            )}
 
             {/* Mobile Drawer Backdrop */}
             {open && (
                 <div
                     onClick={() => setOpen(false)}
-                    className="md:hidden fixed inset-0 z-[80] bg-black/60 transition-opacity duration-150"
+                    className="md:hidden fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm transition-opacity duration-200"
                     aria-hidden="true"
                 />
             )}
@@ -216,7 +235,7 @@ export default function Sidebar({ user }: { user: any }) {
             {/* Mobile Drawer Sidebar */}
             <div
                 className={cn(
-                    "md:hidden fixed inset-y-0 left-0 z-[85] h-full w-[240px] transform transition-transform duration-150 ease-in-out motion-reduce:transition-none",
+                    "md:hidden fixed inset-y-0 left-0 z-[85] h-full w-[280px] max-w-[85vw] transform transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] shadow-2xl shadow-black/80",
                     open ? "translate-x-0" : "-translate-x-full"
                 )}
                 style={{ borderRight: "1px solid #1f242d" }}
@@ -224,7 +243,7 @@ export default function Sidebar({ user }: { user: any }) {
                 aria-modal="true"
                 aria-label="Mobile Navigation Drawer"
             >
-                <SidebarContent />
+                <SidebarContent isMobile />
             </div>
         </>
     );

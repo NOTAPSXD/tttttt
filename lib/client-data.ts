@@ -18,6 +18,52 @@ import {
     resolveServerStatus,
 } from "@/lib/clientserver";
 
+// ── In-Memory Caching System for High Performance ──────────────
+interface CacheEntry<T> {
+    data: T;
+    timestamp: number;
+}
+
+const DASHBOARD_CACHE_TTL_MS = 15_000;      // 15 seconds for aggregated dashboard
+const SERVER_PAYLOAD_CACHE_TTL_MS = 20_000; // 20 seconds for upstream provider payload
+const TASKS_CACHE_TTL_MS = 30_000;          // 30 seconds for tasks list
+const SERVER_DETAIL_CACHE_TTL_MS = 15_000;  // 15 seconds for single server detail view
+
+const dashboardCache = new Map<string, CacheEntry<ClientDashboardData>>();
+const serverPayloadCache = new Map<string, CacheEntry<ServerProviderPayload>>();
+const tasksCache = new Map<string, CacheEntry<ClientTask[]>>();
+const serverDetailCache = new Map<string, CacheEntry<{ initial: ClientServer; providerServerId: string; providerType: string }>>();
+
+export function invalidateClientCache(userId?: string, serverId?: string) {
+    if (userId) {
+        dashboardCache.delete(userId);
+        for (const key of serverDetailCache.keys()) {
+            if (key.endsWith(`:${userId}`)) {
+                serverDetailCache.delete(key);
+            }
+        }
+    }
+    if (serverId) {
+        serverPayloadCache.delete(serverId);
+        for (const [key] of serverDetailCache.entries()) {
+            if (key.startsWith(`${serverId}:`)) {
+                serverDetailCache.delete(key);
+            }
+        }
+        for (const key of tasksCache.keys()) {
+            if (key.includes(serverId)) {
+                tasksCache.delete(key);
+            }
+        }
+    }
+    if (!userId && !serverId) {
+        dashboardCache.clear();
+        serverPayloadCache.clear();
+        tasksCache.clear();
+        serverDetailCache.clear();
+    }
+}
+
 // ── Account ──────────────────────────────────────────────────
 
 export async function fetchClientUser(userId: string): Promise<ClientAccount | null> {
@@ -52,13 +98,28 @@ export interface ServerProviderPayload {
     state: ProviderState | null;
 }
 
-export async function buildServerProviderPayload(db: Record<string, any>): Promise<ServerProviderPayload> {
+export async function buildServerProviderPayload(
+    db: Record<string, any>,
+    options?: { forceFresh?: boolean }
+): Promise<ServerProviderPayload> {
+    const pId = db.providerServerId ?? db._id;
+    const cacheKey = `${db.providerType || "virtfusion"}:${pId}`;
+
+    if (!options?.forceFresh) {
+        const cached = serverPayloadCache.get(cacheKey);
+        if (cached && Date.now() - cached.timestamp < SERVER_PAYLOAD_CACHE_TTL_MS) {
+            return cached.data;
+        }
+    }
+
     const adapter = getAdapterForServer(db);
     const [raw, state] = await Promise.all([
         adapter.getUpstream(db.providerServerId).catch(() => null),
         adapter.getState(db.providerServerId).catch(() => null),
     ]);
-    return { raw, state };
+    const payload = { raw, state };
+    serverPayloadCache.set(cacheKey, { data: payload, timestamp: Date.now() });
+    return payload;
 }
 
 // ── Low-level server mapping ─────────────────────────────────
@@ -148,15 +209,27 @@ function mapTask(raw: any, server: ClientServer): ClientTask | null {
     };
 }
 
-export async function fetchClientTasks(servers: ClientServer[]): Promise<ClientTask[]> {
+export async function fetchClientTasks(
+    servers: ClientServer[],
+    options?: { forceFresh?: boolean }
+): Promise<ClientTask[]> {
     const batches = await Promise.all(
         servers.map(async (server) => {
             if (server.virtfusionId == null) return [] as ClientTask[];
+            const cacheKey = `${server.providerType || "virtfusion"}:${server.virtfusionId}`;
+            if (!options?.forceFresh) {
+                const cached = tasksCache.get(cacheKey);
+                if (cached && Date.now() - cached.timestamp < TASKS_CACHE_TTL_MS) {
+                    return cached.data;
+                }
+            }
             try {
                 const adapter = getAdapterForServer({ providerType: server.providerType ?? "virtfusion" });
                 const data = await adapter.getTasks(server.virtfusionId);
                 const list = Array.isArray(data) ? data : [];
-                return list.map((t: any) => mapTask(t, server)).filter(Boolean) as ClientTask[];
+                const mapped = list.map((t: any) => mapTask(t, server)).filter(Boolean) as ClientTask[];
+                tasksCache.set(cacheKey, { data: mapped, timestamp: Date.now() });
+                return mapped;
             } catch (e) {
                 return [] as ClientTask[];
             }
@@ -199,7 +272,17 @@ function buildTrafficSummary(servers: ClientServer[]): TrafficSummary {
 
 // ── Main aggregation ─────────────────────────────────────────
 
-export async function fetchClientDashboardData(userId: string): Promise<ClientDashboardData | null> {
+export async function fetchClientDashboardData(
+    userId: string,
+    options?: { forceFresh?: boolean }
+): Promise<ClientDashboardData | null> {
+    if (!options?.forceFresh) {
+        const cached = dashboardCache.get(userId);
+        if (cached && Date.now() - cached.timestamp < DASHBOARD_CACHE_TTL_MS) {
+            return cached.data;
+        }
+    }
+
     try {
         await connectDB();
 
@@ -210,7 +293,9 @@ export async function fetchClientDashboardData(userId: string): Promise<ClientDa
 
         if (!user) return null;
 
-        const payloads = await Promise.all(dbServers.map((s: any) => buildServerProviderPayload(s)));
+        const payloads = await Promise.all(
+            dbServers.map((s: any) => buildServerProviderPayload(s, options))
+        );
 
         const servers = dbServers.map((doc: any, i: number) => mapServer(doc, payloads[i]));
 
@@ -224,10 +309,10 @@ export async function fetchClientDashboardData(userId: string): Promise<ClientDa
             if (s.state?.running) runningServers++;
         });
 
-        const tasks = await fetchClientTasks(servers);
+        const tasks = await fetchClientTasks(servers, options);
         const traffic = buildTrafficSummary(servers);
 
-        return {
+        const data: ClientDashboardData = {
             servers,
             totalCpu,
             totalRamMb,
@@ -236,21 +321,41 @@ export async function fetchClientDashboardData(userId: string): Promise<ClientDa
             traffic,
             tasks,
         };
+
+        dashboardCache.set(userId, { data, timestamp: Date.now() });
+        return data;
     } catch (e) {
         console.error("fetchClientDashboardData error:", e);
+        const stale = dashboardCache.get(userId);
+        if (stale) return stale.data;
         return null;
     }
 }
 
 // ── Single-server record for the detail page ─────────────────
 
-export async function fetchClientServer(docId: string, userId: string) {
+export async function fetchClientServer(
+    docId: string,
+    userId: string,
+    options?: { forceFresh?: boolean }
+) {
+    const cacheKey = `${docId}:${userId}`;
+    if (!options?.forceFresh) {
+        const cached = serverDetailCache.get(cacheKey);
+        if (cached && Date.now() - cached.timestamp < SERVER_DETAIL_CACHE_TTL_MS) {
+            return cached.data;
+        }
+    }
+
     await connectDB();
     const doc: any = await Server.findOne({ _id: docId, ownerId: userId }).lean();
     if (!doc) return null;
-    const payload = await buildServerProviderPayload(doc);
+    const payload = await buildServerProviderPayload(doc, options);
     const initial = mapServer(doc, payload);
-    return { initial, providerServerId: doc.providerServerId!, providerType: doc.providerType! };
+    const result = { initial, providerServerId: doc.providerServerId!, providerType: doc.providerType! };
+
+    serverDetailCache.set(cacheKey, { data: result, timestamp: Date.now() });
+    return result;
 }
 
 export { mapServer };

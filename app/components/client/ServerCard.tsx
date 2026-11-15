@@ -5,6 +5,7 @@ import { Bookmark, ArrowUpRight, Copy, Check, Cpu, MemoryStick } from "lucide-re
 import { useState } from "react";
 import { toast } from "sonner";
 import { StatusDot } from "@/app/components/ui/primitives";
+import { Skeleton } from "@/app/components/ui/skeleton";
 import OsIcon from "@/app/components/client/OsIcon";
 import { ClientServer, formatGib } from "@/lib/clientserver";
 
@@ -18,22 +19,22 @@ interface ServerCardProps {
 export function ServerCardSkeleton({ variant = "compact" }: { variant?: "compact" | "list" }) {
     return (
         <div
-            className="rounded-[8px] bg-[#11141a] p-4.5 border border-[#1f242d]"
+            className="rounded-[8px] p-4.5 silver-glow-card"
             aria-hidden="true"
         >
             <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                    <div className="h-9 w-9 rounded-[8px] bg-[#1f242d] animate-pulse" />
+                    <Skeleton className="h-9 w-9 rounded-[8px]" />
                     <div className="space-y-1.5">
-                        <div className="h-3.5 w-28 rounded bg-[#1f242d] animate-pulse" />
-                        <div className="h-2.5 w-20 rounded bg-[#1f242d] animate-pulse" />
+                        <Skeleton className="h-3.5 w-28" />
+                        <Skeleton className="h-2.5 w-20" />
                     </div>
                 </div>
-                <div className="h-5 w-16 rounded-[4px] bg-[#1f242d] animate-pulse" />
+                <Skeleton className="h-5 w-16 rounded-[4px]" />
             </div>
-            <div className="mt-4 flex items-center justify-between border-t border-[#1f242d] pt-3">
-                <div className="h-6 w-28 rounded bg-[#1f242d] animate-pulse" />
-                <div className="h-6 w-16 rounded bg-[#1f242d] animate-pulse" />
+            <div className="mt-4 flex items-center justify-between border-t border-white/[0.06] pt-3">
+                <Skeleton className="h-5 w-28" />
+                <Skeleton className="h-5 w-16" />
             </div>
         </div>
     );

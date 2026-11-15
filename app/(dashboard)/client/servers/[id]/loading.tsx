@@ -19,7 +19,7 @@ export default function ServerDetailLoading() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {Array.from({ length: 4 }).map((_, i) => (
-                    <div key={i} className="rounded-xl border border-stroke bg-surface p-4">
+                    <div key={i} className="rounded-xl p-4 silver-glow-card">
                         <Skeleton className="h-4 w-28" />
                         <Skeleton className="mt-3 h-4 w-14" />
                         <Skeleton className="mt-3 h-2 w-full rounded-full" />
@@ -28,7 +28,7 @@ export default function ServerDetailLoading() {
                 ))}
             </div>
 
-            <div className="rounded-xl border border-stroke bg-surface p-4">
+            <div className="rounded-xl p-4 silver-glow-card">
                 <Skeleton className="h-4 w-32" />
                 <div className="mt-4 flex gap-2">
                     {[1, 2, 3, 4, 5].map((i) => (

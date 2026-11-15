@@ -10,6 +10,7 @@
  */
 import React from "react";
 import { StatusDot } from "@/app/components/ui/primitives";
+import { Skeleton } from "@/app/components/ui/skeleton";
 import type { ServerTone } from "@/lib/clientserver";
 
 export interface StatCardProps {
@@ -92,16 +93,13 @@ export function StatCard({
 
 export function StatCardSkeleton() {
     return (
-        <div
-            className="rounded-[8px] bg-[#11141a] p-4.5"
-            style={{ border: "1px solid #1f242d" }}
-        >
+        <div className="rounded-[8px] p-4.5 silver-glow-card">
             <div className="flex items-center justify-between mb-3">
-                <div className="h-3 w-20 rounded bg-[#1f242d] animate-pulse" />
-                <div className="h-3.5 w-3.5 rounded bg-[#1f242d] animate-pulse" />
+                <Skeleton className="h-3 w-20" />
+                <Skeleton className="h-3.5 w-3.5 rounded-full" />
             </div>
-            <div className="h-6 w-16 rounded bg-[#1f242d] animate-pulse mb-2" />
-            <div className="h-3 w-28 rounded bg-[#1f242d] animate-pulse" />
+            <Skeleton className="h-6 w-16 mb-2" />
+            <Skeleton className="h-3 w-28" />
         </div>
     );
 }

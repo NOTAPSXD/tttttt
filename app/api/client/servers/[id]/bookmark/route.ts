@@ -4,6 +4,7 @@ import { isValidObjectId } from "mongoose";
 import { authOptions } from "@/lib/auth";
 import { connectDB, Server } from "@/lib/db";
 import { parseBody, bookmarkSchema } from "@/lib/validation";
+import { invalidateClientCache } from "@/lib/client-data";
 
 export async function PATCH(
     req: NextRequest,
@@ -37,6 +38,8 @@ export async function PATCH(
         if (!updated) {
             return NextResponse.json({ error: "Server not found" }, { status: 404 });
         }
+
+        invalidateClientCache(session.user.id, id);
 
         return NextResponse.json({ success: true, bookmarked: !!updated.bookmarked });
     } catch (e) {

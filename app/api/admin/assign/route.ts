@@ -7,6 +7,7 @@ import { getAdapter } from "@/lib/providers";
 import { isAdmin } from "@/lib/permissions";
 import { sendEmail } from "@/lib/email";
 import { parseBody, assignSchema } from "@/lib/validation";
+import { invalidateClientCache } from "@/lib/client-data";
 
 export async function POST(req: Request) {
     const session = await getServerSession(authOptions);
@@ -95,6 +96,8 @@ export async function POST(req: Request) {
                 console.warn("[assign] failed to send email notification:", err);
             }
         }
+
+        invalidateClientCache(userId, result.serverId);
 
         return NextResponse.json({
             success: true,

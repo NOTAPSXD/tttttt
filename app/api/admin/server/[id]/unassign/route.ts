@@ -5,6 +5,7 @@ import { connectDB, Server } from "@/lib/db";
 import { unassignServer } from "@/lib/ownership";
 import { isAdmin } from "@/lib/permissions";
 import { parseBody, unassignSchema } from "@/lib/validation";
+import { invalidateClientCache } from "@/lib/client-data";
 
 /**
  * Soft unassign: detach ownership and close the active assignment. The server
@@ -32,6 +33,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         if (!result.ok) {
             return NextResponse.json({ error: result.error }, { status: result.status });
         }
+
+        invalidateClientCache(undefined, id);
 
         return NextResponse.json({ success: true, serverId: result.serverId });
     } catch (error) {

@@ -8,6 +8,7 @@ import { sendEmail } from "@/lib/email";
 import { notifyUser, logAudit, providerErrorToResponse } from "@/lib/audit";
 import { rateLimit } from "@/lib/rate-limit";
 import { parseBody, powerActionSchema } from "@/lib/validation";
+import { invalidateClientCache } from "@/lib/client-data";
 
 const VALID_ACTIONS = ["boot", "shutdown", "powerOff", "restart"] as const;
 
@@ -52,6 +53,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
         const result = await adapter.power(server.providerServerId, action);
 
         if (result.success) {
+            invalidateClientCache(String(server.ownerId || ""), id);
             const user = server.ownerId ? await User.findById(server.ownerId).lean() : null;
             const actionMap: Record<string, string> = {
                 boot: "Started",

@@ -9,7 +9,7 @@ export function cn(...inputs: ClassValue[]) {
 export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
     return (
         <div
-            className={cn("rounded-[6px] bg-[#1a1f2a]/60 animate-pulse", className)}
+            className={cn("rounded-[6px] bg-[#121620] skeleton-silver", className)}
             aria-hidden="true"
             {...props}
         />
@@ -24,7 +24,7 @@ export function CardSkeleton({ className }: { className?: string }) {
     return (
         <div
             className={cn(
-                "rounded-[8px] bg-[#11141a] p-5 border border-[#1f242d] space-y-4",
+                "rounded-[8px] p-5 space-y-4 silver-glow-card",
                 className
             )}
             aria-hidden="true"
