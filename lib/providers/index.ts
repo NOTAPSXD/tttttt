@@ -1,10 +1,12 @@
 import { ProviderAdapter, ProviderCapabilities, ProviderType } from './types';
 import { virtfusionAdapter } from './virtfusion';
 import { manualAdapter } from './manual';
+import { virtualizorAdapter } from './virtualizor';
 
 export * from './types';
 export { virtfusionAdapter } from './virtfusion';
 export { manualAdapter } from './manual';
+export { virtualizorAdapter } from './virtualizor';
 
 const capabilitiesCache = new Map<ProviderType, ProviderCapabilities>();
 
@@ -19,7 +21,10 @@ export async function getCapabilities(providerType: ProviderType = 'virtfusion')
 }
 
 export function getAdapter(providerType?: string | null): ProviderAdapter {
-    return String(providerType || 'virtfusion') === 'manual' ? manualAdapter : virtfusionAdapter;
+    const type = String(providerType || 'virtfusion').toLowerCase();
+    if (type === 'manual') return manualAdapter;
+    if (type === 'virtualizor' || type === 'ateex' || type === 'ateexcloud') return virtualizorAdapter;
+    return virtfusionAdapter;
 }
 
 /** Select the adapter for a DB server record. */

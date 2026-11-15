@@ -43,7 +43,15 @@ interface UserProps {
     role: string;
 }
 
-export default function ServerAssigner({ servers: initialServers, users }: { servers: ServerProps[], users: UserProps[] }) {
+export default function ServerAssigner({
+    servers: initialServers,
+    users,
+    providerType = 'virtfusion',
+}: {
+    servers: ServerProps[];
+    users: UserProps[];
+    providerType?: 'virtfusion' | 'virtualizor';
+}) {
     const [servers, setServers] = useState(initialServers);
     const [viewMode, setViewMode] = useState<'UNASSIGNED' | 'ASSIGNED'>('UNASSIGNED');
     const [searchTerm, setSearchTerm] = useState("");
@@ -125,6 +133,8 @@ export default function ServerAssigner({ servers: initialServers, users }: { ser
         try {
             const res = await axios.post("/api/admin/assign", {
                 virtfusionId: selectedServer.id,
+                providerServerId: selectedServer.id,
+                providerType,
                 userId: selectedUserId,
                 notify: notifyUser
             });

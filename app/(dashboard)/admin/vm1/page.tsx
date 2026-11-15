@@ -1,0 +1,241 @@
+import { connectDB, User, Server } from "@/lib/db";
+import { getAdapter } from "@/lib/providers";
+import { getSyncCounts } from "@/lib/sync";
+import { isAdmin, normalizeRole } from "@/lib/permissions";
+import { Server as ServerIcon, Cpu, Database, HardDrive, Layers, ArrowLeft, RefreshCw, Zap, Shield, CheckCircle2 } from "lucide-react";
+import Link from "next/link";
+import ServerAssigner from "@/app/components/ServerAssigner";
+import OrphanedServers from "@/app/components/OrphanedServers";
+
+export default async function Vm1AspirePage() {
+    await connectDB();
+
+    // 1. Users for assigner modal
+    const usersData = await User.find().select("name email role status suspended").lean();
+    const serverCounts = await Server.aggregate([{ $group: { _id: "$ownerId", count: { $sum: 1 } } }]);
+    const countMap = new Map(serverCounts.map((s: any) => [s._id ? String(s._id) : null, s.count]));
+
+    const users = usersData.map((u: any) => ({
+        id: String(u._id),
+        _id: String(u._id),
+        name: u.name || "User",
+        email: u.email || "",
+        role: normalizeRole(u.role),
+        status: u.suspended ? "suspended" : u.status || "active",
+        _count: { servers: countMap.get(String(u._id)) || 0 },
+    }));
+
+    // 2. DB assignments for VirtFusion/Aspire
+    let dbServers: any[] = [];
+    try {
+        const rawDbServers = await Server.find({
+            $or: [
+                { providerType: "virtfusion" },
+                { providerType: { $exists: false } },
+                { providerType: null },
+            ],
+        }).populate("ownerId").lean();
+
+        dbServers = rawDbServers.map((s: any) => ({
+            ...s,
+            id: String(s._id),
+            _id: String(s._id),
+            user: s.ownerId
+                ? { ...s.ownerId, id: String(s.ownerId._id), _id: String(s.ownerId._id) }
+                : null,
+            userId: s.ownerId ? String(s.ownerId._id) : null,
+        }));
+    } catch (e) {
+        console.error("DB Error", e);
+    }
+
+    // 3. Provider catalog (VirtFusion upstream)
+    let vfServers: any[] = [];
+    try {
+        const adapter = getAdapter("virtfusion");
+        vfServers = (await adapter.listUpstream()) || [];
+    } catch (e: any) {
+        console.warn("[vm1] VirtFusion upstream catalog unavailable:", e?.message || e);
+    }
+
+    // 4. Merge provider catalog with DB assignments
+    const dbServerMap = new Map(
+        dbServers.filter((s: any) => !s.providerDeletedAt).map((s: any) => [s.providerServerId, s])
+    );
+
+    const combinedServers = vfServers.map((vf: any) => {
+        const db = dbServerMap.get(vf.id);
+        return {
+            ...vf,
+            assignedTo: db?.user || null,
+            localId: db?.id || null,
+            renewalDate: db?.renewalDate || null,
+        };
+    });
+
+    const totalServersCount = vfServers.length;
+    const assignedServersCount = combinedServers.filter((s: any) => s.assignedTo).length;
+    const unassignedServersCount = Math.max(0, totalServersCount - assignedServersCount);
+    const runningServersCount = combinedServers.filter(
+        (s: any) => s.state?.running === true || s.status === "RUNNING"
+    ).length;
+
+    const totalCpu = vfServers.reduce(
+        (acc, s) => acc + (parseInt(String(s.cpu || "").match(/\d+/)?.[0] || "0") || 0),
+        0
+    );
+    const totalRam = vfServers.reduce(
+        (acc, s) => acc + (parseInt(String(s.memory || "").match(/\d+/)?.[0] || "0") || 0),
+        0
+    );
+
+    const serializedUsers = users;
+    const serializedCombinedServers = JSON.parse(JSON.stringify(combinedServers));
+
+    const cardBaseClass = "bg-[#09090b] border border-zinc-800 p-5 rounded-xl transition-all duration-300 hover:border-zinc-700";
+
+    return (
+        <div className="space-y-8 animate-slide-up pb-16 w-full">
+            {/* Breadcrumb & Header */}
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div>
+                    <div className="flex items-center gap-2 mb-2">
+                        <Link
+                            href="/admin"
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-white transition-colors"
+                        >
+                            <ArrowLeft className="w-3.5 h-3.5" /> Back to Overview
+                        </Link>
+                        <span className="text-zinc-600">•</span>
+                        <span className="text-xs font-mono text-blue-400 font-semibold px-2 py-0.5 rounded bg-blue-950/40 border border-blue-900/50">
+                            CLUSTER VM1
+                        </span>
+                    </div>
+                    <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight flex items-center gap-3">
+                        <ServerIcon className="w-8 h-8 text-blue-500" />
+                        VM1 — Aspire Infrastructure
+                    </h2>
+                    <p className="text-zinc-400 mt-1.5 text-sm md:text-base">
+                        VirtFusion hypervisors, automated instance provisioning, and client resource allocation.
+                    </p>
+                </div>
+
+                <div className="flex items-center gap-3 w-full md:w-auto">
+                    <Link
+                        href="/admin/vm2"
+                        className="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2"
+                    >
+                        Switch to VM2 (Ateex) &rarr;
+                    </Link>
+                </div>
+            </div>
+
+            {/* Top Stat Cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className={cardBaseClass}>
+                    <div className="flex items-center justify-between mb-3">
+                        <div className="w-10 h-10 rounded-lg bg-zinc-900 flex items-center justify-center border border-zinc-800 text-blue-400">
+                            <ServerIcon className="w-5 h-5" />
+                        </div>
+                        <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-blue-950/40 border border-blue-900/60 text-blue-400">
+                            VirtFusion
+                        </span>
+                    </div>
+                    <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Total Instances</p>
+                    <h3 className="text-3xl font-bold text-white mt-1">{totalServersCount}</h3>
+                    <div className="mt-3 flex items-center gap-2 text-xs text-zinc-400 border-t border-zinc-800/60 pt-3">
+                        <span className="text-blue-400 font-semibold">{assignedServersCount} Assigned</span>
+                        <span className="text-zinc-600">•</span>
+                        <span>{unassignedServersCount} Available</span>
+                    </div>
+                </div>
+
+                <div className={cardBaseClass}>
+                    <div className="flex items-center justify-between mb-3">
+                        <div className="w-10 h-10 rounded-lg bg-zinc-900 flex items-center justify-center border border-zinc-800 text-emerald-400">
+                            <Zap className="w-5 h-5" />
+                        </div>
+                        <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-emerald-950/40 border border-emerald-900/60 text-emerald-400">
+                            Active
+                        </span>
+                    </div>
+                    <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Running Status</p>
+                    <h3 className="text-3xl font-bold text-white mt-1">{runningServersCount}</h3>
+                    <div className="mt-3 flex items-center gap-2 text-xs text-emerald-400 border-t border-zinc-800/60 pt-3">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        <span>Online & Operational</span>
+                    </div>
+                </div>
+
+                <div className={cardBaseClass}>
+                    <div className="flex items-center justify-between mb-3">
+                        <div className="w-10 h-10 rounded-lg bg-zinc-900 flex items-center justify-center border border-zinc-800 text-amber-400">
+                            <Cpu className="w-5 h-5" />
+                        </div>
+                        <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400">
+                            vCPU
+                        </span>
+                    </div>
+                    <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Allocated Compute</p>
+                    <h3 className="text-3xl font-bold text-white mt-1">{totalCpu} <span className="text-sm font-normal text-zinc-500">vCPUs</span></h3>
+                    <div className="mt-3 flex items-center gap-2 text-xs text-zinc-500 border-t border-zinc-800/60 pt-3">
+                        <span>Aspire VirtFusion Hypervisors</span>
+                    </div>
+                </div>
+
+                <div className={cardBaseClass}>
+                    <div className="flex items-center justify-between mb-3">
+                        <div className="w-10 h-10 rounded-lg bg-zinc-900 flex items-center justify-center border border-zinc-800 text-purple-400">
+                            <Database className="w-5 h-5" />
+                        </div>
+                        <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400">
+                            Memory
+                        </span>
+                    </div>
+                    <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Allocated RAM</p>
+                    <h3 className="text-3xl font-bold text-white mt-1">{(totalRam / 1024).toFixed(1)} <span className="text-sm font-normal text-zinc-500">GB</span></h3>
+                    <div className="mt-3 flex items-center gap-2 text-xs text-zinc-500 border-t border-zinc-800/60 pt-3">
+                        <span>High-Speed DDR4/DDR5 ECC</span>
+                    </div>
+                </div>
+            </div>
+
+            {/* Inventory & Assigner Table */}
+            <div className="space-y-4">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <h3 className="text-xl font-bold text-white flex items-center gap-2.5">
+                            <ServerIcon className="w-5 h-5 text-blue-400" />
+                            VM1 Master Server Inventory
+                        </h3>
+                        <p className="text-xs text-zinc-400 mt-1">
+                            Assign, manage, and configure Aspire / VirtFusion instances for platform users.
+                        </p>
+                    </div>
+                    <div className="flex gap-2 text-xs font-mono">
+                        <div className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-blue-400 font-semibold flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+                            {assignedServersCount} ASSIGNED
+                        </div>
+                        <div className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 font-semibold flex items-center gap-1.5">
+                            <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
+                            {unassignedServersCount} AVAILABLE
+                        </div>
+                    </div>
+                </div>
+
+                <ServerAssigner
+                    servers={serializedCombinedServers}
+                    users={serializedUsers}
+                    providerType="virtfusion"
+                />
+            </div>
+
+            {/* Orphaned Servers Section */}
+            <div className="space-y-3 pt-4 border-t border-zinc-800/60">
+                <h3 className="text-lg font-semibold text-white mb-2">VirtFusion Database Cleanup</h3>
+                <OrphanedServers />
+            </div>
+        </div>
+    );
+}

@@ -6,7 +6,7 @@ import { useState, useEffect } from "react";
 import {
     LayoutDashboard, FileText, Settings, LogOut,
     Menu, X, Mail, BarChart3, Users,
-    ArrowLeftRight, Server, Terminal
+    ArrowLeftRight, Server, Terminal, Cpu, Cloud
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { clsx, type ClassValue } from "clsx";
@@ -23,12 +23,14 @@ const clientRoutes = [
 ];
 
 const adminRoutes = [
-    { name: "Overview",  icon: LayoutDashboard, href: "/admin" },
-    { name: "Analytics", icon: BarChart3,       href: "/admin/analytics" },
-    { name: "Users",     icon: Users,           href: "/admin/users" },
-    { name: "Send Mail", icon: Mail,            href: "/admin/mail/send" },
-    { name: "Mail Logs", icon: FileText,        href: "/admin/mail/logs" },
-    { name: "Console",   icon: Terminal,        href: "/admin/console" },
+    { name: "Overview",     icon: LayoutDashboard, href: "/admin" },
+    { name: "VM1 (Aspire)", icon: Server,          href: "/admin/vm1" },
+    { name: "VM2 (Ateex)",  icon: Cloud,           href: "/admin/vm2" },
+    { name: "Analytics",    icon: BarChart3,       href: "/admin/analytics" },
+    { name: "Users",        icon: Users,           href: "/admin/users" },
+    { name: "Send Mail",    icon: Mail,            href: "/admin/mail/send" },
+    { name: "Mail Logs",    icon: FileText,        href: "/admin/mail/logs" },
+    { name: "Console",      icon: Terminal,        href: "/admin/console" },
 ];
 
 export default function Sidebar({ user }: { user: any }) {

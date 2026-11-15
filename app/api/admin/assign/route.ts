@@ -23,21 +23,22 @@ export async function POST(req: Request) {
 
         // Look up the server record first; if it isn't mapped yet, create it
         // from the provider catalog so assignments work for brand-new assets.
+        const providerType = (parsed.data.providerType || 'virtfusion') as any;
         let server = await Server.findOne({ providerServerId: resolvedId });
         if (!server) {
-            const adapter = getAdapter("virtfusion");
+            const adapter = getAdapter(providerType);
             const upstream = await adapter.getUpstream(resolvedId);
             if (!upstream) return new NextResponse("Server not found on the provider", { status: 404 });
 
-            const name = upstream.name || "Unknown Server";
-            const ip = upstream.network?.primary?.ipv4?.[0]?.address || upstream.network?.primary?.ipv4?.[0] || "";
+            const name = upstream.name || upstream.hostname || `Server-${resolvedId}`;
+            const ip = upstream.ip || upstream.network?.primary?.ipv4?.[0]?.address || upstream.network?.primary?.ipv4?.[0] || "";
             server = await Server.create({
                 providerServerId: resolvedId,
-                providerType: "virtfusion",
+                providerType,
                 name: String(name),
-                ip,
+                ip: String(ip),
                 ipLower: ip ? String(ip).toLowerCase() : undefined,
-                status: upstream.state?.running === true ? "RUNNING" : "UNKNOWN",
+                status: (upstream.state?.running === true || upstream.status === "RUNNING") ? "RUNNING" : "UNKNOWN",
                 ownerId: null,
             });
         }

@@ -1,6 +1,6 @@
 // Typed contract for the provider service layer. Server-only.
 
-export type ProviderType = 'virtfusion' | 'manual';
+export type ProviderType = 'virtfusion' | 'virtualizor' | 'manual';
 
 export type PowerAction = 'boot' | 'shutdown' | 'restart' | 'powerOff';
 

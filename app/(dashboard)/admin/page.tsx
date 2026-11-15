@@ -2,10 +2,8 @@ import { connectDB, User, Server } from "@/lib/db";
 import { getAdapter } from "@/lib/providers";
 import { getSyncCounts } from "@/lib/sync";
 import { isAdmin, normalizeRole } from "@/lib/permissions";
-import { Users, Server as ServerIcon, Activity, TrendingUp, Database, Zap, Shield, AlertTriangle, Mail, HardDrive, Cpu, Layers } from "lucide-react";
+import { Users, Server as ServerIcon, Activity, TrendingUp, Database, Zap, Shield, AlertTriangle, Mail, HardDrive, Cpu, Layers, Cloud, ArrowRight, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
-import ServerAssigner from "@/app/components/ServerAssigner";
-import OrphanedServers from "@/app/components/OrphanedServers";
 
 export default async function AdminDashboard() {
     await connectDB();
@@ -449,37 +447,91 @@ export default async function AdminDashboard() {
                 </div>
             </div>
 
-            {/* Master Server List Section */}
+            {/* Infrastructure Clusters (VM1 & VM2) */}
             <div className="space-y-4">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div>
                         <h3 className="text-xl font-bold text-white flex items-center gap-2.5">
-                            <ServerIcon className="w-5 h-5 text-blue-400" />
-                            Master Server Inventory
+                            <Layers className="w-5 h-5 text-blue-400" />
+                            Infrastructure Clusters
                         </h3>
                         <p className="text-xs text-zinc-400 mt-1">
-                            Provisioned VirtFusion virtual private servers and client assignments
+                            Select a dedicated cluster to manage virtual server inventories and client assignments
                         </p>
-                    </div>
-                    <div className="flex gap-2 text-xs font-mono">
-                        <div className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-blue-400 font-semibold flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-                            {assignedServersCount} ASSIGNED
-                        </div>
-                        <div className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 font-semibold flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
-                            {unassignedServersCount} AVAILABLE
-                        </div>
                     </div>
                 </div>
 
-                <ServerAssigner servers={serializedCombinedServers} users={serializedUsers} />
-            </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    {/* VM1 Card */}
+                    <div className="bg-[#09090b] border border-zinc-800 rounded-xl p-6 hover:border-blue-500/50 transition-all flex flex-col justify-between group">
+                        <div>
+                            <div className="flex items-center justify-between mb-4">
+                                <div className="w-12 h-12 rounded-xl bg-blue-950/40 border border-blue-900/50 flex items-center justify-center text-blue-400 group-hover:scale-105 transition-transform">
+                                    <ServerIcon className="w-6 h-6" />
+                                </div>
+                                <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-blue-950/40 border border-blue-900/60 text-blue-400">
+                                    VM1 CLUSTER
+                                </span>
+                            </div>
+                            <h4 className="text-xl font-bold text-white group-hover:text-blue-300 transition-colors">
+                                VM1 — Aspire Infrastructure
+                            </h4>
+                            <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+                                Powered by VirtFusion hypervisors. Manages native high-performance cloud slices, template synchronization, and orphaned database cleanup.
+                            </p>
+                            <div className="mt-5 flex items-center gap-4 text-xs font-mono text-zinc-400 border-t border-zinc-800/80 pt-4">
+                                <span className="text-blue-400 font-semibold">{totalServersCount} VirtFusion Nodes</span>
+                                <span className="text-zinc-600">•</span>
+                                <span className="text-zinc-400">{assignedServersCount} Assigned</span>
+                            </div>
+                        </div>
 
-            {/* Orphaned Assignments Section */}
-            <div className="space-y-3">
-                <h3 className="text-lg font-semibold text-white mb-2">Database Cleanup</h3>
-                <OrphanedServers />
+                        <div className="mt-6">
+                            <Link
+                                href="/admin/vm1"
+                                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 transition-all shadow-sm active:scale-98"
+                            >
+                                Manage VM1 (Aspire) Inventory &rarr;
+                            </Link>
+                        </div>
+                    </div>
+
+                    {/* VM2 Card */}
+                    <div className="bg-[#09090b] border border-zinc-800 rounded-xl p-6 hover:border-purple-500/50 transition-all flex flex-col justify-between group">
+                        <div>
+                            <div className="flex items-center justify-between mb-4">
+                                <div className="w-12 h-12 rounded-xl bg-purple-950/40 border border-purple-900/50 flex items-center justify-center text-purple-400 group-hover:scale-105 transition-transform">
+                                    <Cloud className="w-6 h-6" />
+                                </div>
+                                <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-purple-950/40 border border-purple-900/60 text-purple-400">
+                                    VM2 CLUSTER
+                                </span>
+                            </div>
+                            <h4 className="text-xl font-bold text-white group-hover:text-purple-300 transition-colors">
+                                VM2 — Ateex Cloud Infrastructure
+                            </h4>
+                            <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+                                Powered by Virtualizor API integration. Provides SVS instance auto-fetch, unified client dashboard power controls, VNC console access, and seamless user allocation.
+                            </p>
+                            <div className="mt-5 flex items-center gap-4 text-xs font-mono text-zinc-400 border-t border-zinc-800/80 pt-4">
+                                <span className="text-purple-400 font-semibold">Virtualizor API Connected</span>
+                                <span className="text-zinc-600">•</span>
+                                <span className="text-emerald-400 flex items-center gap-1">
+                                    <CheckCircle2 className="w-3.5 h-3.5" /> Live Operational
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="mt-6">
+                            <Link
+                                href="/admin/vm2"
+                                className="w-full bg-purple-600 hover:bg-purple-500 text-white font-semibold text-sm py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 transition-all shadow-sm active:scale-98"
+                            >
+                                Manage VM2 (Ateex) Inventory &rarr;
+                            </Link>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     );

@@ -3,7 +3,7 @@ import mongoose, { Schema, Model, Document } from 'mongoose';
 // ── Enums ─────────────────────────────────────────────────────
 
 export type UserRole = 'CLIENT' | 'SUPPORT' | 'ADMIN' | 'SUPER_ADMIN';
-export type ProviderType = 'virtfusion' | 'manual';
+export type ProviderType = 'virtfusion' | 'virtualizor' | 'manual';
 export type ServerStatusValue =
     | 'RUNNING'
     | 'STOPPED'
