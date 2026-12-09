@@ -4,9 +4,9 @@ import { isAdmin, normalizeRole } from "@/lib/permissions";
 import { Cloud, Server as ServerIcon, Cpu, Database, HardDrive, ArrowLeft, Zap, Shield, CheckCircle2, Globe, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import ServerAssigner from "@/app/components/ServerAssigner";
-import AteexImporter from "@/app/components/AteexImporter";
+import VisiHostImporter from "@/app/components/VisiHostImporter";
 
-export default async function Vm2AteexPage() {
+export default async function Vm2VisiHostPage() {
     await connectDB();
 
     // 1. Users for assigner modal
@@ -24,7 +24,7 @@ export default async function Vm2AteexPage() {
         _count: { servers: countMap.get(String(u._id)) || 0 },
     }));
 
-    // 2. DB assignments for Virtualizor / Ateex Cloud
+    // 2. DB assignments for Virtualizor / VisiHost Cloud
     let dbServers: any[] = [];
     try {
         const rawDbServers = await Server.find({ providerType: "virtualizor" }).populate("ownerId").lean();
@@ -42,12 +42,12 @@ export default async function Vm2AteexPage() {
     }
 
     // 3. Provider catalog (Virtualizor upstream)
-    let ateexServers: any[] = [];
+    let visihostServers: any[] = [];
     try {
         const adapter = getAdapter("virtualizor");
-        ateexServers = (await adapter.listUpstream()) || [];
+        visihostServers = (await adapter.listUpstream()) || [];
     } catch (e: any) {
-        console.warn("[vm2] Ateex Cloud upstream catalog unavailable:", e?.message || e);
+        console.warn("[vm2] VisiHost Cloud upstream catalog unavailable:", e?.message || e);
     }
 
     // 4. Merge provider catalog with DB assignments
@@ -55,7 +55,7 @@ export default async function Vm2AteexPage() {
         dbServers.map((s: any) => [s.providerServerId, s])
     );
 
-    const combinedServers = ateexServers.map((atx: any) => {
+    const combinedServers = visihostServers.map((atx: any) => {
         const db = dbServerMap.get(atx.id);
         return {
             ...atx,
@@ -65,18 +65,18 @@ export default async function Vm2AteexPage() {
         };
     });
 
-    const totalServersCount = ateexServers.length;
+    const totalServersCount = visihostServers.length;
     const assignedServersCount = combinedServers.filter((s: any) => s.assignedTo).length;
     const unassignedServersCount = Math.max(0, totalServersCount - assignedServersCount);
     const runningServersCount = combinedServers.filter(
         (s: any) => s.state?.running === true || s.status === "RUNNING"
     ).length;
 
-    const totalCpu = ateexServers.reduce(
+    const totalCpu = visihostServers.reduce(
         (acc, s) => acc + (parseInt(String(s.cores || s.cpu || "1").match(/\d+/)?.[0] || "1") || 1),
         0
     );
-    const totalRam = ateexServers.reduce(
+    const totalRam = visihostServers.reduce(
         (acc, s) => acc + (parseInt(String(s.ram || s.memory || "1024").match(/\d+/)?.[0] || "1024") || 1024),
         0
     );
@@ -105,7 +105,7 @@ export default async function Vm2AteexPage() {
                     </div>
                     <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight flex items-center gap-3">
                         <Cloud className="w-8 h-8 text-purple-400" />
-                        VM2 — Ateex Cloud Infrastructure
+                        VM2 — VisiHost Cloud Infrastructure
                     </h2>
                     <p className="text-zinc-400 mt-1.5 text-sm md:text-base">
                         Virtualizor cloud virtualization platform, instance orchestration, and client assignments.
@@ -114,13 +114,13 @@ export default async function Vm2AteexPage() {
 
                 <div className="flex items-center gap-3 w-full md:w-auto">
                     <a
-                        href="https://vps.ateex.cloud:4083"
+                        href="https://vps.visihost.in:4083"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2"
                     >
                         <Globe className="w-4 h-4 text-purple-400" />
-                        Ateex Panel <ExternalLink className="w-3.5 h-3.5 text-zinc-500" />
+                        VisiHost Panel <ExternalLink className="w-3.5 h-3.5 text-zinc-500" />
                     </a>
                     <Link
                         href="/admin/vm1"
@@ -142,7 +142,7 @@ export default async function Vm2AteexPage() {
                             Virtualizor
                         </span>
                     </div>
-                    <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Ateex VPS Total</p>
+                    <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">VisiHost VPS Total</p>
                     <h3 className="text-3xl font-bold text-white mt-1">{totalServersCount}</h3>
                     <div className="mt-3 flex items-center gap-2 text-xs text-zinc-400 border-t border-zinc-800/60 pt-3">
                         <span className="text-purple-400 font-semibold">{assignedServersCount} Assigned</span>
@@ -164,7 +164,7 @@ export default async function Vm2AteexPage() {
                     <h3 className="text-2xl font-bold text-emerald-400 mt-1">Operational</h3>
                     <div className="mt-3 flex items-center gap-2 text-xs text-zinc-400 border-t border-zinc-800/60 pt-3">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        <span>vps.ateex.cloud:4083</span>
+                        <span>vps.visihost.in:4083</span>
                     </div>
                 </div>
 
@@ -196,13 +196,13 @@ export default async function Vm2AteexPage() {
                     <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Allocated RAM</p>
                     <h3 className="text-3xl font-bold text-white mt-1">{(totalRam / 1024).toFixed(1)} <span className="text-sm font-normal text-zinc-500">GB</span></h3>
                     <div className="mt-3 flex items-center gap-2 text-xs text-zinc-500 border-t border-zinc-800/60 pt-3">
-                        <span>Ateex Cloud Hypervisors</span>
+                        <span>VisiHost Cloud Hypervisors</span>
                     </div>
                 </div>
             </div>
 
             {/* SVS Importer Card */}
-            <AteexImporter />
+            <VisiHostImporter />
 
             {/* Inventory & Assigner Table */}
             <div className="space-y-4">
@@ -210,10 +210,10 @@ export default async function Vm2AteexPage() {
                     <div>
                         <h3 className="text-xl font-bold text-white flex items-center gap-2.5">
                             <Cloud className="w-5 h-5 text-purple-400" />
-                            VM2 Master Server Inventory (Ateex Cloud)
+                            VM2 Master Server Inventory (VisiHost Cloud)
                         </h3>
                         <p className="text-xs text-zinc-400 mt-1">
-                            Assign and manage Ateex Cloud Virtualizor VPS instances for platform users with unified UI/UX.
+                            Assign and manage VisiHost Cloud Virtualizor VPS instances for platform users with unified UI/UX.
                         </p>
                     </div>
                     <div className="flex gap-2 text-xs font-mono">

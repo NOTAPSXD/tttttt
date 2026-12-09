@@ -8,7 +8,8 @@
     "start": "next start -p 2004",
     "lint": "eslint",
     "migrate": "tsx scripts/migrations/runner.ts",
-    "create-admin": "node scripts/create-admin.js"
+    "create-admin": "node scripts/create-admin.js",
+    "check:visihost": "tsx scripts/check-visihost.ts"
   },
   "dependencies": {
     "@types/mongoose": "^5.11.96",

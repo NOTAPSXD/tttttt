@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Plus, Loader2, Cloud, CheckCircle, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 
-export default function AteexImporter() {
+export default function VisiHostImporter() {
     const [svs, setSvs] = useState("");
     const [loading, setLoading] = useState(false);
     const router = useRouter();
@@ -21,9 +21,9 @@ export default function AteexImporter() {
 
         setLoading(true);
         try {
-            const res = await axios.post("/api/admin/ateex", { svs: trimmed });
+            const res = await axios.post("/api/admin/visihost", { svs: trimmed });
             if (res.data.success) {
-                toast.success(`Ateex VPS "${res.data.server.name}" (SVS: ${trimmed}) imported successfully!`);
+                toast.success(`VisiHost VPS "${res.data.server.name}" (SVS: ${trimmed}) imported successfully!`);
                 setSvs("");
                 router.refresh();
             } else {
@@ -45,7 +45,7 @@ export default function AteexImporter() {
                         <Plus className="w-4 h-4" />
                     </div>
                     <div>
-                        <h4 className="text-sm font-bold text-white">Import Ateex Cloud VPS</h4>
+                        <h4 className="text-sm font-bold text-white">Import VisiHost Cloud VPS</h4>
                         <p className="text-xs text-zinc-400">Fetch instance by SVS ID from Virtualizor and register it in database</p>
                     </div>
                 </div>
@@ -73,7 +73,7 @@ export default function AteexImporter() {
                     {loading ? (
                         <>
                             <Loader2 className="w-4 h-4 animate-spin" />
-                            Fetching from Ateex...
+                            Fetching from VisiHost...
                         </>
                     ) : (
                         <>

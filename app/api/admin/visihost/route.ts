@@ -34,7 +34,7 @@ export async function GET(req: Request) {
             mapped,
         });
     } catch (e: any) {
-        console.error("[api:admin:ateex:GET]", e);
+        console.error("[api:admin:visihost:GET]", e);
         return NextResponse.json({ error: e?.message || "Internal Error" }, { status: 500 });
     }
 }
@@ -59,14 +59,25 @@ export async function POST(req: Request) {
         const upstream = await adapter.getUpstream(svs);
 
         if (!upstream) {
-            return NextResponse.json({ error: `Could not fetch VPS ${svs} from Ateex Cloud. Verify the ID.` }, { status: 404 });
+            return NextResponse.json({ error: `Could not fetch VPS ${svs} from VisiHost Cloud. Verify the ID.` }, { status: 404 });
         }
 
-        const name = upstream.name || upstream.hostname || `Ateex-VPS-${svs}`;
+        const name = upstream.name || upstream.hostname || `VisiHost-VPS-${svs}`;
         const ip = upstream.ip || "";
 
-        let server = await Server.findOne({ providerServerId: svs });
+        // IDs are only unique inside a provider, but the database index is
+        // global. Never convert an existing VirtFusion/manual record into a
+        // VisiHost one just because the numeric ID happens to match.
+        let server = await Server.findOne({ providerServerId: svs, providerType: "virtualizor" });
         if (!server) {
+            const conflict = await Server.findOne({ providerServerId: svs }).lean();
+            if (conflict) {
+                return NextResponse.json(
+                    { error: `SVS ${svs} is already used by a ${(conflict as any).providerType || "different"} server.` },
+                    { status: 409 }
+                );
+            }
+
             server = await Server.create({
                 providerServerId: svs,
                 providerType: "virtualizor",
@@ -98,7 +109,7 @@ export async function POST(req: Request) {
             },
         });
     } catch (e: any) {
-        console.error("[api:admin:ateex:POST]", e);
+        console.error("[api:admin:visihost:POST]", e);
         return NextResponse.json({ error: e?.message || "Failed to import VPS" }, { status: 500 });
     }
 }

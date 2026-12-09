@@ -308,7 +308,7 @@ PasswordResetTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 const ServerSchema = new Schema<IServer>(
     {
         providerServerId: { type: String, required: true, unique: true },
-        providerType: { type: String, enum: ['virtfusion', 'manual'], default: 'virtfusion' },
+        providerType: { type: String, enum: ['virtfusion', 'virtualizor', 'manual'], default: 'virtfusion' },
         name: { type: String, required: true },
         hostname: { type: String, default: null },
         status: { type: String, default: 'UNKNOWN' },

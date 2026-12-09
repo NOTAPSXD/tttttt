@@ -73,6 +73,7 @@ export type ProviderErrorCode =
     | 'UNSUPPORTED'
     | 'TIMEOUT'
     | 'NETWORK'
+    | 'CONFIG'
     | 'UNKNOWN';
 
 export interface ProviderErrorPayload {

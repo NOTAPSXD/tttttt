@@ -125,7 +125,7 @@ export default async function Vm1AspirePage() {
                         href="/admin/vm2"
                         className="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2"
                     >
-                        Switch to VM2 (Ateex) &rarr;
+                        Switch to VM2 (VisiHost) &rarr;
                     </Link>
                 </div>
             </div>

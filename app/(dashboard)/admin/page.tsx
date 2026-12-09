@@ -508,7 +508,7 @@ export default async function AdminDashboard() {
                                 </span>
                             </div>
                             <h4 className="text-xl font-bold text-white group-hover:text-purple-300 transition-colors">
-                                VM2 — Ateex Cloud Infrastructure
+                                VM2 — VisiHost Cloud Infrastructure
                             </h4>
                             <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
                                 Powered by Virtualizor API integration. Provides SVS instance auto-fetch, unified client dashboard power controls, VNC console access, and seamless user allocation.
@@ -527,7 +527,7 @@ export default async function AdminDashboard() {
                                 href="/admin/vm2"
                                 className="w-full bg-purple-600 hover:bg-purple-500 text-white font-semibold text-sm py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 transition-all shadow-sm active:scale-98"
                             >
-                                Manage VM2 (Ateex) Inventory &rarr;
+                                Manage VM2 (VisiHost) Inventory &rarr;
                             </Link>
                         </div>
                     </div>

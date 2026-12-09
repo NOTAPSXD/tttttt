@@ -23,7 +23,14 @@ export async function getCapabilities(providerType: ProviderType = 'virtfusion')
 export function getAdapter(providerType?: string | null): ProviderAdapter {
     const type = String(providerType || 'virtfusion').toLowerCase();
     if (type === 'manual') return manualAdapter;
-    if (type === 'virtualizor' || type === 'ateex' || type === 'ateexcloud') return virtualizorAdapter;
+    if (
+        type === 'virtualizor' ||
+        type === 'visihost' ||
+        type === 'ateex' ||
+        type === 'ateexcloud'
+    ) {
+        return virtualizorAdapter;
+    }
     return virtfusionAdapter;
 }
 

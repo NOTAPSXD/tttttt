@@ -126,6 +126,9 @@ export function providerErrorToResponse(e: unknown): { status: number; message: 
             case "RATE_LIMITED":
                 status = 429;
                 break;
+            case "CONFIG":
+                status = 500;
+                break;
         }
         return { status, message: payload.message, raw: payload.raw };
     }
