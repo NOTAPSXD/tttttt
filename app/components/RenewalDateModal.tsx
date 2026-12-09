@@ -53,12 +53,12 @@ export default function RenewalDateModal({
     const daysUntil = getDaysUntilRenewal();
 
     return (
-        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-[#09090b] w-full max-w-md rounded-xl border border-zinc-800 shadow-2xl animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 bg-[rgba(11,15,23,0.72)]  z-50 flex items-center justify-center p-4">
+            <div className="bg-[var(--bg-canvas)] w-full max-w-md rounded-[6px] border border-zinc-800  animate-in zoom-in-95 duration-200">
                 {/* Modal Header */}
                 <div className="p-5 border-b border-zinc-800 flex justify-between items-center">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center">
+                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 border border-zinc-800 flex items-center justify-center">
                             <Calendar className="w-5 h-5 text-white" />
                         </div>
                         <div>
@@ -79,7 +79,7 @@ export default function RenewalDateModal({
                             type="date"
                             value={renewalDate}
                             onChange={(e) => setRenewalDate(e.target.value)}
-                            className="w-full bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2.5 text-white text-sm focus:border-white focus:outline-none"
+                            className="w-full bg-zinc-950 border border-zinc-800 rounded-[4px] px-3 py-2.5 text-white text-sm focus:border-white focus:outline-none"
                         />
                         {renewalDate && (
                             <button
@@ -93,7 +93,7 @@ export default function RenewalDateModal({
 
                     {/* Days Until Renewal */}
                     {daysUntil !== null && (
-                        <div className={`p-3 rounded-lg border flex items-start gap-3 ${daysUntil < 0
+                        <div className={`p-3 rounded-[4px] border flex items-start gap-3 ${daysUntil < 0
                                 ? 'bg-red-950/20 border-red-900/50'
                                 : daysUntil <= 7
                                     ? 'bg-yellow-950/20 border-yellow-900/50'
@@ -135,7 +135,7 @@ export default function RenewalDateModal({
 
                     {/* Error Message */}
                     {error && (
-                        <div className="p-3 rounded-lg bg-red-950/20 border border-red-900/50 flex items-start gap-3">
+                        <div className="p-3 rounded-[4px] bg-red-950/20 border border-red-900/50 flex items-start gap-3">
                             <AlertCircle className="w-4 h-4 text-red-400 mt-0.5" />
                             <p className="text-sm text-red-200">{error}</p>
                         </div>
@@ -146,14 +146,14 @@ export default function RenewalDateModal({
                 <div className="p-4 border-t border-zinc-800 bg-zinc-900/30 flex justify-end gap-3 rounded-b-xl">
                     <button
                         onClick={onClose}
-                        className="px-4 py-2 rounded-lg text-xs font-bold text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+                        className="px-4 py-2 rounded-[4px] text-xs font-bold text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
                     >
                         Cancel
                     </button>
                     <button
                         onClick={handleSave}
                         disabled={loading}
-                        className="px-6 py-2 rounded-lg bg-white hover:bg-zinc-200 text-black text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                        className="px-6 py-2 rounded-[4px] bg-white hover:bg-[var(--brand-primary-hover)] text-black text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                     >
                         {loading && <Loader2 className="w-3 h-3 animate-spin" />}
                         Save Changes

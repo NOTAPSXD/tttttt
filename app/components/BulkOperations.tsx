@@ -57,13 +57,13 @@ export default function BulkOperations({ items, type, onRefresh }: BulkOperation
     };
 
     return (
-        <div className="bg-[#09090b] border border-zinc-800 rounded-xl p-4 md:p-5">
+        <div className="bg-[var(--bg-canvas)] border border-zinc-800 rounded-[6px] p-4 md:p-5">
             {/* Header */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-4">
                 <div className="flex items-center gap-3">
                     <button
                         onClick={toggleSelectAll}
-                        className="p-2 hover:bg-zinc-900 rounded-lg transition-colors"
+                        className="p-2 hover:bg-zinc-900 rounded-[4px] transition-colors"
                     >
                         {selectedIds.size === items.length ? (
                             <CheckSquare className="w-5 h-5 text-blue-400" />
@@ -84,7 +84,7 @@ export default function BulkOperations({ items, type, onRefresh }: BulkOperation
                                 <button
                                     onClick={() => handleBulkAction("start")}
                                     disabled={loading}
-                                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
+                                    className="flex items-center gap-2 px-3 py-2 rounded-[4px] text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors disabled:opacity-50"
                                 >
                                     {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Power className="w-4 h-4" />}
                                     Start All
@@ -92,7 +92,7 @@ export default function BulkOperations({ items, type, onRefresh }: BulkOperation
                                 <button
                                     onClick={() => handleBulkAction("stop")}
                                     disabled={loading}
-                                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-colors disabled:opacity-50"
+                                    className="flex items-center gap-2 px-3 py-2 rounded-[4px] text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-colors disabled:opacity-50"
                                 >
                                     {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Power className="w-4 h-4" />}
                                     Stop All
@@ -104,7 +104,7 @@ export default function BulkOperations({ items, type, onRefresh }: BulkOperation
                                 <button
                                     onClick={() => handleBulkAction("activate")}
                                     disabled={loading}
-                                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-colors disabled:opacity-50"
+                                    className="flex items-center gap-2 px-3 py-2 rounded-[4px] text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-colors disabled:opacity-50"
                                 >
                                     {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
                                     Activate
@@ -114,7 +114,7 @@ export default function BulkOperations({ items, type, onRefresh }: BulkOperation
                         <button
                             onClick={() => handleBulkAction("delete")}
                             disabled={loading}
-                            className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-colors disabled:opacity-50"
+                            className="flex items-center gap-2 px-3 py-2 rounded-[4px] text-xs font-semibold bg-red-500/10 text-red-400 border border-red-500/20 hover:bg-red-500/20 transition-colors disabled:opacity-50"
                         >
                             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
                             Delete
@@ -129,7 +129,7 @@ export default function BulkOperations({ items, type, onRefresh }: BulkOperation
                     <div
                         key={item.id}
                         onClick={() => toggleSelect(item.id)}
-                        className={`flex items-center gap-3 p-3 rounded-lg cursor-pointer transition-colors ${selectedIds.has(item.id)
+                        className={`flex items-center gap-3 p-3 rounded-[4px] cursor-pointer transition-colors ${selectedIds.has(item.id)
                                 ? "bg-blue-500/10 border border-blue-500/20"
                                 : "bg-zinc-900/50 border border-transparent hover:bg-zinc-900"
                             }`}

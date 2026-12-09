@@ -149,7 +149,7 @@ export default function ResetPasswordPage() {
             </Link>
 
             <div
-                className="mb-6 flex h-10 w-10 items-center justify-center rounded-lg"
+                className="mb-6 flex h-10 w-10 items-center justify-center rounded-[4px]"
                 style={{
                     background: "rgba(59,130,246,0.10)",
                     border: "1px solid var(--auth-border)",
@@ -177,7 +177,7 @@ export default function ResetPasswordPage() {
             <Suspense
                 fallback={
                     <div
-                        className="h-11 w-full rounded-lg"
+                        className="h-11 w-full rounded-[4px]"
                         style={{ background: "var(--auth-border)", opacity: 0.4 }}
                         aria-label="Loading…"
                     />

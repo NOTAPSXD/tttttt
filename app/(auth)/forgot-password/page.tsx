@@ -57,7 +57,7 @@ export default function ForgotPasswordPage() {
                 /* ── Success state ── */
                 <div>
                     <div
-                        className="mb-6 flex h-10 w-10 items-center justify-center rounded-lg"
+                        className="mb-6 flex h-10 w-10 items-center justify-center rounded-[4px]"
                         style={{
                             background: "rgba(52,211,153,0.10)",
                             border: "1px solid var(--auth-border)",

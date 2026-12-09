@@ -61,16 +61,16 @@ export default function RenameServerModal({ serverId, currentName, onClose, onSu
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
             {/* Backdrop */}
             <div
-                className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+                className="absolute inset-0 bg-[rgba(11,15,23,0.72)] "
                 onClick={onClose}
             />
 
             {/* Modal */}
-            <div className="relative bg-[#09090b] border border-zinc-800 rounded-xl shadow-2xl w-full max-w-md animate-scale-in">
+            <div className="relative bg-[var(--bg-canvas)] border border-zinc-800 rounded-[6px]  w-full max-w-md animate-scale-in">
                 {/* Header */}
                 <div className="flex items-center justify-between p-5 border-b border-zinc-800">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center">
+                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 border border-zinc-800 flex items-center justify-center">
                             <Edit3 className="w-5 h-5 text-white" />
                         </div>
                         <div>
@@ -80,7 +80,7 @@ export default function RenameServerModal({ serverId, currentName, onClose, onSu
                     </div>
                     <button
                         onClick={onClose}
-                        className="w-8 h-8 rounded-lg hover:bg-zinc-900 transition-colors flex items-center justify-center text-zinc-400 hover:text-white"
+                        className="w-8 h-8 rounded-[4px] hover:bg-zinc-900 transition-colors flex items-center justify-center text-zinc-400 hover:text-white"
                     >
                         <X className="w-5 h-5" />
                     </button>
@@ -96,7 +96,7 @@ export default function RenameServerModal({ serverId, currentName, onClose, onSu
                             type="text"
                             value={newName}
                             onChange={(e) => setNewName(e.target.value)}
-                            className="w-full bg-black border border-zinc-800 rounded-lg px-4 py-3 text-white placeholder-zinc-500 focus:border-white focus:ring-2 focus:ring-white/20 outline-none transition-all"
+                            className="w-full bg-[var(--bg-surface)] border border-zinc-800 rounded-[4px] px-4 py-3 text-white placeholder-zinc-500 focus:border-white focus:ring-2 focus:ring-white/20 outline-none transition-all"
                             placeholder="Enter server name"
                             maxLength={50}
                             autoFocus
@@ -112,7 +112,7 @@ export default function RenameServerModal({ serverId, currentName, onClose, onSu
                     </div>
 
                     {error && (
-                        <div className="bg-red-950/30 border border-red-900/50 rounded-lg p-3">
+                        <div className="bg-red-950/30 border border-red-900/50 rounded-[4px] p-3">
                             <p className="text-sm text-red-400">{error}</p>
                         </div>
                     )}
@@ -122,14 +122,14 @@ export default function RenameServerModal({ serverId, currentName, onClose, onSu
                         <button
                             type="button"
                             onClick={onClose}
-                            className="flex-1 px-4 py-2.5 rounded-lg border border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-900 transition-all font-semibold"
+                            className="flex-1 px-4 py-2.5 rounded-[4px] border border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-900 transition-all font-semibold"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             disabled={loading || newName.trim() === currentName}
-                            className="flex-1 px-4 py-2.5 rounded-lg bg-white text-black hover:bg-zinc-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all font-bold flex items-center justify-center gap-2 hover:shadow-lg hover:shadow-white/20"
+                            className="flex-1 px-4 py-2.5 rounded-[4px] bg-[var(--brand-primary)] text-white hover:bg-[var(--brand-primary-hover)] disabled:opacity-50 disabled:cursor-not-allowed transition-all font-bold flex items-center justify-center gap-2"
                         >
                             {loading ? (
                                 <>

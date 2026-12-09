@@ -33,10 +33,10 @@ export function CompactNotificationsPanel() {
         <Panel flush>
             <PanelHeader>
                 <div className="flex items-center gap-2">
-                    <Bell className="h-3.5 w-3.5 text-[#8b93a1]" aria-hidden="true" />
+                    <Bell className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
                     <PanelTitle>Notifications</PanelTitle>
                     {unreadCount > 0 && (
-                        <span className="rounded-full bg-[#3b82f6]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#3b82f6]">
+                        <span className="rounded-full bg-[var(--brand-primary)]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[var(--brand-primary)]">
                             {unreadCount}
                         </span>
                     )}
@@ -44,7 +44,7 @@ export function CompactNotificationsPanel() {
                 {unreadCount > 0 && (
                     <button
                         onClick={markAllAsRead}
-                        className="flex items-center gap-1 text-[11px] font-medium text-[#8b93a1] hover:text-[#e6e8ec] transition-colors duration-150"
+                        className="flex items-center gap-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150"
                         aria-label="Mark all notifications as read"
                     >
                         <CheckCheck className="h-3 w-3" aria-hidden="true" />
@@ -53,25 +53,25 @@ export function CompactNotificationsPanel() {
                 )}
             </PanelHeader>
 
-            <div className="max-h-[240px] overflow-y-auto divide-y divide-[#1f242d]">
+            <div className="max-h-[240px] overflow-y-auto divide-y divide-[var(--border-default)]">
                 {notifications.slice(0, 5).map((n) => (
                     <button
                         key={n.id}
                         onClick={() => { if (!n.read) markAsRead(n.id); }}
-                        className="flex w-full items-start gap-2.5 px-4 py-2.5 text-left hover:bg-[#141820] transition-colors duration-150"
+                        className="flex w-full items-start gap-2.5 px-4 py-2.5 text-left hover:bg-[var(--bg-elevated)] transition-colors duration-150"
                     >
                         <span className="mt-1 shrink-0">
                             <StatusDot tone={typeTone(n.type)} />
                         </span>
                         <div className="min-w-0 flex-1">
-                            <p className={`text-[12px] truncate ${n.read ? "text-[#8b93a1]" : "font-medium text-[#e6e8ec]"}`}>
+                            <p className={`text-[12px] truncate ${n.read ? "text-[var(--text-secondary)]" : "font-medium text-[var(--text-primary)]"}`}>
                                 {n.title}
                             </p>
-                            <p className="text-[11px] line-clamp-1 text-[#8b93a1]">
+                            <p className="text-[11px] line-clamp-1 text-[var(--text-secondary)]">
                                 {n.message}
                             </p>
                         </div>
-                        <span className="shrink-0 text-[10px] text-[#8b93a1]">
+                        <span className="shrink-0 text-[10px] text-[var(--text-secondary)]">
                             {timeAgo(n.timestamp instanceof Date ? n.timestamp.toISOString() : n.timestamp)}
                         </span>
                     </button>

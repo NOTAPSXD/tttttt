@@ -7,7 +7,7 @@ import { Button } from "@/app/components/ui/button";
 import { StatusBadge } from "@/app/components/ui/badge";
 import { useNotifications } from "@/app/contexts/NotificationContext";
 import { NotificationType } from "@/app/contexts/NotificationContext";
-import { cn } from "@/app/components/ui/button";
+import { cn } from "@/app/components/ui/cn";
 
 const TYPE_META: Record<NotificationType, { icon: React.ReactNode; tone: "success" | "danger" | "info" | "warning"; chip: string }> = {
     success: { icon: <CheckCircle2 className="h-4 w-4" />, tone: "success", chip: "text-success-green" },

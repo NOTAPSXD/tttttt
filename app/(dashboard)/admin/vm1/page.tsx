@@ -92,7 +92,7 @@ export default async function Vm1AspirePage() {
     const serializedUsers = users;
     const serializedCombinedServers = JSON.parse(JSON.stringify(combinedServers));
 
-    const cardBaseClass = "bg-[#09090b] border border-zinc-800 p-5 rounded-xl transition-all duration-300 hover:border-zinc-700";
+    const cardBaseClass = "bg-[var(--bg-canvas)] border border-zinc-800 p-5 rounded-[6px] transition-all duration-300 hover:border-zinc-700";
 
     return (
         <div className="space-y-8 animate-slide-up pb-16 w-full">
@@ -123,7 +123,7 @@ export default async function Vm1AspirePage() {
                 <div className="flex items-center gap-3 w-full md:w-auto">
                     <Link
                         href="/admin/vm2"
-                        className="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2"
+                        className="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-white px-4 py-2.5 rounded-[4px] text-sm font-semibold transition-all flex items-center justify-center gap-2"
                     >
                         Switch to VM2 (VisiHost) &rarr;
                     </Link>
@@ -134,7 +134,7 @@ export default async function Vm1AspirePage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className={cardBaseClass}>
                     <div className="flex items-center justify-between mb-3">
-                        <div className="w-10 h-10 rounded-lg bg-zinc-900 flex items-center justify-center border border-zinc-800 text-blue-400">
+                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 text-blue-400">
                             <ServerIcon className="w-5 h-5" />
                         </div>
                         <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-blue-950/40 border border-blue-900/60 text-blue-400">
@@ -152,7 +152,7 @@ export default async function Vm1AspirePage() {
 
                 <div className={cardBaseClass}>
                     <div className="flex items-center justify-between mb-3">
-                        <div className="w-10 h-10 rounded-lg bg-zinc-900 flex items-center justify-center border border-zinc-800 text-emerald-400">
+                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 text-emerald-400">
                             <Zap className="w-5 h-5" />
                         </div>
                         <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-emerald-950/40 border border-emerald-900/60 text-emerald-400">
@@ -169,7 +169,7 @@ export default async function Vm1AspirePage() {
 
                 <div className={cardBaseClass}>
                     <div className="flex items-center justify-between mb-3">
-                        <div className="w-10 h-10 rounded-lg bg-zinc-900 flex items-center justify-center border border-zinc-800 text-amber-400">
+                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 text-amber-400">
                             <Cpu className="w-5 h-5" />
                         </div>
                         <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400">
@@ -185,7 +185,7 @@ export default async function Vm1AspirePage() {
 
                 <div className={cardBaseClass}>
                     <div className="flex items-center justify-between mb-3">
-                        <div className="w-10 h-10 rounded-lg bg-zinc-900 flex items-center justify-center border border-zinc-800 text-purple-400">
+                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 text-purple-400">
                             <Database className="w-5 h-5" />
                         </div>
                         <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400">
@@ -213,11 +213,11 @@ export default async function Vm1AspirePage() {
                         </p>
                     </div>
                     <div className="flex gap-2 text-xs font-mono">
-                        <div className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-blue-400 font-semibold flex items-center gap-1.5">
+                        <div className="px-3 py-1.5 rounded-[4px] bg-zinc-900 border border-zinc-800 text-blue-400 font-semibold flex items-center gap-1.5">
                             <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
                             {assignedServersCount} ASSIGNED
                         </div>
-                        <div className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 font-semibold flex items-center gap-1.5">
+                        <div className="px-3 py-1.5 rounded-[4px] bg-zinc-900 border border-zinc-800 text-zinc-400 font-semibold flex items-center gap-1.5">
                             <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
                             {unassignedServersCount} AVAILABLE
                         </div>

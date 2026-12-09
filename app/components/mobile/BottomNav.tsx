@@ -23,7 +23,7 @@ export default function BottomNav() {
     return (
         <nav className="md:hidden fixed bottom-0 inset-x-0 z-50 safe-bottom">
             {/* Frosted bar */}
-            <div className="mx-3 mb-2 rounded-2xl overflow-hidden border border-white/[0.07] bg-[#0d1018]/90 backdrop-blur-xl">
+            <div className="mx-3 mb-2 rounded-[6px] overflow-hidden border border-white/[0.07] bg-[var(--bg-canvas)]/90 ">
                 <div className="flex items-center justify-around h-14 px-1">
                     {navItems.map((item) => {
                         const active = isActive(item.href);
@@ -39,7 +39,7 @@ export default function BottomNav() {
                                 {active && (
                                     <motion.div
                                         layoutId="bottom-pill"
-                                        className="absolute inset-x-1 inset-y-0.5 rounded-xl bg-white/[0.07]"
+                                        className="absolute inset-x-1 inset-y-0.5 rounded-[6px] bg-white/[0.07]"
                                         transition={{ type: "spring", damping: 24, stiffness: 260 }}
                                     />
                                 )}
@@ -47,10 +47,10 @@ export default function BottomNav() {
                                 <div className="relative z-10">
                                     <item.icon
                                         className="w-[18px] h-[18px] transition-colors duration-150"
-                                        style={{ color: active ? "#3b82f6" : "#8b93a1" }}
+                                        style={{ color: active ? "var(--brand-primary)" : "var(--text-secondary)" }}
                                     />
                                     {!!badge && badge > 0 && (
-                                        <span className="absolute -top-1.5 -right-1.5 min-w-[14px] h-[14px] px-0.5 bg-[#ef4444] text-white text-[9px] font-bold rounded-full flex items-center justify-center">
+                                        <span className="absolute -top-1.5 -right-1.5 min-w-[14px] h-[14px] px-0.5 bg-[var(--status-danger)] text-white text-[9px] font-bold rounded-full flex items-center justify-center">
                                             {badge > 9 ? "9+" : badge}
                                         </span>
                                     )}
@@ -58,7 +58,7 @@ export default function BottomNav() {
 
                                 <span
                                     className="text-[10px] font-medium tracking-wide z-10 transition-colors duration-150"
-                                    style={{ color: active ? "#e6e8ec" : "#8b93a1" }}
+                                    style={{ color: active ? "var(--text-primary)" : "var(--text-secondary)" }}
                                 >
                                     {item.label}
                                 </span>

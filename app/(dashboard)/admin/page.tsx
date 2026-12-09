@@ -104,7 +104,7 @@ export default async function AdminDashboard() {
     const serializedUsers = users;
     const serializedCombinedServers = JSON.parse(JSON.stringify(combinedServers));
 
-    const cardBaseClass = "bg-[#09090b] border border-zinc-800 p-5 rounded-xl transition-all duration-300 hover:border-zinc-700";
+    const cardBaseClass = "bg-[var(--bg-canvas)] border border-zinc-800 p-5 rounded-[6px] transition-all duration-300 hover:border-zinc-700";
 
     return (
         <div className="space-y-8 animate-slide-up pb-16 w-full">
@@ -120,13 +120,13 @@ export default async function AdminDashboard() {
                 <div className="flex items-center gap-3 w-full md:w-auto">
                     <Link
                         href="/admin/mail/send"
-                        className="flex-1 md:flex-initial bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white px-4 py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2"
+                        className="flex-1 md:flex-initial bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white px-4 py-2.5 rounded-[4px] text-sm font-semibold transition-all flex items-center justify-center gap-2"
                     >
                         <Mail className="w-4 h-4 text-zinc-400" /> Send Mail
                     </Link>
                     <Link
                         href="/admin/users"
-                        className="flex-1 md:flex-initial bg-white text-black hover:bg-zinc-200 px-5 py-2.5 rounded-lg text-sm font-bold transition-all flex items-center justify-center gap-2 shadow-sm"
+                        className="flex-1 md:flex-initial bg-[var(--brand-primary)] text-white hover:bg-[var(--brand-primary-hover)] px-5 py-2.5 rounded-[4px] text-sm font-bold transition-all flex items-center justify-center gap-2 "
                     >
                         <Users className="w-4 h-4" /> Manage Users
                     </Link>
@@ -138,7 +138,7 @@ export default async function AdminDashboard() {
                 {/* Users Card */}
                 <div className={`${cardBaseClass} group`}>
                     <div className="flex items-center justify-between mb-4">
-                        <div className="w-10 h-10 rounded-lg bg-zinc-900 flex items-center justify-center border border-zinc-800 group-hover:border-zinc-700 transition-colors">
+                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 group-hover:border-zinc-700 transition-colors">
                             <Users className="text-zinc-100 w-5 h-5" />
                         </div>
                         <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400">
@@ -165,7 +165,7 @@ export default async function AdminDashboard() {
                 {/* Total Servers Card */}
                 <div className={`${cardBaseClass} group`}>
                     <div className="flex items-center justify-between mb-4">
-                        <div className="w-10 h-10 rounded-lg bg-zinc-900 flex items-center justify-center border border-zinc-800 group-hover:border-zinc-700 transition-colors">
+                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 group-hover:border-zinc-700 transition-colors">
                             <ServerIcon className="text-zinc-100 w-5 h-5" />
                         </div>
                         <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400">
@@ -192,7 +192,7 @@ export default async function AdminDashboard() {
                 {/* Live Activity Card */}
                 <div className={`${cardBaseClass} group`}>
                     <div className="flex items-center justify-between mb-4">
-                        <div className="w-10 h-10 rounded-lg bg-zinc-900 flex items-center justify-center border border-zinc-800 group-hover:border-zinc-700 transition-colors">
+                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 group-hover:border-zinc-700 transition-colors">
                             <Activity className="text-zinc-100 w-5 h-5" />
                         </div>
                         <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-emerald-950/40 border border-emerald-900/60 text-emerald-400">
@@ -215,7 +215,7 @@ export default async function AdminDashboard() {
                 {/* Health Status Card */}
                 <div className={`${cardBaseClass} group`}>
                     <div className="flex items-center justify-between mb-4">
-                        <div className="w-10 h-10 rounded-lg bg-zinc-900 flex items-center justify-center border border-zinc-800 group-hover:border-zinc-700 transition-colors">
+                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 group-hover:border-zinc-700 transition-colors">
                             <Shield className="text-zinc-100 w-5 h-5" />
                         </div>
                         <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400">
@@ -254,7 +254,7 @@ export default async function AdminDashboard() {
                         <div className={`${cardBaseClass} flex flex-col justify-between`}>
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2.5">
-                                    <div className="p-2 bg-zinc-900 rounded-lg border border-zinc-800 text-amber-400">
+                                    <div className="p-2 bg-zinc-900 rounded-[4px] border border-zinc-800 text-amber-400">
                                         <Cpu className="w-4 h-4" />
                                     </div>
                                     <div>
@@ -279,7 +279,7 @@ export default async function AdminDashboard() {
                         <div className={`${cardBaseClass} flex flex-col justify-between`}>
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2.5">
-                                    <div className="p-2 bg-zinc-900 rounded-lg border border-zinc-800 text-blue-400">
+                                    <div className="p-2 bg-zinc-900 rounded-[4px] border border-zinc-800 text-blue-400">
                                         <Database className="w-4 h-4" />
                                     </div>
                                     <div>
@@ -306,7 +306,7 @@ export default async function AdminDashboard() {
                         <div className={`${cardBaseClass} flex flex-col justify-between`}>
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2.5">
-                                    <div className="p-2 bg-zinc-900 rounded-lg border border-zinc-800 text-emerald-400">
+                                    <div className="p-2 bg-zinc-900 rounded-[4px] border border-zinc-800 text-emerald-400">
                                         <HardDrive className="w-4 h-4" />
                                     </div>
                                     <div>
@@ -333,7 +333,7 @@ export default async function AdminDashboard() {
                         <div className={`${cardBaseClass} flex flex-col justify-between`}>
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2.5">
-                                    <div className="p-2 bg-zinc-900 rounded-lg border border-zinc-800 text-purple-400">
+                                    <div className="p-2 bg-zinc-900 rounded-[4px] border border-zinc-800 text-purple-400">
                                         <Layers className="w-4 h-4" />
                                     </div>
                                     <div>
@@ -377,7 +377,7 @@ export default async function AdminDashboard() {
                             className={`${cardBaseClass} group hover:bg-zinc-900/60 hover:border-zinc-700 flex flex-col justify-between`}
                         >
                             <div className="flex items-start justify-between">
-                                <div className="w-10 h-10 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-center group-hover:border-blue-500/50 group-hover:bg-blue-950/20 transition-all shrink-0">
+                                <div className="w-10 h-10 rounded-[4px] bg-zinc-950 border border-zinc-800 flex items-center justify-center group-hover:border-blue-500/50 group-hover:bg-blue-950/20 transition-all shrink-0">
                                     <Users className="w-5 h-5 text-zinc-400 group-hover:text-blue-400 transition-colors" />
                                 </div>
                                 <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-500 group-hover:text-blue-400 group-hover:border-blue-500/30 transition-colors">
@@ -395,7 +395,7 @@ export default async function AdminDashboard() {
                             className={`${cardBaseClass} group hover:bg-zinc-900/60 hover:border-zinc-700 flex flex-col justify-between`}
                         >
                             <div className="flex items-start justify-between">
-                                <div className="w-10 h-10 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-center group-hover:border-emerald-500/50 group-hover:bg-emerald-950/20 transition-all shrink-0">
+                                <div className="w-10 h-10 rounded-[4px] bg-zinc-950 border border-zinc-800 flex items-center justify-center group-hover:border-emerald-500/50 group-hover:bg-emerald-950/20 transition-all shrink-0">
                                     <Mail className="w-5 h-5 text-zinc-400 group-hover:text-emerald-400 transition-colors" />
                                 </div>
                                 <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-500 group-hover:text-emerald-400 group-hover:border-emerald-500/30 transition-colors">
@@ -413,7 +413,7 @@ export default async function AdminDashboard() {
                             className={`${cardBaseClass} group hover:bg-zinc-900/60 hover:border-zinc-700 flex flex-col justify-between`}
                         >
                             <div className="flex items-start justify-between">
-                                <div className="w-10 h-10 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-center group-hover:border-purple-500/50 group-hover:bg-purple-950/20 transition-all shrink-0">
+                                <div className="w-10 h-10 rounded-[4px] bg-zinc-950 border border-zinc-800 flex items-center justify-center group-hover:border-purple-500/50 group-hover:bg-purple-950/20 transition-all shrink-0">
                                     <Shield className="w-5 h-5 text-zinc-400 group-hover:text-purple-400 transition-colors" />
                                 </div>
                                 <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-500 group-hover:text-purple-400 group-hover:border-purple-500/30 transition-colors">
@@ -431,7 +431,7 @@ export default async function AdminDashboard() {
                             className={`${cardBaseClass} group hover:bg-zinc-900/60 hover:border-zinc-700 flex flex-col justify-between`}
                         >
                             <div className="flex items-start justify-between">
-                                <div className="w-10 h-10 rounded-lg bg-zinc-950 border border-zinc-800 flex items-center justify-center group-hover:border-amber-500/50 group-hover:bg-amber-950/20 transition-all shrink-0">
+                                <div className="w-10 h-10 rounded-[4px] bg-zinc-950 border border-zinc-800 flex items-center justify-center group-hover:border-amber-500/50 group-hover:bg-amber-950/20 transition-all shrink-0">
                                     <TrendingUp className="w-5 h-5 text-zinc-400 group-hover:text-amber-400 transition-colors" />
                                 </div>
                                 <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-500 group-hover:text-amber-400 group-hover:border-amber-500/30 transition-colors">
@@ -463,10 +463,10 @@ export default async function AdminDashboard() {
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     {/* VM1 Card */}
-                    <div className="bg-[#09090b] border border-zinc-800 rounded-xl p-6 hover:border-blue-500/50 transition-all flex flex-col justify-between group">
+                    <div className="bg-[var(--bg-canvas)] border border-zinc-800 rounded-[6px] p-6 hover:border-blue-500/50 transition-all flex flex-col justify-between group">
                         <div>
                             <div className="flex items-center justify-between mb-4">
-                                <div className="w-12 h-12 rounded-xl bg-blue-950/40 border border-blue-900/50 flex items-center justify-center text-blue-400 group-hover:scale-105 transition-transform">
+                                <div className="w-12 h-12 rounded-[6px] bg-blue-950/40 border border-blue-900/50 flex items-center justify-center text-blue-400 group-hover:scale-105 transition-transform">
                                     <ServerIcon className="w-6 h-6" />
                                 </div>
                                 <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-blue-950/40 border border-blue-900/60 text-blue-400">
@@ -489,7 +489,7 @@ export default async function AdminDashboard() {
                         <div className="mt-6">
                             <Link
                                 href="/admin/vm1"
-                                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 transition-all shadow-sm active:scale-98"
+                                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm py-2.5 px-4 rounded-[4px] flex items-center justify-center gap-2 transition-all  active:scale-98"
                             >
                                 Manage VM1 (Aspire) Inventory &rarr;
                             </Link>
@@ -497,10 +497,10 @@ export default async function AdminDashboard() {
                     </div>
 
                     {/* VM2 Card */}
-                    <div className="bg-[#09090b] border border-zinc-800 rounded-xl p-6 hover:border-purple-500/50 transition-all flex flex-col justify-between group">
+                    <div className="bg-[var(--bg-canvas)] border border-zinc-800 rounded-[6px] p-6 hover:border-purple-500/50 transition-all flex flex-col justify-between group">
                         <div>
                             <div className="flex items-center justify-between mb-4">
-                                <div className="w-12 h-12 rounded-xl bg-purple-950/40 border border-purple-900/50 flex items-center justify-center text-purple-400 group-hover:scale-105 transition-transform">
+                                <div className="w-12 h-12 rounded-[6px] bg-purple-950/40 border border-purple-900/50 flex items-center justify-center text-purple-400 group-hover:scale-105 transition-transform">
                                     <Cloud className="w-6 h-6" />
                                 </div>
                                 <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-purple-950/40 border border-purple-900/60 text-purple-400">
@@ -525,7 +525,7 @@ export default async function AdminDashboard() {
                         <div className="mt-6">
                             <Link
                                 href="/admin/vm2"
-                                className="w-full bg-purple-600 hover:bg-purple-500 text-white font-semibold text-sm py-2.5 px-4 rounded-lg flex items-center justify-center gap-2 transition-all shadow-sm active:scale-98"
+                                className="w-full bg-purple-600 hover:bg-purple-500 text-white font-semibold text-sm py-2.5 px-4 rounded-[4px] flex items-center justify-center gap-2 transition-all  active:scale-98"
                             >
                                 Manage VM2 (VisiHost) Inventory &rarr;
                             </Link>

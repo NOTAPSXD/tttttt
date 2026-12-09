@@ -9,7 +9,7 @@ export function cn(...inputs: ClassValue[]) {
 export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
     return (
         <div
-            className={cn("rounded-[6px] bg-[#121620] skeleton-silver", className)}
+            className={cn("rounded-[6px] bg-[var(--bg-surface)] skeleton-silver", className)}
             aria-hidden="true"
             {...props}
         />
@@ -49,7 +49,7 @@ export function TableRowSkeleton({ cols = 4, className }: { cols?: number; class
     return (
         <div
             className={cn(
-                "flex items-center justify-between gap-4 py-3.5 px-4 border-b border-[#1f242d]",
+                "flex items-center justify-between gap-4 py-3.5 px-4 border-b border-[var(--border-default)]",
                 className
             )}
             aria-hidden="true"

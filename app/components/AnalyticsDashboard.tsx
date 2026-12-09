@@ -18,7 +18,7 @@ interface AnalyticsData {
 }
 
 export default function AnalyticsDashboard({ data }: { data: AnalyticsData }) {
-    const COLORS = ["#3b82f6", "#8b5cf6", "#ec4899", "#f59e0b"];
+    const COLORS = ["var(--brand-primary)", "#8b5cf6", "#ec4899", "var(--status-warning)"];
 
     return (
         <div className="space-y-4 md:space-y-6">
@@ -57,27 +57,27 @@ export default function AnalyticsDashboard({ data }: { data: AnalyticsData }) {
             {/* Charts Grid */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
                 {/* User Growth Chart */}
-                <div className="bg-[#09090b] border border-zinc-800 p-4 md:p-6 rounded-xl">
+                <div className="bg-[var(--bg-canvas)] border border-zinc-800 p-4 md:p-6 rounded-[6px]">
                     <h3 className="text-base md:text-lg font-bold text-white mb-4">User Growth</h3>
                     <div className="h-48 md:h-64">
                         <ResponsiveContainer width="100%" height="100%">
                             <LineChart data={data.userGrowth}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
+                                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-default)" />
                                 <XAxis dataKey="month" stroke="#71717a" fontSize={11} />
                                 <YAxis stroke="#71717a" fontSize={11} />
                                 <Tooltip
                                     contentStyle={{
-                                        backgroundColor: "#09090b",
-                                        border: "1px solid #27272a",
+                                        backgroundColor: "var(--bg-canvas)",
+                                        border: "1px solid var(--border-default)",
                                         borderRadius: "8px",
                                     }}
                                 />
                                 <Line
                                     type="monotone"
                                     dataKey="users"
-                                    stroke="#3b82f6"
+                                    stroke="var(--brand-primary)"
                                     strokeWidth={3}
-                                    dot={{ fill: "#3b82f6", r: 4 }}
+                                    dot={{ fill: "var(--brand-primary)", r: 4 }}
                                 />
                             </LineChart>
                         </ResponsiveContainer>
@@ -85,7 +85,7 @@ export default function AnalyticsDashboard({ data }: { data: AnalyticsData }) {
                 </div>
 
                 {/* Server Distribution */}
-                <div className="bg-[#09090b] border border-zinc-800 p-4 md:p-6 rounded-xl">
+                <div className="bg-[var(--bg-canvas)] border border-zinc-800 p-4 md:p-6 rounded-[6px]">
                     <h3 className="text-base md:text-lg font-bold text-white mb-4">Server Distribution</h3>
                     <div className="h-48 md:h-64 flex items-center justify-center">
                         <ResponsiveContainer width="100%" height="100%">
@@ -111,18 +111,18 @@ export default function AnalyticsDashboard({ data }: { data: AnalyticsData }) {
                 </div>
 
                 {/* Activity Trend */}
-                <div className="bg-[#09090b] border border-zinc-800 p-4 md:p-6 rounded-xl lg:col-span-2">
+                <div className="bg-[var(--bg-canvas)] border border-zinc-800 p-4 md:p-6 rounded-[6px] lg:col-span-2">
                     <h3 className="text-base md:text-lg font-bold text-white mb-4">Activity Trend (Last 7 Days)</h3>
                     <div className="h-48 md:h-64">
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={data.activityTrend}>
-                                <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
+                                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-default)" />
                                 <XAxis dataKey="date" stroke="#71717a" fontSize={11} />
                                 <YAxis stroke="#71717a" fontSize={11} />
                                 <Tooltip
                                     contentStyle={{
-                                        backgroundColor: "#09090b",
-                                        border: "1px solid #27272a",
+                                        backgroundColor: "var(--bg-canvas)",
+                                        border: "1px solid var(--border-default)",
                                         borderRadius: "8px",
                                     }}
                                 />
@@ -141,9 +141,9 @@ function MetricCard({ icon, label, value, change, positive }: any) {
     const isNumeric = change.includes('%') || change.includes('+') || change.includes('-');
 
     return (
-        <div className="bg-[#09090b] border border-zinc-800 p-4 md:p-5 rounded-xl hover:border-zinc-700 transition-colors">
+        <div className="bg-[var(--bg-canvas)] border border-zinc-800 p-4 md:p-5 rounded-[6px] hover:border-zinc-700 transition-colors">
             <div className="flex items-center justify-between mb-3">
-                <div className="w-10 h-10 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-[4px] bg-zinc-900 border border-zinc-800 flex items-center justify-center">
                     {icon}
                 </div>
                 <span className={`text-xs font-semibold ${isNumeric

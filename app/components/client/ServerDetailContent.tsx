@@ -46,7 +46,7 @@ import {
     formatDateTime,
     locationLabel,
 } from "@/lib/clientserver";
-import { cn } from "@/app/components/ui/button";
+import { cn } from "@/app/components/ui/cn";
 
 interface ServerDetailContentProps {
     serverId: string;
@@ -256,10 +256,10 @@ export default function ServerDetailContent({ serverId, initial, providerType }:
                     <OsIcon os={initial.os.icon} size={40} />
                     <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                            <h1 className="truncate text-xl font-bold text-[#e6e8ec] tracking-tight md:text-2xl">{name}</h1>
+                            <h1 className="truncate text-xl font-bold text-[var(--text-primary)] tracking-tight md:text-2xl">{name}</h1>
                             <StatusBadge label={statusMeta.label} tone={statusMeta.tone} />
                         </div>
-                        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[#8b93a1]">
+                        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                             <span className="font-mono">{ip || "No IP attached"}</span>
                             {pollError ? (
                                 <span className="text-red-400">· Telemetry offline</span>
@@ -306,10 +306,10 @@ export default function ServerDetailContent({ serverId, initial, providerType }:
                 <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-0.5">
                         <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold uppercase tracking-wider text-[#8b93a1]">Status</span>
-                            <span className="text-sm font-semibold text-[#e6e8ec]">{statusMeta.label}</span>
+                            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">Status</span>
+                            <span className="text-sm font-semibold text-[var(--text-primary)]">{statusMeta.label}</span>
                         </div>
-                        <p className="text-xs text-[#8b93a1]">{statusMeta.blurb}</p>
+                        <p className="text-xs text-[var(--text-secondary)]">{statusMeta.blurb}</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                         {POWER_ACTIONS.map((pa) => {
@@ -340,31 +340,31 @@ export default function ServerDetailContent({ serverId, initial, providerType }:
             <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <Card>
                     <CardHeader className="pb-2">
-                        <div className="flex items-center justify-between text-xs text-[#8b93a1]">
+                        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
                             <span className="flex items-center gap-1.5 font-bold uppercase tracking-wider">
                                 <Cpu className="h-3.5 w-3.5" /> CPU
                             </span>
-                            <span className="font-mono text-sm font-bold text-[#e6e8ec]">{cpuPct}%</span>
+                            <span className="font-mono text-sm font-bold text-[var(--text-primary)]">{cpuPct}%</span>
                         </div>
                     </CardHeader>
                     <CardContent className="space-y-2">
                         <ResourceBar value={cpuPct} color={cpuPct > 85 ? "red" : cpuPct > 60 ? "amber" : "blue"} />
-                        <p className="text-[11px] text-[#8b93a1]">{cores} vCPU core{cores > 1 ? "s" : ""}</p>
+                        <p className="text-[11px] text-[var(--text-secondary)]">{cores} vCPU core{cores > 1 ? "s" : ""}</p>
                     </CardContent>
                 </Card>
 
                 <Card>
                     <CardHeader className="pb-2">
-                        <div className="flex items-center justify-between text-xs text-[#8b93a1]">
+                        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
                             <span className="flex items-center gap-1.5 font-bold uppercase tracking-wider">
                                 <MemoryStick className="h-3.5 w-3.5" /> Memory
                             </span>
-                            <span className="font-mono text-sm font-bold text-[#e6e8ec]">{memPct}%</span>
+                            <span className="font-mono text-sm font-bold text-[var(--text-primary)]">{memPct}%</span>
                         </div>
                     </CardHeader>
                     <CardContent className="space-y-2">
                         <ResourceBar value={memPct} color={memPct > 85 ? "red" : memPct > 60 ? "amber" : "green"} />
-                        <p className="text-[11px] text-[#8b93a1]">
+                        <p className="text-[11px] text-[var(--text-secondary)]">
                             {memUsedMb > 0 ? `${formatGib(memUsedMb / 1024)} / ` : ""}
                             {formatGib(memTotalMb / 1024)} allocated
                         </p>
@@ -373,16 +373,16 @@ export default function ServerDetailContent({ serverId, initial, providerType }:
 
                 <Card>
                     <CardHeader className="pb-2">
-                        <div className="flex items-center justify-between text-xs text-[#8b93a1]">
+                        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
                             <span className="flex items-center gap-1.5 font-bold uppercase tracking-wider">
                                 <Activity className="h-3.5 w-3.5" /> Disk
                             </span>
-                            <span className="font-mono text-sm font-bold text-[#e6e8ec]">{diskPct}%</span>
+                            <span className="font-mono text-sm font-bold text-[var(--text-primary)]">{diskPct}%</span>
                         </div>
                     </CardHeader>
                     <CardContent className="space-y-2">
                         <ResourceBar value={diskPct} color={diskPct > 90 ? "red" : "blue"} />
-                        <p className="text-[11px] text-[#8b93a1]">
+                        <p className="text-[11px] text-[var(--text-secondary)]">
                             {diskTotalGb > 0 ? `${diskUsedGb} GB of ${diskTotalGb} GB` : "Quota configured"}
                         </p>
                     </CardContent>
@@ -403,7 +403,7 @@ export default function ServerDetailContent({ serverId, initial, providerType }:
                                 type="text"
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
-                                className="h-9 w-full rounded-lg border border-[#1f242d] bg-[#0a0c10] px-3 text-sm text-[#e6e8ec] outline-none focus:border-[#3b82f6] focus:ring-1 focus:ring-[#3b82f6]"
+                                className="h-9 w-full rounded-[4px] border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)] focus:ring-1 focus:ring-[var(--brand-primary)]"
                                 placeholder="Server hostname"
                                 disabled={savingName}
                             />
@@ -414,7 +414,7 @@ export default function ServerDetailContent({ serverId, initial, providerType }:
                     </form>
 
                     {/* Root Password & Rebuild */}
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#1f242d]">
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border-default)]">
                         <Button
                             size="sm"
                             variant="secondary"
@@ -438,7 +438,7 @@ export default function ServerDetailContent({ serverId, initial, providerType }:
             </Card>
 
             {/* Tabs Navigation */}
-            <div className="flex gap-1 overflow-x-auto rounded-lg border border-[#1f242d] bg-[#11141a] p-1">
+            <div className="flex gap-1 overflow-x-auto rounded-[4px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-1">
                 {tabs.map((t) => (
                     <button
                         key={t.key}
@@ -446,8 +446,8 @@ export default function ServerDetailContent({ serverId, initial, providerType }:
                         className={cn(
                             "whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors",
                             activeTab === t.key
-                                ? "bg-[#1f242d] text-[#e6e8ec]"
-                                : "text-[#8b93a1] hover:text-[#e6e8ec]",
+                                ? "bg-[var(--border-default)] text-[var(--text-primary)]"
+                                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
                         )}
                     >
                         {t.label}
@@ -535,10 +535,10 @@ export default function ServerDetailContent({ serverId, initial, providerType }:
                 confirmLabel="Done"
                 cancelLabel="Close"
             >
-                <div className="py-2 text-sm text-[#8b93a1] space-y-3">
+                <div className="py-2 text-sm text-[var(--text-secondary)] space-y-3">
                     {resettingPassword ? (
                         <div className="flex items-center gap-2.5 py-4 text-center justify-center">
-                            <RefreshCw className="h-4 w-4 animate-spin text-[#3b82f6]" />
+                            <RefreshCw className="h-4 w-4 animate-spin text-[var(--brand-primary)]" />
                             <span>Requesting password rotation…</span>
                         </div>
                     ) : passwordDispatched ? (
@@ -546,7 +546,7 @@ export default function ServerDetailContent({ serverId, initial, providerType }:
                             <p className="font-semibold flex items-center gap-1.5">
                                 <CheckCircle2 className="h-4 w-4" /> Password Reset Requested
                             </p>
-                            <p className="text-[12px] text-[#8b93a1]">
+                            <p className="text-[12px] text-[var(--text-secondary)]">
                                 A secure credential notification has been dispatched to your verified account email address.
                             </p>
                         </div>

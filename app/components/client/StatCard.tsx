@@ -2,7 +2,7 @@
  * StatCard — neutral information-dense card for dashboard metrics.
  *
  * Rules:
- * - Identical visual weight and styling for all cards (neutral surface #11141a, border #1f242d, radius 8px).
+ * - Identical visual weight and styling for all cards (neutral surface var(--bg-surface), border var(--border-default), radius 8px).
  * - Status communicated ONLY by a small StatusDot, never by card border or card color.
  * - Values semibold, not heavy-black.
  * - "-" shown when value is unknown or absent (never fake "0%" or metrics for missing data).
@@ -42,15 +42,15 @@ export function StatCard({
 
     return (
         <div
-            className={`relative rounded-[8px] bg-[#11141a] p-4.5 transition-colors duration-150 hover:border-[#2c3448] ${className || ""}`}
+            className={`relative rounded-[8px] bg-[var(--bg-surface)] p-4.5 transition-colors duration-150 hover:border-[var(--border-strong)] ${className || ""}`}
             style={{
-                border: "1px solid #1f242d",
+                border: "1px solid var(--border-default)",
             }}
         >
             {/* Header row: label + icon / status dot */}
             <div className="flex items-center justify-between gap-2 mb-2.5">
                 <span
-                    className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#8b93a1]"
+                    className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-secondary)]"
                 >
                     {label}
                 </span>
@@ -62,7 +62,7 @@ export function StatCard({
                         />
                     )}
                     {icon && (
-                        <span className="text-[#8b93a1]" aria-hidden="true">
+                        <span className="text-[var(--text-secondary)]" aria-hidden="true">
                             {icon}
                         </span>
                     )}
@@ -71,11 +71,11 @@ export function StatCard({
 
             {/* Value row */}
             <div className="flex items-baseline gap-1.5">
-                <span className="text-[22px] font-semibold leading-tight tracking-tight text-[#e6e8ec]">
+                <span className="text-[22px] font-semibold leading-tight tracking-tight text-[var(--text-primary)]">
                     {displayValue}
                 </span>
                 {unit && displayValue !== "-" && (
-                    <span className="text-[12px] font-medium text-[#8b93a1]">
+                    <span className="text-[12px] font-medium text-[var(--text-secondary)]">
                         {unit}
                     </span>
                 )}
@@ -83,7 +83,7 @@ export function StatCard({
 
             {/* Context row */}
             {sub && (
-                <p className="mt-1.5 text-[12px] leading-normal text-[#8b93a1] truncate">
+                <p className="mt-1.5 text-[12px] leading-normal text-[var(--text-secondary)] truncate">
                     {sub}
                 </p>
             )}

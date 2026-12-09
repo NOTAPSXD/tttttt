@@ -76,27 +76,27 @@ export function ServerCard({ server, variant = "compact", onBookmark }: ServerCa
 
     return (
         <div
-            className="group relative flex flex-col justify-between rounded-[8px] bg-[#11141a] p-4.5 border border-[#1f242d] transition-colors duration-150 hover:border-[#2c3448]"
+            className="group relative flex flex-col justify-between rounded-[8px] bg-[var(--bg-surface)] p-4.5 border border-[var(--border-default)] transition-colors duration-150 hover:border-[var(--border-strong)]"
         >
             {/* Top row: OS Icon + Name + Location + Status Dot/Label */}
             <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[#0a0c10] border border-[#1f242d]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-[var(--bg-canvas)] border border-[var(--border-default)]">
                         <OsIcon os={server.os.icon} />
                     </div>
                     <div className="min-w-0">
                         <Link
                             href={href}
-                            className="block text-[13px] font-semibold text-[#e6e8ec] hover:text-[#3b82f6] transition-colors duration-150 truncate focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:outline-none rounded"
+                            className="block text-[13px] font-semibold text-[var(--text-primary)] hover:text-[var(--brand-primary)] transition-colors duration-150 truncate focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:outline-none rounded"
                         >
                             {server.name}
                         </Link>
-                        <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#8b93a1]">
+                        <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
                             <span>{server.locationFlag}</span>
                             <span className="truncate">{server.location}</span>
                             {server.cpuCores > 0 && (
                                 <>
-                                    <span className="text-[#1f242d]">·</span>
+                                    <span className="text-[var(--border-default)]">·</span>
                                     <span>{server.cpuCores} vCPU</span>
                                 </>
                             )}
@@ -114,10 +114,10 @@ export function ServerCard({ server, variant = "compact", onBookmark }: ServerCa
                                 e.stopPropagation();
                                 onBookmark(server.id, !server.bookmarked);
                             }}
-                            className={`flex h-7 w-7 items-center justify-center rounded-[6px] border transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:outline-none ${
+                            className={`flex h-7 w-7 items-center justify-center rounded-[6px] border transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:outline-none ${
                                 server.bookmarked
-                                    ? "bg-[#3b82f6]/10 border-[#3b82f6]/30 text-[#3b82f6]"
-                                    : "bg-transparent border-[#1f242d] text-[#8b93a1] hover:text-[#e6e8ec]"
+                                    ? "bg-[var(--brand-primary)]/10 border-[var(--brand-primary)]/30 text-[var(--brand-primary)]"
+                                    : "bg-transparent border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                             }`}
                             aria-label={server.bookmarked ? "Remove bookmark" : "Bookmark this server"}
                         >
@@ -130,7 +130,7 @@ export function ServerCard({ server, variant = "compact", onBookmark }: ServerCa
 
                     {/* Status dot + text label (never color alone) */}
                     <div
-                        className="inline-flex items-center gap-1.5 rounded-[4px] bg-[#0a0c10] px-2 py-1 text-[11px] font-medium text-[#e6e8ec] border border-[#1f242d]"
+                        className="inline-flex items-center gap-1.5 rounded-[4px] bg-[var(--bg-canvas)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] border border-[var(--border-default)]"
                     >
                         <StatusDot tone={statusTone} pulse={displayStatus === "Online"} />
                         <span>{displayStatus}</span>
@@ -139,28 +139,28 @@ export function ServerCard({ server, variant = "compact", onBookmark }: ServerCa
             </div>
 
             {/* Middle: IP row with Copy button */}
-            <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-[#1f242d] pt-3">
+            <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-[var(--border-default)] pt-3">
                 <button
                     type="button"
                     onClick={copyIp}
-                    className="inline-flex items-center gap-2 rounded-[6px] bg-[#0a0c10] px-2.5 py-1 text-[11px] font-mono text-[#e6e8ec] hover:text-white border border-[#1f242d] hover:border-[#2c3448] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:outline-none min-h-[30px]"
+                    className="inline-flex items-center gap-2 rounded-[6px] bg-[var(--bg-canvas)] px-2.5 py-1 text-[11px] font-mono text-[var(--text-primary)] hover:text-white border border-[var(--border-default)] hover:border-[var(--border-strong)] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:outline-none min-h-[30px]"
                     aria-label={`Copy server IP address: ${ip}`}
                 >
                     <span>{ip}</span>
                     {copied ? (
-                        <Check className="h-3 w-3 text-[#22c55e]" aria-hidden="true" />
+                        <Check className="h-3 w-3 text-[var(--status-success)]" aria-hidden="true" />
                     ) : (
-                        <Copy className="h-3 w-3 text-[#8b93a1]" aria-hidden="true" />
+                        <Copy className="h-3 w-3 text-[var(--text-secondary)]" aria-hidden="true" />
                     )}
                 </button>
 
-                <div className="flex items-center gap-3 text-[11px] text-[#8b93a1]">
+                <div className="flex items-center gap-3 text-[11px] text-[var(--text-secondary)]">
                     <span className="flex items-center gap-1">
-                        <Cpu className="h-3 w-3 text-[#8b93a1]" aria-hidden="true" />
+                        <Cpu className="h-3 w-3 text-[var(--text-secondary)]" aria-hidden="true" />
                         {server.cpuCores > 0 ? `${server.cpuCores} vCPU` : "-"}
                     </span>
                     <span className="flex items-center gap-1">
-                        <MemoryStick className="h-3 w-3 text-[#8b93a1]" aria-hidden="true" />
+                        <MemoryStick className="h-3 w-3 text-[var(--text-secondary)]" aria-hidden="true" />
                         {server.memoryTotalMb > 0 ? formatGib(server.memoryTotalMb / 1024, 0) : "-"}
                     </span>
                 </div>
@@ -169,15 +169,15 @@ export function ServerCard({ server, variant = "compact", onBookmark }: ServerCa
             {/* Footer / Quick Actions */}
             <div className="mt-3 pt-2 flex items-center justify-between">
                 {realMem > 0 && server.memoryTotalMb > 0 ? (
-                    <div className="flex items-center gap-1.5 text-[10px] text-[#8b93a1]">
+                    <div className="flex items-center gap-1.5 text-[10px] text-[var(--text-secondary)]">
                         <span>RAM:</span>
-                        <div className="w-16 h-1.5 rounded-full bg-[#1f242d] overflow-hidden">
+                        <div className="w-16 h-1.5 rounded-full bg-[var(--border-default)] overflow-hidden">
                             <div
-                                className="h-full rounded-full bg-[#3b82f6]"
+                                className="h-full rounded-full bg-[var(--brand-primary)]"
                                 style={{ width: `${Math.min(100, Math.round(memPct))}%` }}
                             />
                         </div>
-                        <span className="font-mono text-[#e6e8ec]">{Math.round(memPct)}%</span>
+                        <span className="font-mono text-[var(--text-primary)]">{Math.round(memPct)}%</span>
                     </div>
                 ) : (
                     <div />
@@ -185,7 +185,7 @@ export function ServerCard({ server, variant = "compact", onBookmark }: ServerCa
 
                 <Link
                     href={href}
-                    className="ml-auto inline-flex items-center gap-1 text-[12px] font-semibold text-[#3b82f6] hover:text-[#60a5fa] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:outline-none rounded min-h-[44px] py-2 px-1"
+                    className="ml-auto inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:outline-none rounded min-h-[44px] py-2 px-1"
                 >
                     <span>Manage</span>
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />

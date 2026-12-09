@@ -82,11 +82,11 @@ export default function BackupManagement({ serverId }: { serverId: string }) {
     };
 
     return (
-        <div className="bg-[#09090b] border border-zinc-800 rounded-xl overflow-hidden">
+        <div className="bg-[var(--bg-canvas)] border border-zinc-800 rounded-[6px] overflow-hidden">
             {/* Header */}
             <div className="p-5 border-b border-zinc-800 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-[4px] bg-zinc-900 border border-zinc-800 flex items-center justify-center">
                         <Database className="w-5 h-5 text-zinc-400" />
                     </div>
                     <div>
@@ -97,7 +97,7 @@ export default function BackupManagement({ serverId }: { serverId: string }) {
                 <button
                     onClick={createBackup}
                     disabled={creating}
-                    className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white text-black hover:bg-zinc-200 transition-colors text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="flex items-center gap-2 px-4 py-2 rounded-[4px] bg-[var(--brand-primary)] text-white hover:bg-[var(--brand-primary-hover)] transition-colors text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                     {creating ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -123,10 +123,10 @@ export default function BackupManagement({ serverId }: { serverId: string }) {
                     </div>
                 ) : (
                     backups.map(backup => (
-                        <div key={backup.id} className="p-4 hover:bg-black transition-colors">
+                        <div key={backup.id} className="p-4 hover:bg-[var(--bg-hover)] transition-colors">
                             <div className="flex items-center justify-between gap-4">
                                 <div className="flex items-center gap-4 flex-1 min-w-0">
-                                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center border ${backup.status === "completed"
+                                    <div className={`w-10 h-10 rounded-[4px] flex items-center justify-center border ${backup.status === "completed"
                                         ? "bg-emerald-950/30 border-emerald-900/50"
                                         : backup.status === "in_progress"
                                             ? "bg-blue-950/30 border-blue-900/50"
@@ -157,14 +157,14 @@ export default function BackupManagement({ serverId }: { serverId: string }) {
                                     <div className="flex items-center gap-2">
                                         <button
                                             onClick={() => restoreBackup(backup.id)}
-                                            className="p-2 hover:bg-zinc-800 rounded-lg transition-colors group"
+                                            className="p-2 hover:bg-zinc-800 rounded-[4px] transition-colors group"
                                             title="Restore backup"
                                         >
                                             <Upload className="w-4 h-4 text-zinc-500 group-hover:text-blue-400" />
                                         </button>
                                         <button
                                             onClick={() => deleteBackup(backup.id)}
-                                            className="p-2 hover:bg-zinc-800 rounded-lg transition-colors group"
+                                            className="p-2 hover:bg-zinc-800 rounded-[4px] transition-colors group"
                                             title="Delete backup"
                                         >
                                             <Trash2 className="w-4 h-4 text-zinc-500 group-hover:text-red-400" />

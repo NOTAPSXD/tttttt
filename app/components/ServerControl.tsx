@@ -174,11 +174,11 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
 
     // --- Styles ---
     // --- Styles ---
-    const cardClass = "bg-[#09090b]/80 backdrop-blur-md border border-zinc-800/60 rounded-2xl overflow-hidden transition-all duration-300 hover:border-zinc-700/80 group shadow-xl shadow-black/10";
+    const cardClass = "bg-[var(--bg-canvas)]/80  border border-zinc-800/60 rounded-[6px] overflow-hidden transition-all duration-300 hover:border-zinc-700/80 group  ";
     const subTextClass = "text-[10px] font-bold text-zinc-500 uppercase tracking-wider";
 
     return (
-        <div className="min-h-screen bg-[#050505] text-zinc-300 font-sans selection:bg-blue-600 selection:text-white">
+        <div className="min-h-screen bg-[var(--bg-canvas)] text-zinc-300 font-sans selection:bg-blue-600 selection:text-white">
             {/* Subtle Gradient Background */}
             <div className="fixed inset-0 overflow-hidden pointer-events-none">
                 <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-blue-600/5 blur-[120px] rounded-full opacity-40" />
@@ -193,7 +193,7 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                     <div className="flex items-center gap-5">
                         <button
                             onClick={() => router.back()}
-                            className="w-10 h-10 flex items-center justify-center bg-zinc-900/50 border border-zinc-800 rounded-xl text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all"
+                            className="w-10 h-10 flex items-center justify-center bg-zinc-900/50 border border-zinc-800 rounded-[6px] text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all"
                         >
                             <ChevronLeft className="w-5 h-5" />
                         </button>
@@ -226,7 +226,7 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                         </div>
                         <button
                             onClick={() => window.location.reload()}
-                            className="p-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-zinc-500 hover:text-white transition-all"
+                            className="p-2.5 bg-zinc-900 border border-zinc-800 rounded-[6px] text-zinc-500 hover:text-white transition-all"
                         >
                             <RefreshCw className={cn("w-4 h-4", loadingAction ? "animate-spin" : "")} />
                         </button>
@@ -234,7 +234,7 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                 </header>
 
                 {/* Refined Tabs */}
-                <div className="flex items-center gap-1 bg-zinc-900/40 p-1 rounded-xl border border-zinc-800/50 w-fit relative">
+                <div className="flex items-center gap-1 bg-zinc-900/40 p-1 rounded-[6px] border border-zinc-800/50 w-fit relative">
                     {['Overview', 'Network', 'Storage', 'Security', 'Settings'].map(tab => {
                         const isActive = activeTab === tab.toLowerCase();
                         return (
@@ -242,7 +242,7 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                                 key={tab}
                                 onClick={() => setActiveTab(tab.toLowerCase())}
                                 className={cn(
-                                    "px-5 py-2 text-[11px] font-bold uppercase tracking-wider rounded-lg transition-all relative z-10",
+                                    "px-5 py-2 text-[11px] font-bold uppercase tracking-wider rounded-[4px] transition-all relative z-10",
                                     isActive
                                         ? "text-white"
                                         : "text-zinc-500 hover:text-zinc-300"
@@ -251,7 +251,7 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                                 {isActive && (
                                     <motion.div
                                         layoutId="activeTabGlow"
-                                        className="absolute inset-0 bg-zinc-800/80 rounded-lg -z-10"
+                                        className="absolute inset-0 bg-zinc-800/80 rounded-[4px] -z-10"
                                         transition={{ type: "spring", stiffness: 380, damping: 30 }}
                                     />
                                 )}
@@ -273,7 +273,7 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                             >
                                 {/* Top Stats Bar */}
                                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                                    <MetricCard label="CPU Usage" value={currentCpu.toFixed(1)} unit="%" icon={<Cpu className="w-4 h-4 text-blue-400" />} trend={cpuHistory} color="#3b82f6" />
+                                    <MetricCard label="CPU Usage" value={currentCpu.toFixed(1)} unit="%" icon={<Cpu className="w-4 h-4 text-blue-400" />} trend={cpuHistory} color="var(--brand-primary)" />
                                     <MetricCard label="Memory Usage" value={currentMem.toFixed(1)} unit="%" icon={<MemoryStick className="w-4 h-4 text-purple-400" />} trend={memHistory} color="#a855f7" />
                                     <SimpleMetricCard label="Inbound" value={inbound.toFixed(2)} unit="GB" icon={<Download className="w-4 h-4 text-emerald-400" />} color="emerald" />
                                     <SimpleMetricCard label="Outbound" value={outbound.toFixed(2)} unit="GB" icon={<Upload className="w-4 h-4 text-blue-400" />} color="blue" />
@@ -315,7 +315,7 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                                         <div className="space-y-3">
                                             <button
                                                 onClick={() => window.open(`/api/vps/${serverId}/vnc`, '_blank')}
-                                                className="w-full flex items-center justify-between p-4 bg-zinc-900 border border-zinc-800 rounded-xl hover:bg-zinc-800 transition-all group"
+                                                className="w-full flex items-center justify-between p-4 bg-zinc-900 border border-zinc-800 rounded-[6px] hover:bg-zinc-800 transition-all group"
                                             >
                                                 <div className="flex items-center gap-3">
                                                     <Terminal className="w-4 h-4 text-zinc-500 group-hover:text-blue-400" />
@@ -349,18 +349,18 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                                                         <AreaChart data={cpuHistory}>
                                                             <defs>
                                                                 <linearGradient id="cpuGrad" x1="0" y1="0" x2="0" y2="1">
-                                                                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.1} />
-                                                                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                                                                    <stop offset="5%" stopColor="var(--brand-primary)" stopOpacity={0.1} />
+                                                                    <stop offset="95%" stopColor="var(--brand-primary)" stopOpacity={0} />
                                                                 </linearGradient>
                                                             </defs>
                                                             <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
                                                             <XAxis dataKey="time" hide />
                                                             <YAxis domain={[0, 100]} hide />
                                                             <RechartsTooltip
-                                                                contentStyle={{ backgroundColor: '#09090b', border: '1px solid #27272a', borderRadius: '12px', fontSize: '10px' }}
+                                                                contentStyle={{ backgroundColor: 'var(--bg-canvas)', border: '1px solid var(--border-default)', borderRadius: '12px', fontSize: '10px' }}
                                                                 itemStyle={{ color: '#fff', fontWeight: 'bold' }}
                                                             />
-                                                            <Area type="monotone" dataKey="value" stroke="#3b82f6" fillOpacity={1} fill="url(#cpuGrad)" strokeWidth={2} />
+                                                            <Area type="monotone" dataKey="value" stroke="var(--brand-primary)" fillOpacity={1} fill="url(#cpuGrad)" strokeWidth={2} />
                                                         </AreaChart>
                                                     </ResponsiveContainer>
                                                 </div>
@@ -394,7 +394,7 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
 
                                                 <div className="grid grid-cols-2 gap-8 mt-6 pt-6 border-t border-zinc-800/30">
                                                     <div className="flex items-center gap-3">
-                                                        <div className="p-2 bg-emerald-500/10 rounded-lg">
+                                                        <div className="p-2 bg-emerald-500/10 rounded-[4px]">
                                                             <Download className="w-3.5 h-3.5 text-emerald-500" />
                                                         </div>
                                                         <div>
@@ -403,7 +403,7 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                                                         </div>
                                                     </div>
                                                     <div className="flex items-center gap-3">
-                                                        <div className="p-2 bg-blue-500/10 rounded-lg">
+                                                        <div className="p-2 bg-blue-500/10 rounded-[4px]">
                                                             <Upload className="w-3.5 h-3.5 text-blue-500" />
                                                         </div>
                                                         <div>
@@ -437,29 +437,29 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
 
                                 <motion.div variants={itemVariants} className={cardClass}>
                                     <div className="p-10 border-b border-zinc-900/50 bg-zinc-900/10 flex justify-between items-center">
-                                        <h3 className="text-sm font-black text-white uppercase tracking-[0.2em]">Asset Configuration & PTR</h3>
-                                        <button className="flex items-center gap-2 px-6 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-[10px] font-black text-zinc-400 uppercase tracking-widest hover:text-white transition-all">
+                                        <h3 className="text-sm font-semibold text-white uppercase tracking-[0.2em]">Asset Configuration & PTR</h3>
+                                        <button className="flex items-center gap-2 px-6 py-2.5 bg-zinc-900 border border-zinc-800 rounded-[6px] text-[10px] font-semibold text-zinc-400 uppercase tracking-widest hover:text-white transition-all">
                                             <Plus className="w-4 h-4" /> Add IPv4 Asset
                                         </button>
                                     </div>
                                     <div className="p-10 space-y-8">
                                         {vfData.network?.primary?.ipv4.map((net: any, i: number) => (
-                                            <div key={i} className="group flex flex-col lg:flex-row items-center gap-12 p-10 bg-zinc-900/20 border border-zinc-800/50 rounded-[2.5rem] transition-all duration-500 hover:bg-zinc-900/40">
+                                            <div key={i} className="group flex flex-col lg:flex-row items-center gap-12 p-10 bg-zinc-900/20 border border-zinc-800/50 rounded-[6px] transition-all duration-500 hover:bg-zinc-900/40">
                                                 <div className="flex-1 space-y-4">
                                                     <p className={subTextClass}>Primary Infrastructure Address</p>
-                                                    <h4 className="text-4xl font-black font-mono text-white tracking-tighter group-hover:text-blue-500 transition-colors flex items-center gap-4">
+                                                    <h4 className="text-4xl font-semibold font-mono text-white tracking-tighter group-hover:text-blue-500 transition-colors flex items-center gap-4">
                                                         {net.address}
                                                     </h4>
                                                     <div className="flex items-center gap-4 pt-4">
                                                         <div className="flex-1">
-                                                            <p className="text-[8px] font-black text-zinc-600 uppercase tracking-widest mb-2">PTR / Reverse DNS</p>
+                                                            <p className="text-[8px] font-semibold text-zinc-600 uppercase tracking-widest mb-2">PTR / Reverse DNS</p>
                                                             <input
                                                                 type="text"
                                                                 placeholder="ptr.vps-node.cloud"
-                                                                className="w-full bg-black border border-zinc-800 rounded-xl h-12 px-5 text-xs font-black text-zinc-400 focus:outline-none focus:border-blue-500 transition-all"
+                                                                className="w-full bg-[var(--bg-surface)] border border-zinc-800 rounded-[6px] h-12 px-5 text-xs font-semibold text-zinc-400 focus:outline-none focus:border-blue-500 transition-all"
                                                             />
                                                         </div>
-                                                        <button className="h-12 px-6 bg-zinc-800 text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:bg-white hover:text-black transition-all">
+                                                        <button className="h-12 px-6 bg-zinc-800 text-white rounded-[6px] text-[10px] font-semibold uppercase tracking-widest hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-all">
                                                             Update PTR
                                                         </button>
                                                     </div>
@@ -469,21 +469,21 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                                                     <div className="space-y-4">
                                                         <div>
                                                             <p className={subTextClass}>Gateway</p>
-                                                            <p className="text-lg font-mono font-black text-zinc-400">{net.gateway || "N/A"}</p>
+                                                            <p className="text-lg font-mono font-semibold text-zinc-400">{net.gateway || "N/A"}</p>
                                                         </div>
                                                         <div>
                                                             <p className={subTextClass}>Broadcast</p>
-                                                            <p className="text-lg font-mono font-black text-zinc-400">192.168.1.255</p>
+                                                            <p className="text-lg font-mono font-semibold text-zinc-400">192.168.1.255</p>
                                                         </div>
                                                     </div>
                                                     <div className="space-y-4">
                                                         <div>
                                                             <p className={subTextClass}>Subnet Mask</p>
-                                                            <p className="text-lg font-mono font-black text-zinc-400">{net.netmask || "N/A"}</p>
+                                                            <p className="text-lg font-mono font-semibold text-zinc-400">{net.netmask || "N/A"}</p>
                                                         </div>
                                                         <div>
                                                             <p className={subTextClass}>Type</p>
-                                                            <p className="text-lg font-mono font-black text-emerald-500">Unfiltered</p>
+                                                            <p className="text-lg font-mono font-semibold text-emerald-500">Unfiltered</p>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -494,22 +494,22 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
 
                                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
                                     <motion.div variants={itemVariants} className={cn(cardClass, "p-10")}>
-                                        <h4 className="text-sm font-black text-white uppercase tracking-widest mb-8">Nameserver Configuration</h4>
+                                        <h4 className="text-sm font-semibold text-white uppercase tracking-widest mb-8">Nameserver Configuration</h4>
                                         <div className="space-y-6">
                                             {[
                                                 { label: 'DNS Primary', ip: '1.1.1.1' },
                                                 { label: 'DNS Secondary', ip: '8.8.8.8' }
                                             ].map((dns: any, idx: number) => (
-                                                <div key={idx} className="flex items-center justify-between p-6 bg-black border border-zinc-900 rounded-2xl">
-                                                    <span className="text-[10px] font-black text-zinc-500 uppercase tracking-widest">{dns.label}</span>
-                                                    <span className="text-sm font-mono font-black text-white">{dns.ip}</span>
+                                                <div key={idx} className="flex items-center justify-between p-6 bg-[var(--bg-surface)] border border-zinc-900 rounded-[6px]">
+                                                    <span className="text-[10px] font-semibold text-zinc-500 uppercase tracking-widest">{dns.label}</span>
+                                                    <span className="text-sm font-mono font-semibold text-white">{dns.ip}</span>
                                                 </div>
                                             ))}
                                         </div>
                                     </motion.div>
 
                                     <motion.div variants={itemVariants} className={cn(cardClass, "p-10 bg-blue-600/5 border-blue-500/20")}>
-                                        <h4 className="text-sm font-black text-white uppercase tracking-widest mb-4">Traffic Optimization</h4>
+                                        <h4 className="text-sm font-semibold text-white uppercase tracking-widest mb-4">Traffic Optimization</h4>
                                         <p className="text-xs text-zinc-500 font-medium leading-relaxed mb-8">
                                             Your instance is currently prioritized on our low-latency BGP routing table. High-bandwidth assets are automatically load-balanced across multiple 40G uplinks.
                                         </p>
@@ -517,7 +517,7 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                                             <div className="flex-1 h-2 bg-zinc-900 rounded-full overflow-hidden">
                                                 <div className="h-full bg-blue-500 w-[15%]" />
                                             </div>
-                                            <span className="text-[10px] font-black text-zinc-600 uppercase tracking-widest">Network Load: 15%</span>
+                                            <span className="text-[10px] font-semibold text-zinc-600 uppercase tracking-widest">Network Load: 15%</span>
                                         </div>
                                     </motion.div>
                                 </div>
@@ -537,42 +537,42 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                                     <motion.div variants={itemVariants} className="lg:col-span-2 space-y-10">
                                         <div className={cardClass}>
                                             <div className="p-10 border-b border-zinc-900/50 bg-zinc-900/10 flex items-center justify-between">
-                                                <h3 className="text-sm font-black text-white uppercase tracking-[0.2em]">Infrastructure Storage Nodes</h3>
-                                                <button className="flex items-center gap-2 px-6 py-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-[10px] font-black text-zinc-400 uppercase tracking-widest hover:text-white transition-all">
+                                                <h3 className="text-sm font-semibold text-white uppercase tracking-[0.2em]">Infrastructure Storage Nodes</h3>
+                                                <button className="flex items-center gap-2 px-6 py-2.5 bg-zinc-900 border border-zinc-800 rounded-[6px] text-[10px] font-semibold text-zinc-400 uppercase tracking-widest hover:text-white transition-all">
                                                     <Plus className="w-4 h-4" /> Expansion Slot
                                                 </button>
                                             </div>
                                             <div className="p-10 space-y-8">
                                                 {vfData.storage?.map((disk: any, i: number) => (
-                                                    <div key={i} className="bg-zinc-900/20 border border-zinc-800/50 rounded-[2.5rem] p-10 space-y-8 hover:border-zinc-700 transition-all duration-500">
+                                                    <div key={i} className="bg-zinc-900/20 border border-zinc-800/50 rounded-[6px] p-10 space-y-8 hover:border-zinc-700 transition-all duration-500">
                                                         <div className="flex flex-col md:flex-row items-center gap-10">
-                                                            <div className="w-20 h-20 bg-white rounded-3xl flex items-center justify-center shadow-2xl shrink-0">
+                                                            <div className="w-20 h-20 bg-white rounded-[6px] flex items-center justify-center  shrink-0">
                                                                 <HardDrive className="w-10 h-10 text-black" />
                                                             </div>
                                                             <div className="flex-1 space-y-4 text-center md:text-left">
                                                                 <div className="flex items-center justify-center md:justify-start gap-4">
-                                                                    <h4 className="text-2xl font-black text-white uppercase tracking-tighter">Enterprise NVMe Array {i + 1}</h4>
-                                                                    {disk.primary && <span className="px-3 py-1 bg-blue-600 text-white text-[8px] font-black uppercase rounded-full tracking-widest">BOOT NODE</span>}
+                                                                    <h4 className="text-2xl font-semibold text-white uppercase tracking-tighter">Enterprise NVMe Array {i + 1}</h4>
+                                                                    {disk.primary && <span className="px-3 py-1 bg-blue-600 text-white text-[8px] font-semibold uppercase rounded-full tracking-widest">BOOT NODE</span>}
                                                                 </div>
                                                                 <div className="flex items-center justify-center md:justify-start gap-12">
                                                                     <div>
                                                                         <p className={subTextClass}>Total Capacity</p>
-                                                                        <p className="text-xl font-black text-white font-mono">{disk.capacity}</p>
+                                                                        <p className="text-xl font-semibold text-white font-mono">{disk.capacity}</p>
                                                                     </div>
                                                                     <div>
                                                                         <p className={subTextClass}>Read Throughput</p>
-                                                                        <p className="text-xl font-black text-zinc-400">7.2 GB/s</p>
+                                                                        <p className="text-xl font-semibold text-zinc-400">7.2 GB/s</p>
                                                                     </div>
                                                                     <div>
                                                                         <p className={subTextClass}>Disk IOPS</p>
-                                                                        <p className="text-xl font-black text-emerald-500">1.2M+</p>
+                                                                        <p className="text-xl font-semibold text-emerald-500">1.2M+</p>
                                                                     </div>
                                                                 </div>
                                                             </div>
                                                         </div>
                                                         <div className="pt-8 border-t border-zinc-800/50 grid grid-cols-1 md:grid-cols-2 gap-8">
                                                             <div className="space-y-4">
-                                                                <div className="flex justify-between text-[10px] font-black uppercase tracking-widest">
+                                                                <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest">
                                                                     <span className="text-zinc-600">Storage Endurance (TBW)</span>
                                                                     <span className="text-white">99.8% Remaining</span>
                                                                 </div>
@@ -581,10 +581,10 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                                                                 </div>
                                                             </div>
                                                             <div className="flex gap-4">
-                                                                <button className="flex-1 h-12 bg-zinc-900 border border-zinc-800 text-[10px] font-black text-white uppercase tracking-widest rounded-xl hover:bg-zinc-800 transition-all">
+                                                                <button className="flex-1 h-12 bg-zinc-900 border border-zinc-800 text-[10px] font-semibold text-white uppercase tracking-widest rounded-[6px] hover:bg-zinc-800 transition-all">
                                                                     Resize Disk
                                                                 </button>
-                                                                <button className="flex-1 h-12 bg-zinc-900 border border-zinc-800 text-[10px] font-black text-zinc-500 uppercase tracking-widest rounded-xl hover:text-red-500 transition-all">
+                                                                <button className="flex-1 h-12 bg-zinc-900 border border-zinc-800 text-[10px] font-semibold text-zinc-500 uppercase tracking-widest rounded-[6px] hover:text-red-500 transition-all">
                                                                     Eject / Wipe
                                                                 </button>
                                                             </div>
@@ -598,26 +598,26 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                                     <motion.div variants={itemVariants} className="space-y-10">
                                         <div className={cn(cardClass, "p-10")}>
                                             <div className="flex items-center gap-4 mb-8">
-                                                <div className="w-10 h-10 bg-indigo-600/10 rounded-xl flex items-center justify-center text-indigo-500">
+                                                <div className="w-10 h-10 bg-indigo-600/10 rounded-[6px] flex items-center justify-center text-indigo-500">
                                                     <History className="w-5 h-5" />
                                                 </div>
-                                                <h4 className="text-sm font-black text-white uppercase tracking-widest">Snapshot Automation</h4>
+                                                <h4 className="text-sm font-semibold text-white uppercase tracking-widest">Snapshot Automation</h4>
                                             </div>
                                             <div className="space-y-6 mb-10">
                                                 {[
                                                     { label: 'Weekly Backup', status: 'Enabled', date: '2 days ago' },
                                                     { label: 'State Snapshot', status: 'Ready', date: '6 hours ago' }
                                                 ].map((snap: any, idx: number) => (
-                                                    <div key={idx} className="p-5 bg-black border border-zinc-900 rounded-2xl flex justify-between items-center">
+                                                    <div key={idx} className="p-5 bg-[var(--bg-surface)] border border-zinc-900 rounded-[6px] flex justify-between items-center">
                                                         <div>
-                                                            <p className="text-[10px] font-black text-white uppercase tracking-widest">{snap.label}</p>
+                                                            <p className="text-[10px] font-semibold text-white uppercase tracking-widest">{snap.label}</p>
                                                             <p className="text-[8px] font-bold text-zinc-600 uppercase mt-1">{snap.date}</p>
                                                         </div>
-                                                        <span className="px-2 py-1 bg-emerald-500/10 text-emerald-500 text-[8px] font-black uppercase rounded-md border border-emerald-500/20">{snap.status}</span>
+                                                        <span className="px-2 py-1 bg-emerald-500/10 text-emerald-500 text-[8px] font-semibold uppercase rounded-md border border-emerald-500/20">{snap.status}</span>
                                                     </div>
                                                 ))}
                                             </div>
-                                            <button className="w-full h-14 bg-white text-black rounded-2xl font-black text-[10px] uppercase tracking-[0.2em] hover:scale-105 active:scale-95 transition-all shadow-2xl">
+                                            <button className="w-full h-14 bg-[var(--brand-primary)] text-white rounded-[6px] font-semibold text-[10px] uppercase tracking-[0.2em] hover:scale-105 active:scale-95 transition-all ">
                                                 Create Instant Recovery Point
                                             </button>
                                         </div>
@@ -625,12 +625,12 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                                         <div className={cn(cardClass, "p-10 border-indigo-500/20 bg-indigo-600/5")}>
                                             <div className="flex items-center gap-4 mb-6">
                                                 <Disc className="w-5 h-5 text-indigo-500" />
-                                                <h4 className="text-sm font-black text-white uppercase tracking-widest">ISO / OS Registry</h4>
+                                                <h4 className="text-sm font-semibold text-white uppercase tracking-widest">ISO / OS Registry</h4>
                                             </div>
                                             <div className="space-y-3">
                                                 {['Ubuntu 24.04 LTS', 'Windows Server 2022', 'AlmaLinux 9', 'Custom ISO...'].map(os => (
-                                                    <div key={os} className="flex items-center justify-between p-4 bg-black border border-zinc-800 rounded-xl group hover:border-indigo-500 transition-all cursor-pointer">
-                                                        <span className="text-[10px] font-black text-zinc-500 group-hover:text-white uppercase tracking-widest">{os}</span>
+                                                    <div key={os} className="flex items-center justify-between p-4 bg-[var(--bg-surface)] border border-zinc-800 rounded-[6px] group hover:border-indigo-500 transition-all cursor-pointer">
+                                                        <span className="text-[10px] font-semibold text-zinc-500 group-hover:text-white uppercase tracking-widest">{os}</span>
                                                         <Plus className="w-4 h-4 text-zinc-800 group-hover:text-indigo-500 transition-all" />
                                                     </div>
                                                 ))}
@@ -659,40 +659,40 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
 
                                 <div className={cardClass}>
                                     <div className="p-10 border-b border-zinc-900/50 bg-zinc-900/10">
-                                        <h3 className="text-sm font-black text-white uppercase tracking-[0.2em]">Security Access & Credentials</h3>
+                                        <h3 className="text-sm font-semibold text-white uppercase tracking-[0.2em]">Security Access & Credentials</h3>
                                     </div>
                                     <div className="p-10 grid grid-cols-1 md:grid-cols-2 gap-10">
-                                        <div className="bg-zinc-900/20 border border-zinc-800/50 p-10 rounded-[2.5rem] space-y-6">
-                                            <div className="w-14 h-14 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-center justify-center text-amber-500">
+                                        <div className="bg-zinc-900/20 border border-zinc-800/50 p-10 rounded-[6px] space-y-6">
+                                            <div className="w-14 h-14 bg-amber-500/10 border border-amber-500/20 rounded-[6px] flex items-center justify-center text-amber-500">
                                                 <Key className="w-7 h-7" />
                                             </div>
                                             <div>
-                                                <h4 className="text-xl font-black text-white tracking-tighter uppercase">Root Credential Reset</h4>
+                                                <h4 className="text-xl font-semibold text-white tracking-tighter uppercase">Root Credential Reset</h4>
                                                 <p className="text-xs text-zinc-500 mt-3 font-medium leading-relaxed">
                                                     Generating a new root password will immediately synchronize it with the server instance. This action is irreversible.
                                                 </p>
                                             </div>
                                             <button
                                                 onClick={() => setResetModalOpen(true)}
-                                                className="w-full h-14 bg-white text-black rounded-2xl font-black text-[10px] uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-2xl"
+                                                className="w-full h-14 bg-[var(--brand-primary)] text-white rounded-[6px] font-semibold text-[10px] uppercase tracking-widest hover:scale-105 active:scale-95 transition-all "
                                             >
                                                 Generate New Credentials
                                             </button>
                                         </div>
 
-                                        <div className="bg-zinc-900/20 border border-zinc-800/50 p-10 rounded-[2.5rem] space-y-6">
-                                            <div className="w-14 h-14 bg-blue-600/10 border border-blue-600/20 rounded-2xl flex items-center justify-center text-blue-500">
+                                        <div className="bg-zinc-900/20 border border-zinc-800/50 p-10 rounded-[6px] space-y-6">
+                                            <div className="w-14 h-14 bg-blue-600/10 border border-blue-600/20 rounded-[6px] flex items-center justify-center text-blue-500">
                                                 <Shield className="w-7 h-7" />
                                             </div>
                                             <div>
-                                                <h4 className="text-xl font-black text-white tracking-tighter uppercase">Traffic Mitigation</h4>
+                                                <h4 className="text-xl font-semibold text-white tracking-tighter uppercase">Traffic Mitigation</h4>
                                                 <p className="text-xs text-zinc-500 mt-3 font-medium leading-relaxed">
                                                     Our automated DDoS protection layer is currently filtering your ingress traffic at the edge. No manual action is required.
                                                 </p>
                                             </div>
-                                            <div className="flex items-center gap-3 p-4 bg-black border border-zinc-800 rounded-2xl">
-                                                <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_10px_#10b981]" />
-                                                <span className="text-[10px] font-black text-zinc-400 uppercase tracking-widest">Mitigation Engine: Optimal</span>
+                                            <div className="flex items-center gap-3 p-4 bg-[var(--bg-surface)] border border-zinc-800 rounded-[6px]">
+                                                <div className="w-2 h-2 rounded-full bg-emerald-500 " />
+                                                <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">Mitigation Engine: Optimal</span>
                                             </div>
                                         </div>
                                     </div>
@@ -710,7 +710,7 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                                 className={cardClass}
                             >
                                 <div className="p-10 border-b border-zinc-900/50 bg-zinc-900/10">
-                                    <h3 className="text-sm font-black text-white uppercase tracking-[0.2em]">Server Configuration</h3>
+                                    <h3 className="text-sm font-semibold text-white uppercase tracking-[0.2em]">Server Configuration</h3>
                                 </div>
                                 <div className="p-12 space-y-12 max-w-3xl">
                                     <div className="space-y-6">
@@ -721,7 +721,7 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                                                 type="text"
                                                 value={newServerName}
                                                 onChange={(e) => setNewServerName(e.target.value)}
-                                                className="w-full h-16 bg-black border border-zinc-800 rounded-2xl pl-16 pr-8 text-white font-black text-lg focus:outline-none focus:border-white/50 transition-all"
+                                                className="w-full h-16 bg-[var(--bg-surface)] border border-zinc-800 rounded-[6px] pl-16 pr-8 text-white font-semibold text-lg focus:outline-none focus:border-white/50 transition-all"
                                                 placeholder="Instance Name"
                                             />
                                         </div>
@@ -736,7 +736,7 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                                                 type="text"
                                                 value={newHostname}
                                                 onChange={(e) => setNewHostname(e.target.value)}
-                                                className="w-full h-16 bg-black border border-zinc-800 rounded-2xl pl-16 pr-8 text-white font-black text-lg focus:outline-none focus:border-white/50 transition-all"
+                                                className="w-full h-16 bg-[var(--bg-surface)] border border-zinc-800 rounded-[6px] pl-16 pr-8 text-white font-semibold text-lg focus:outline-none focus:border-white/50 transition-all"
                                                 placeholder="node.example.com"
                                             />
                                         </div>
@@ -747,12 +747,12 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                                         <button
                                             onClick={handleUpdateSettings}
                                             disabled={loadingAction === "settings"}
-                                            className="h-16 px-12 bg-white text-black rounded-2xl font-black text-xs uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-2xl flex items-center gap-3 disabled:opacity-50"
+                                            className="h-16 px-12 bg-[var(--brand-primary)] text-white rounded-[6px] font-semibold text-xs uppercase tracking-widest hover:scale-105 active:scale-95 transition-all  flex items-center gap-3 disabled:opacity-50"
                                         >
                                             <Save className="w-5 h-5" />
                                             {loadingAction === "settings" ? "Synchronizing..." : "Save Modifications"}
                                         </button>
-                                        <button className="h-16 px-12 bg-zinc-900 border border-zinc-800 text-zinc-500 rounded-2xl font-black text-xs uppercase tracking-widest hover:text-white transition-all">
+                                        <button className="h-16 px-12 bg-zinc-900 border border-zinc-800 text-zinc-500 rounded-[6px] font-semibold text-xs uppercase tracking-widest hover:text-white transition-all">
                                             Discard Changes
                                         </button>
                                     </div>
@@ -771,18 +771,18 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                                 animate={{ opacity: 1 }}
                                 exit={{ opacity: 0 }}
                                 onClick={() => setResetModalOpen(false)}
-                                className="absolute inset-0 bg-black/80 backdrop-blur-md"
+                                className="absolute inset-0 bg-[rgba(11,15,23,0.72)] "
                             />
                             <motion.div
                                 initial={{ opacity: 0, scale: 0.9, y: 20 }}
                                 animate={{ opacity: 1, scale: 1, y: 0 }}
                                 exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                                className="bg-zinc-950 w-full max-w-md rounded-[3rem] border border-zinc-800 p-10 shadow-2xl relative overflow-hidden"
+                                className="bg-zinc-950 w-full max-w-md rounded-[6px] border border-zinc-800 p-10  relative overflow-hidden"
                             >
                                 <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-transparent via-blue-600 to-transparent" />
 
                                 <div className="flex justify-between items-center mb-10">
-                                    <h3 className="text-2xl font-black text-white tracking-tighter uppercase">Security Protocol</h3>
+                                    <h3 className="text-2xl font-semibold text-white tracking-tighter uppercase">Security Protocol</h3>
                                     <button onClick={() => { setResetModalOpen(false); setNewPassword(""); }} className="w-10 h-10 flex items-center justify-center bg-zinc-900/50 hover:bg-zinc-800 rounded-full transition-colors">
                                         <X className="w-5 h-5 text-zinc-500" />
                                     </button>
@@ -790,7 +790,7 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
 
                                 {!newPassword ? (
                                     <div className="space-y-10">
-                                        <div className="bg-blue-600/5 border border-blue-600/20 p-8 rounded-[2rem] flex gap-6">
+                                        <div className="bg-blue-600/5 border border-blue-600/20 p-8 rounded-[6px] flex gap-6">
                                             <AlertCircle className="w-8 h-8 text-blue-500 shrink-0" />
                                             <p className="text-sm font-bold text-blue-200/60 leading-relaxed uppercase tracking-tighter">
                                                 Authorization requested for root credential regeneration. This will initiate an internal system sync and potential service interrupt.
@@ -799,24 +799,24 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
                                         <button
                                             onClick={handleResetPass}
                                             disabled={!!loadingAction}
-                                            className="w-full bg-white text-black h-16 rounded-2xl font-black text-xs uppercase tracking-[0.2em] hover:scale-[1.02] active:scale-95 transition-all shadow-2xl disabled:opacity-50"
+                                            className="w-full bg-[var(--brand-primary)] text-white h-16 rounded-[6px] font-semibold text-xs uppercase tracking-[0.2em] hover:scale-[1.02] active:scale-95 transition-all  disabled:opacity-50"
                                         >
                                             {loadingAction === 'reset' ? "Syncing Authority..." : "Execute Regeneration"}
                                         </button>
                                     </div>
                                 ) : (
                                     <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                                        <div className="bg-black border border-zinc-800 p-10 rounded-[2.5rem] text-center shadow-inner relative overflow-hidden">
+                                        <div className="bg-[var(--bg-surface)] border border-zinc-800 p-10 rounded-[6px] text-center  relative overflow-hidden">
                                             <div className="absolute inset-0 bg-blue-600/5 animate-pulse" />
-                                            <p className="text-[10px] font-black text-zinc-600 uppercase tracking-widest mb-6 relative z-10">New Root Asset Key</p>
-                                            <p className="text-4xl font-black font-mono text-white tracking-tighter select-all relative z-10">{newPassword}</p>
+                                            <p className="text-[10px] font-semibold text-zinc-600 uppercase tracking-widest mb-6 relative z-10">New Root Asset Key</p>
+                                            <p className="text-4xl font-semibold font-mono text-white tracking-tighter select-all relative z-10">{newPassword}</p>
                                         </div>
-                                        <p className="text-center text-[10px] font-black text-zinc-600 uppercase tracking-[0.3em] leading-loose">
+                                        <p className="text-center text-[10px] font-semibold text-zinc-600 uppercase tracking-[0.3em] leading-loose">
                                             Encryption Key is volatile.<br />Save it before terminating this session.
                                         </p>
                                         <button
                                             onClick={() => { setResetModalOpen(false); setNewPassword(""); }}
-                                            className="w-full bg-zinc-900 text-white h-16 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-white hover:text-black transition-all"
+                                            className="w-full bg-zinc-900 text-white h-16 rounded-[6px] text-[10px] font-semibold uppercase tracking-widest hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-all"
                                         >
                                             Confirm Storage
                                         </button>
@@ -863,11 +863,11 @@ function PowerBtn({label, icon, onClick, disabled, loading, active, danger}: Pow
             onClick={onClick}
             disabled={disabled || loading || !active}
             className={cn(
-                "flex-1 h-11 rounded-xl flex items-center justify-center gap-2.5 font-bold text-[11px] uppercase tracking-wider transition-all duration-300 border",
+                "flex-1 h-11 rounded-[6px] flex items-center justify-center gap-2.5 font-bold text-[11px] uppercase tracking-wider transition-all duration-300 border",
                 loading && "bg-zinc-950/80 border-zinc-900 text-zinc-500",
                 !active && !loading && "bg-zinc-950/20 border-zinc-900/40 text-zinc-800 cursor-not-allowed opacity-40",
-                active && !loading && !danger && "bg-white text-black border-white hover:bg-zinc-200 hover:scale-[1.02] active:scale-[0.98] shadow-lg shadow-white/5",
-                active && !loading && danger && "bg-zinc-900/50 text-zinc-400 border-zinc-800/80 backdrop-blur-sm hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/30 hover:scale-[1.02] active:scale-[0.98] hover:shadow-[0_0_20px_rgba(239,68,68,0.1)]"
+                active && !loading && !danger && "bg-[var(--brand-primary)] text-white border-white hover:bg-[var(--brand-primary-hover)] hover:scale-[1.02] active:scale-[0.98]  ",
+                active && !loading && danger && "bg-zinc-900/50 text-zinc-400 border-zinc-800/80  hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/30 hover:scale-[1.02] active:scale-[0.98]"
             )}
         >
             {loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <div className="w-3.5 h-3.5">{icon}</div>}
@@ -905,21 +905,21 @@ interface MetricCardProps {
 
 function MetricCard({label, value, unit, icon, trend, color}: MetricCardProps) {
     const glowClasses: Record<string, string> = {
-        '#3b82f6': 'hover:shadow-[0_0_30px_rgba(59,130,246,0.12)] hover:border-blue-500/40',
-        '#a855f7': 'hover:shadow-[0_0_30px_rgba(168,85,247,0.12)] hover:border-purple-500/40',
-        '#10b981': 'hover:shadow-[0_0_30px_rgba(16,185,129,0.12)] hover:border-emerald-500/40',
-        '#f43f5e': 'hover:shadow-[0_0_30px_rgba(244,63,94,0.12)] hover:border-rose-500/40',
+        'var(--brand-primary)': 'hover:border-blue-500/40',
+        '#a855f7': 'hover:border-purple-500/40',
+        'var(--status-success)': 'hover:border-emerald-500/40',
+        '#f43f5e': 'hover:border-rose-500/40',
     };
 
-    const activeGlow = glowClasses[color] || 'hover:shadow-[0_0_30px_rgba(255,255,255,0.05)] hover:border-zinc-700/80';
+    const activeGlow = glowClasses[color] || 'hover:border-zinc-700/80';
 
     return (
         <div className={cn(
-            "bg-[#09090b]/80 backdrop-blur-md border border-zinc-800/60 rounded-2xl p-5 relative overflow-hidden group transition-all duration-500 hover:scale-[1.02]",
+            "bg-[var(--bg-canvas)]/80  border border-zinc-800/60 rounded-[6px] p-5 relative overflow-hidden group transition-all duration-500 hover:scale-[1.02]",
             activeGlow
         )}>
             <div className="flex justify-between items-start mb-4">
-                <div className="p-2 bg-zinc-950/60 border border-zinc-800/85 rounded-lg text-zinc-500 group-hover:text-white transition-all duration-300">
+                <div className="p-2 bg-zinc-950/60 border border-zinc-800/85 rounded-[4px] text-zinc-500 group-hover:text-white transition-all duration-300">
                     {icon}
                 </div>
                 <div className="text-right">
@@ -953,17 +953,17 @@ function SimpleMetricCard({label, value, unit, icon, color}: SimpleMetricCardPro
     };
 
     const glowClasses = {
-        emerald: "hover:shadow-[0_0_30px_rgba(16,185,129,0.12)] hover:border-emerald-500/40",
-        blue: "hover:shadow-[0_0_30px_rgba(59,130,246,0.12)] hover:border-blue-500/40"
+        emerald: "hover:border-emerald-500/40",
+        blue: "hover:border-blue-500/40"
     };
 
     return (
         <div className={cn(
-            "bg-[#09090b]/80 backdrop-blur-md border border-zinc-800/60 rounded-2xl p-5 relative overflow-hidden group transition-all duration-500 hover:scale-[1.02]",
+            "bg-[var(--bg-canvas)]/80  border border-zinc-800/60 rounded-[6px] p-5 relative overflow-hidden group transition-all duration-500 hover:scale-[1.02]",
             glowClasses[color]
         )}>
             <div className="flex items-center gap-3 mb-4">
-                <div className={cn("w-8 h-8 rounded-lg flex items-center justify-center border transition-all duration-300", iconColors[color])}>
+                <div className={cn("w-8 h-8 rounded-[4px] flex items-center justify-center border transition-all duration-300", iconColors[color])}>
                     {icon}
                 </div>
                 <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">{label}</p>
@@ -989,18 +989,18 @@ function SecurityStat({icon, label, value, color}: SecurityStatProps) {
     };
 
     const glowClasses = {
-        emerald: "hover:shadow-[0_0_30px_rgba(16,185,129,0.08)] hover:border-emerald-500/40",
-        blue: "hover:shadow-[0_0_30px_rgba(59,130,246,0.08)] hover:border-blue-500/40",
-        indigo: "hover:shadow-[0_0_30px_rgba(99,102,241,0.08)] hover:border-indigo-500/40",
-        zinc: "hover:shadow-[0_0_30px_rgba(255,255,255,0.04)] hover:border-zinc-700/80"
+        emerald: "hover:border-emerald-500/40",
+        blue: "hover:border-blue-500/40",
+        indigo: "hover:border-indigo-500/40",
+        zinc: "hover:border-zinc-700/80"
     };
 
     return (
         <div className={cn(
-            "bg-[#09090b]/80 backdrop-blur-md border border-zinc-800/60 rounded-2xl p-5 flex items-center gap-4 group transition-all duration-500 hover:scale-[1.02]",
+            "bg-[var(--bg-canvas)]/80  border border-zinc-800/60 rounded-[6px] p-5 flex items-center gap-4 group transition-all duration-500 hover:scale-[1.02]",
             glowClasses[color]
         )}>
-            <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border transition-all duration-300", iconColors[color])}>
+            <div className={cn("w-10 h-10 rounded-[6px] flex items-center justify-center border transition-all duration-300", iconColors[color])}>
                 {icon}
             </div>
             <div>
@@ -1020,7 +1020,7 @@ interface ChartWidgetProps {
 
 function ChartWidget({title, data, color, suffix}: ChartWidgetProps) {
     return (
-        <motion.div variants={itemVariants} className="bg-[#09090b]/80 backdrop-blur-md border border-zinc-800/60 rounded-2xl p-8 hover:border-zinc-700/80 transition-all duration-500 shadow-xl shadow-black/10">
+        <motion.div variants={itemVariants} className="bg-[var(--bg-canvas)]/80  border border-zinc-800/60 rounded-[6px] p-8 hover:border-zinc-700/80 transition-all duration-500  ">
             <div className="flex items-center justify-between mb-8">
                 <h3 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">{title}</h3>
                 <div className="flex items-center gap-3">
@@ -1051,7 +1051,7 @@ function ChartWidget({title, data, color, suffix}: ChartWidgetProps) {
                             domain={[0, 100]}
                         />
                         <RechartsTooltip
-                            contentStyle={{ backgroundColor: '#09090b', borderColor: '#27272a', borderRadius: '12px', fontSize: '11px', border: '1px solid #27272a', padding: '10px' }}
+                            contentStyle={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-default)', borderRadius: '12px', fontSize: '11px', border: '1px solid var(--border-default)', padding: '10px' }}
                             itemStyle={{ color: '#fff' }}
                             cursor={{ stroke: '#52525b', strokeWidth: 1 }}
                         />

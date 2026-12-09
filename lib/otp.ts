@@ -29,7 +29,7 @@ export function generateTotpSecret(): string {
 }
 
 /** Build an otpauth:// URL for QR enrollment. */
-export function totpProvisioningUri(secretBase32: string, email: string, issuer = "VexaNode"): string {
+export function totpProvisioningUri(secretBase32: string, email: string, issuer = "CrateHost.in"): string {
     return generateURI({ label: email, issuer, secret: secretBase32 });
 }
 

@@ -60,7 +60,7 @@ export default function AdminConsolePage() {
                 <button
                     onClick={run}
                     disabled={running || !code.trim()}
-                    className="bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white px-5 py-2 rounded-lg font-medium"
+                    className="bg-green-600 hover:bg-green-500 disabled:opacity-50 text-white px-5 py-2 rounded-[4px] font-medium"
                 >
                     {running ? "Running" : "Run"}
                 </button>
@@ -70,12 +70,12 @@ export default function AdminConsolePage() {
                 value={code}
                 onChange={(e) => setCode(e.target.value)}
                 spellCheck={false}
-                className="w-full h-72 bg-zinc-900 border border-zinc-700 rounded-xl p-4 font-mono text-sm focus:border-zinc-500 outline-none"
+                className="w-full h-72 bg-zinc-900 border border-zinc-700 rounded-[6px] p-4 font-mono text-sm focus:border-zinc-500 outline-none"
                 placeholder="import mongoose; const users = await User.find({}); ..."
             />
 
             {err && (
-                <div className="mt-4 p-4 rounded-lg bg-red-950/40 border border-red-900 text-red-300 text-sm whitespace-pre-wrap">
+                <div className="mt-4 p-4 rounded-[4px] bg-red-950/40 border border-red-900 text-red-300 text-sm whitespace-pre-wrap">
                     {err}
                 </div>
             )}
@@ -91,7 +91,7 @@ export default function AdminConsolePage() {
                     </div>
 
                     {(out.printed || []).length > 0 && (
-                        <div className="rounded-lg border border-zinc-800 bg-zinc-950 p-4 font-mono text-xs text-zinc-300 whitespace-pre-wrap">
+                        <div className="rounded-[4px] border border-zinc-800 bg-zinc-950 p-4 font-mono text-xs text-zinc-300 whitespace-pre-wrap">
                             {(out.printed || []).map((l: string, i: number) => (
                                 <pre key={i} className="m-0">{l}</pre>
                             ))}
@@ -99,13 +99,13 @@ export default function AdminConsolePage() {
                     )}
 
                     {out.result !== null && out.result !== undefined && (
-                        <div className="rounded-lg border border-zinc-800 bg-zinc-950 p-4 font-mono text-xs text-emerald-300 whitespace-pre-wrap">
+                        <div className="rounded-[4px] border border-zinc-800 bg-zinc-950 p-4 font-mono text-xs text-emerald-300 whitespace-pre-wrap">
                             <pre className="m-0">{typeof out.result === "string" ? out.result : JSON.stringify(out.result, null, 2)}</pre>
                         </div>
                     )}
 
                     {out.error && (
-                        <div className="rounded-lg border border-red-900 bg-red-950/40 p-4 font-mono text-xs text-red-300 whitespace-pre-wrap">
+                        <div className="rounded-[4px] border border-red-900 bg-red-950/40 p-4 font-mono text-xs text-red-300 whitespace-pre-wrap">
                             {out.error}
                         </div>
                     )}

@@ -1,18 +1,15 @@
 /**
  * AuthLayout
  *
- * Desktop: two columns.
- *   Left  — brand panel with darkened background image, logo, short headline,
- *            3 bullet points. No unverified claims. Uses placeholder copy.
- *   Right — form column, max-w-[400px], centered, bg #11141a.
+ * Flat, industrial split layout:
+ *   Left  — brand statement on the canvas surface (1px rules, no imagery).
+ *   Right — form column on the surface token.
  *
- * Mobile: left panel hidden, full-width form, min-h-dvh.
- *
- * Design: #0a0c10 bg · #11141a surface · #1f242d border · #3b82f6 accent.
- * No glassmorphism, no heavy gradients, no glow, no decorative animation.
+ * Desktop: two columns. Mobile: form only, full width.
  */
 
 import { Check } from "lucide-react";
+import { BrandWordmark } from "@/app/components/BrandLogo";
 
 const BRAND_POINTS = [
     "Full control over your servers — start, stop, reboot, and monitor in real time.",
@@ -22,99 +19,32 @@ const BRAND_POINTS = [
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
     return (
-        <div
-            className="flex min-h-dvh lg:min-h-screen"
-            style={{ background: "var(--auth-bg)", color: "var(--auth-text)" }}
-        >
-            {/* ── Left: brand panel (lg+) ──────────────────────────────── */}
-            <div
-                className="hidden lg:flex lg:w-[52%] xl:w-[55%] relative flex-col overflow-hidden"
-                aria-hidden="true"
-            >
-                {/* Background image */}
-                <div
-                    className="absolute inset-0 bg-cover bg-center"
-                    style={{ backgroundImage: "url('/login_bg.png')" }}
-                />
-                {/*
-                  Overlay: left ~60% is nearly opaque so text is always readable;
-                  right edge fades out, creating a soft blend with the form column.
-                  No hard seam.
-                */}
-                <div
-                    className="absolute inset-0"
-                    style={{
-                        background:
-                            "linear-gradient(to right, #0a0c10 0%, #0a0c10 45%, rgba(10,12,16,0.92) 65%, rgba(10,12,16,0.55) 100%)",
-                    }}
-                />
-                {/* Bottom fade to unify with the page bg */}
-                <div
-                    className="absolute inset-x-0 bottom-0 h-32"
-                    style={{
-                        background: "linear-gradient(to top, #0a0c10, transparent)",
-                    }}
-                />
+        <div className="flex min-h-dvh bg-[var(--bg-canvas)] text-[var(--text-primary)] lg:min-h-screen">
+            {/* Left: brand panel */}
+            <div className="relative hidden flex-col overflow-hidden border-r border-[var(--border-default)] bg-[var(--bg-subtle)] lg:flex lg:w-[52%] xl:w-[55%]">
+                <div className="flex h-full flex-col px-14 py-12 xl:px-16 xl:py-14">
+                    <BrandWordmark markClassName="h-6 w-6" />
 
-                {/* Panel content */}
-                <div className="relative z-10 flex flex-col h-full px-14 py-12 xl:px-16 xl:py-14">
-                    {/* Logo */}
-                    <div className="flex items-center gap-2.5 select-none">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                            src="/logo.png"
-                            alt="VexaNode logo"
-                            width={28}
-                            height={28}
-                            className="object-contain"
-                        />
-                        <span
-                            className="text-[14px] font-bold tracking-[0.12em]"
-                            style={{ color: "var(--auth-text)" }}
-                        >
-                            VEXANODE
-                        </span>
-                    </div>
-
-                    {/* Main copy — pushed to vertical center */}
                     <div className="my-auto max-w-[380px]">
-                        <p
-                            className="text-[11px] font-semibold uppercase tracking-[0.2em] mb-4"
-                            style={{ color: "var(--auth-accent)" }}
-                        >
+                        <p className="ch-overline mb-4 text-[var(--brand-primary)]">
                             VPS Management Platform
                         </p>
 
-                        <h1
-                            className="text-[2.35rem] xl:text-[2.75rem] font-bold leading-[1.1] tracking-tight mb-4"
-                            style={{ color: "var(--auth-text)" }}
-                        >
+                        <h1 className="mb-4 text-[52px] font-bold leading-[1.08] tracking-[-0.03em] text-[var(--text-primary)]">
                             Manage your infrastructure with confidence.
                         </h1>
 
-                        <p
-                            className="text-[15px] leading-relaxed mb-8"
-                            style={{ color: "var(--auth-muted)" }}
-                        >
+                        <p className="mb-8 text-[15px] leading-relaxed text-[var(--text-secondary)]">
                             One dashboard to provision, monitor, and control all your VPS instances — without the complexity.
                         </p>
 
-                        <ul className="space-y-3">
+                        <ul className="space-y-3 border-t border-[var(--border-default)] pt-6">
                             {BRAND_POINTS.map((point) => (
                                 <li key={point} className="flex items-start gap-3">
-                                    <span
-                                        className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full"
-                                        style={{
-                                            background: "rgba(59,130,246,0.12)",
-                                            color: "var(--auth-accent)",
-                                        }}
-                                    >
-                                        <Check className="h-3 w-3" strokeWidth={2.5} />
+                                    <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-[4px] border border-[var(--border-default)] text-[var(--brand-primary)]">
+                                        <Check className="h-3 w-3" strokeWidth={1.5} />
                                     </span>
-                                    <span
-                                        className="text-[14px] leading-snug"
-                                        style={{ color: "var(--auth-label)" }}
-                                    >
+                                    <span className="text-[14px] leading-snug text-[var(--text-secondary)]">
                                         {point}
                                     </span>
                                 </li>
@@ -122,40 +52,18 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
                         </ul>
                     </div>
 
-                    {/* Footer */}
-                    <p
-                        className="text-[12px]"
-                        style={{ color: "var(--auth-muted)" }}
-                    >
-                        &copy; {new Date().getFullYear()} VexaNode
+                    <p className="font-mono text-[11px] text-[var(--text-muted)]">
+                        &copy; {new Date().getFullYear()} CrateHost.in
                     </p>
                 </div>
             </div>
 
-            {/* ── Right: form column ────────────────────────────────────── */}
-            <div
-                className="flex flex-1 flex-col justify-center items-center px-5 py-10 sm:px-8 min-h-dvh lg:min-h-0"
-                style={{ background: "#11141a" }}
-            >
-                {/* Mobile logo — visible only when left panel is hidden */}
-                <div className="lg:hidden w-full max-w-[400px] mb-8 flex items-center gap-2.5">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                        src="/logo.png"
-                        alt="VexaNode logo"
-                        width={24}
-                        height={24}
-                        className="object-contain"
-                    />
-                    <span
-                        className="text-[13px] font-bold tracking-[0.12em]"
-                        style={{ color: "var(--auth-text)" }}
-                    >
-                        VEXANODE
-                    </span>
+            {/* Right: form column */}
+            <div className="flex min-h-dvh flex-1 flex-col items-center justify-center px-5 py-10 sm:px-8 lg:min-h-0">
+                <div className="mb-8 flex w-full max-w-[400px] items-center gap-2.5 lg:hidden">
+                    <BrandWordmark markClassName="h-5 w-5" />
                 </div>
 
-                {/* Form slot */}
                 <div className="w-full max-w-[400px]">
                     {children}
                 </div>

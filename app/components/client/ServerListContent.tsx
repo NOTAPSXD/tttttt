@@ -51,8 +51,8 @@ export default function ServerListContent({ initial }: ServerListContentProps) {
             {/* Header */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <h1 className="text-2xl font-bold text-[#e6e8ec] tracking-tight md:text-3xl">Servers</h1>
-                    <p className="mt-1 text-sm text-[#8b93a1]">Manage and monitor your cloud instances in real time.</p>
+                    <h1 className="text-2xl font-bold text-[var(--text-primary)] tracking-tight md:text-3xl">Servers</h1>
+                    <p className="mt-1 text-sm text-[var(--text-secondary)]">Manage and monitor your cloud instances in real time.</p>
                 </div>
                 <div
                     className={`flex items-center gap-2 self-start rounded-full border px-3 py-1.5 text-[11px] font-semibold ${
@@ -102,22 +102,22 @@ export default function ServerListContent({ initial }: ServerListContentProps) {
             {/* Toolbar: Search & View Switcher */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                 <div className="relative w-full max-w-sm">
-                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8b93a1]" aria-hidden="true" />
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" aria-hidden="true" />
                     <input
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         placeholder="Search by server name or IP…"
-                        className="h-9 w-full rounded-[8px] border border-[#1f242d] bg-[#11141a] pl-9 pr-3 text-[13px] text-[#e6e8ec] outline-none placeholder:text-[#8b93a1] focus:border-[#3b82f6]/60 focus:ring-1 focus:ring-[#3b82f6]/40 transition-colors"
+                        className="h-9 w-full rounded-[8px] border border-[var(--border-default)] bg-[var(--bg-surface)] pl-9 pr-3 text-[13px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)] focus:border-[var(--brand-primary)]/60 focus:ring-1 focus:ring-[var(--brand-primary)]/40 transition-colors"
                         aria-label="Search servers"
                     />
                 </div>
-                <div className="flex items-center justify-between sm:justify-end gap-3 text-xs text-[#8b93a1]">
+                <div className="flex items-center justify-between sm:justify-end gap-3 text-xs text-[var(--text-secondary)]">
                     <span>{filtered.length} {filtered.length === 1 ? "server" : "servers"}</span>
-                    <div className="inline-flex items-center rounded-[6px] border border-[#1f242d] bg-[#0a0c10] p-0.5">
+                    <div className="inline-flex items-center rounded-[6px] border border-[var(--border-default)] bg-[var(--bg-canvas)] p-0.5">
                         <button
                             type="button"
                             onClick={() => setViewMode("grid")}
-                            className={`p-1.5 rounded-[4px] transition-colors ${viewMode === "grid" ? "bg-[#1f242d] text-[#e6e8ec]" : "text-[#8b93a1] hover:text-[#e6e8ec]"}`}
+                            className={`p-1.5 rounded-[4px] transition-colors ${viewMode === "grid" ? "bg-[var(--border-default)] text-[var(--text-primary)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}
                             aria-label="Grid view"
                             aria-pressed={viewMode === "grid"}
                         >
@@ -126,7 +126,7 @@ export default function ServerListContent({ initial }: ServerListContentProps) {
                         <button
                             type="button"
                             onClick={() => setViewMode("table")}
-                            className={`p-1.5 rounded-[4px] transition-colors ${viewMode === "table" ? "bg-[#1f242d] text-[#e6e8ec]" : "text-[#8b93a1] hover:text-[#e6e8ec]"}`}
+                            className={`p-1.5 rounded-[4px] transition-colors ${viewMode === "table" ? "bg-[var(--border-default)] text-[var(--text-primary)]" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"}`}
                             aria-label="Table view"
                             aria-pressed={viewMode === "table"}
                         >
@@ -154,11 +154,11 @@ export default function ServerListContent({ initial }: ServerListContentProps) {
                     ))}
                 </div>
             ) : (
-                <div className="rounded-[8px] bg-[#11141a] border border-[#1f242d] overflow-hidden">
+                <div className="rounded-[8px] bg-[var(--bg-surface)] border border-[var(--border-default)] overflow-hidden">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-[13px] border-collapse">
                             <thead>
-                                <tr className="border-b border-[#1f242d] bg-[#0a0c10]/60 text-[#8b93a1] text-[11px] font-semibold uppercase tracking-wider">
+                                <tr className="border-b border-[var(--border-default)] bg-[var(--bg-canvas)]/60 text-[var(--text-secondary)] text-[11px] font-semibold uppercase tracking-wider">
                                     <th className="py-3 px-4">Server</th>
                                     <th className="py-3 px-4">Status</th>
                                     <th className="py-3 px-4">IP Address</th>
@@ -166,7 +166,7 @@ export default function ServerListContent({ initial }: ServerListContentProps) {
                                     <th className="py-3 px-4 text-right">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody className="divide-y divide-[#1f242d]">
+                            <tbody className="divide-y divide-[var(--border-default)]">
                                 {filtered.map((server) => {
                                     const displayStatus =
                                         server.status === "RUNNING" ? "Online" :
@@ -174,12 +174,12 @@ export default function ServerListContent({ initial }: ServerListContentProps) {
                                         server.status === "SUSPENDED" ? "Suspended" : "Provisioning";
 
                                     return (
-                                        <tr key={server.id} className="hover:bg-[#141820] transition-colors">
-                                            <td className="py-3 px-4 font-medium text-[#e6e8ec]">
-                                                <a href={`/client/servers/${server.id}`} className="hover:text-[#3b82f6] transition-colors">
+                                        <tr key={server.id} className="hover:bg-[var(--bg-elevated)] transition-colors">
+                                            <td className="py-3 px-4 font-medium text-[var(--text-primary)]">
+                                                <a href={`/client/servers/${server.id}`} className="hover:text-[var(--brand-primary)] transition-colors">
                                                     {server.name}
                                                 </a>
-                                                <div className="text-[11px] text-[#8b93a1] flex items-center gap-1.5 mt-0.5">
+                                                <div className="text-[11px] text-[var(--text-secondary)] flex items-center gap-1.5 mt-0.5">
                                                     <span>{server.locationFlag}</span>
                                                     <span>{server.location}</span>
                                                 </div>
@@ -202,16 +202,16 @@ export default function ServerListContent({ initial }: ServerListContentProps) {
                                                     {displayStatus}
                                                 </span>
                                             </td>
-                                            <td className="py-3 px-4 font-mono text-[12px] text-[#8b93a1]">
+                                            <td className="py-3 px-4 font-mono text-[12px] text-[var(--text-secondary)]">
                                                 {server.ip || "—"}
                                             </td>
-                                            <td className="py-3 px-4 text-[12px] text-[#8b93a1]">
+                                            <td className="py-3 px-4 text-[12px] text-[var(--text-secondary)]">
                                                 {server.cpuCores} vCPU · {server.memoryTotalMb > 0 ? `${Math.round(server.memoryTotalMb / 1024)} GB` : "—"}
                                             </td>
                                             <td className="py-3 px-4 text-right">
                                                 <a
                                                     href={`/client/servers/${server.id}`}
-                                                    className="inline-flex items-center justify-center h-8 px-3 rounded-[6px] text-[12px] font-medium text-white bg-[#3b82f6] hover:bg-[#2563eb] transition-colors focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:outline-none"
+                                                    className="inline-flex items-center justify-center h-8 px-3 rounded-[6px] text-[12px] font-medium text-white bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] transition-colors focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:outline-none"
                                                 >
                                                     Manage
                                                 </a>

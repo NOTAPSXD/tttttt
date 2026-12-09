@@ -113,11 +113,11 @@ export default function ServerHealthMonitor({ serverId }: { serverId: string }) 
     };
 
     return (
-        <div className="bg-[#09090b] border border-zinc-800 rounded-xl overflow-hidden">
+        <div className="bg-[var(--bg-canvas)] border border-zinc-800 rounded-[6px] overflow-hidden">
             {/* Header */}
             <div className="p-5 border-b border-zinc-800 flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                    <div className={`w-10 h-10 rounded-lg border flex items-center justify-center ${getStatusColor(overallStatus)}`}>
+                    <div className={`w-10 h-10 rounded-[4px] border flex items-center justify-center ${getStatusColor(overallStatus)}`}>
                         {getStatusIcon(overallStatus)}
                     </div>
                     <div>
@@ -130,7 +130,7 @@ export default function ServerHealthMonitor({ serverId }: { serverId: string }) 
                 <button
                     onClick={fetchHealth}
                     disabled={loading}
-                    className="p-2 hover:bg-zinc-800 rounded-lg transition-colors disabled:opacity-50"
+                    className="p-2 hover:bg-zinc-800 rounded-[4px] transition-colors disabled:opacity-50"
                     title="Refresh health check"
                 >
                     <Loader2 className={`w-4 h-4 text-zinc-400 ${loading ? 'animate-spin' : ''}`} />
@@ -166,7 +166,7 @@ export default function ServerHealthMonitor({ serverId }: { serverId: string }) 
                         <div key={index} className="p-4 hover:bg-zinc-900/50 transition-colors">
                             <div className="flex items-center justify-between gap-4">
                                 <div className="flex items-center gap-3 flex-1">
-                                    <div className={`w-8 h-8 rounded-lg border flex items-center justify-center ${getStatusColor(metric.status)}`}>
+                                    <div className={`w-8 h-8 rounded-[4px] border flex items-center justify-center ${getStatusColor(metric.status)}`}>
                                         {getStatusIcon(metric.status)}
                                     </div>
                                     <div className="flex-1 min-w-0">

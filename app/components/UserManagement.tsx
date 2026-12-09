@@ -174,7 +174,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
-        link.setAttribute("download", `vexanode-users-${new Date().toISOString().slice(0, 10)}.csv`);
+        link.setAttribute("download", `cratehost-users-${new Date().toISOString().slice(0, 10)}.csv`);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -355,10 +355,10 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
             {/* Toast Feedback */}
             {feedback && (
                 <div
-                    className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-lg shadow-xl border text-xs font-medium flex items-center gap-2 animate-in slide-in-from-bottom-2 ${
+                    className={`fixed bottom-6 right-6 z-50 px-4 py-3 rounded-[4px]  border text-xs font-medium flex items-center gap-2 animate-in slide-in-from-bottom-2 ${
                         feedback.type === "success"
-                            ? "bg-[#11141a] text-emerald-400 border-emerald-500/30"
-                            : "bg-[#11141a] text-red-400 border-red-500/30"
+                            ? "bg-[var(--bg-surface)] text-emerald-400 border-emerald-500/30"
+                            : "bg-[var(--bg-surface)] text-red-400 border-red-500/30"
                     }`}
                 >
                     {feedback.type === "success" ? <Check className="w-4 h-4" /> : <ShieldAlert className="w-4 h-4" />}
@@ -369,15 +369,15 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
             {/* Page Header */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-xl font-semibold text-[#e6e8ec]">User Accounts</h1>
-                    <p className="text-xs text-[#8b93a1] mt-0.5">
+                    <h1 className="text-xl font-semibold text-[var(--text-primary)]">User Accounts</h1>
+                    <p className="text-xs text-[var(--text-secondary)] mt-0.5">
                         Manage user authentication, permissions, assigned VPS instances, and credentials.
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
                     <button
                         onClick={handleOpenAdd}
-                        className="inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 rounded-lg transition-colors shadow-sm"
+                        className="inline-flex items-center justify-center gap-2 px-3.5 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 rounded-[4px] transition-colors "
                     >
                         <Plus className="w-3.5 h-3.5" /> Add User
                     </button>
@@ -386,56 +386,56 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
 
             {/* Stats Row */}
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                <div className="bg-[#11141a] border border-[#1f242d] rounded-lg p-4">
+                <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[4px] p-4">
                     <div className="flex items-center justify-between">
-                        <span className="text-xs text-[#8b93a1]">Total Accounts</span>
+                        <span className="text-xs text-[var(--text-secondary)]">Total Accounts</span>
                         <Users className="w-4 h-4 text-blue-400" />
                     </div>
-                    <p className="text-2xl font-semibold text-[#e6e8ec] mt-2 font-mono">{stats.total}</p>
+                    <p className="text-2xl font-semibold text-[var(--text-primary)] mt-2 font-mono">{stats.total}</p>
                 </div>
 
-                <div className="bg-[#11141a] border border-[#1f242d] rounded-lg p-4">
+                <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[4px] p-4">
                     <div className="flex items-center justify-between">
-                        <span className="text-xs text-[#8b93a1]">Clients</span>
+                        <span className="text-xs text-[var(--text-secondary)]">Clients</span>
                         <Users className="w-4 h-4 text-zinc-400" />
                     </div>
-                    <p className="text-2xl font-semibold text-[#e6e8ec] mt-2 font-mono">{stats.clients}</p>
+                    <p className="text-2xl font-semibold text-[var(--text-primary)] mt-2 font-mono">{stats.clients}</p>
                 </div>
 
-                <div className="bg-[#11141a] border border-[#1f242d] rounded-lg p-4">
+                <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[4px] p-4">
                     <div className="flex items-center justify-between">
-                        <span className="text-xs text-[#8b93a1]">Staff & Admins</span>
+                        <span className="text-xs text-[var(--text-secondary)]">Staff & Admins</span>
                         <Shield className="w-4 h-4 text-purple-400" />
                     </div>
-                    <p className="text-2xl font-semibold text-[#e6e8ec] mt-2 font-mono">{stats.staff}</p>
+                    <p className="text-2xl font-semibold text-[var(--text-primary)] mt-2 font-mono">{stats.staff}</p>
                 </div>
 
-                <div className="bg-[#11141a] border border-[#1f242d] rounded-lg p-4">
+                <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[4px] p-4">
                     <div className="flex items-center justify-between">
-                        <span className="text-xs text-[#8b93a1]">Assigned Servers</span>
+                        <span className="text-xs text-[var(--text-secondary)]">Assigned Servers</span>
                         <Server className="w-4 h-4 text-emerald-400" />
                     </div>
-                    <p className="text-2xl font-semibold text-[#e6e8ec] mt-2 font-mono">{stats.servers}</p>
+                    <p className="text-2xl font-semibold text-[var(--text-primary)] mt-2 font-mono">{stats.servers}</p>
                 </div>
             </div>
 
             {/* Filter & Search Toolbar */}
-            <div className="bg-[#11141a] border border-[#1f242d] rounded-lg p-3 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+            <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[4px] p-3 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
                 <div className="flex flex-1 flex-col sm:flex-row items-stretch sm:items-center gap-2">
                     {/* Search */}
                     <div className="relative flex-1 min-w-[240px]">
-                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#8b93a1]" />
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[var(--text-secondary)]" />
                         <input
                             type="text"
                             placeholder="Search by name, email, ID, or IP…"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
-                            className="w-full bg-[#0a0c10] border border-[#1f242d] rounded-lg pl-9 pr-3 py-1.5 text-xs text-[#e6e8ec] placeholder:text-[#8b93a1]/60 focus:outline-none focus:border-blue-500/50 transition-colors"
+                            className="w-full bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[4px] pl-9 pr-3 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]/60 focus:outline-none focus:border-blue-500/50 transition-colors"
                         />
                         {searchTerm && (
                             <button
                                 onClick={() => setSearchTerm("")}
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#8b93a1] hover:text-[#e6e8ec]"
+                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                             >
                                 <X className="w-3.5 h-3.5" />
                             </button>
@@ -447,7 +447,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                         <select
                             value={roleFilter}
                             onChange={(e) => setRoleFilter(e.target.value as any)}
-                            className="bg-[#0a0c10] border border-[#1f242d] rounded-lg px-2.5 py-1.5 text-xs text-[#e6e8ec] focus:outline-none focus:border-blue-500/50"
+                            className="bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[4px] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none focus:border-blue-500/50"
                         >
                             <option value="ALL">All Roles</option>
                             <option value="CLIENT">Clients</option>
@@ -460,7 +460,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                         <select
                             value={twoFactorFilter}
                             onChange={(e) => setTwoFactorFilter(e.target.value as any)}
-                            className="bg-[#0a0c10] border border-[#1f242d] rounded-lg px-2.5 py-1.5 text-xs text-[#e6e8ec] focus:outline-none focus:border-blue-500/50"
+                            className="bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[4px] px-2.5 py-1.5 text-xs text-[var(--text-primary)] focus:outline-none focus:border-blue-500/50"
                         >
                             <option value="ALL">All 2FA</option>
                             <option value="ENABLED">2FA Active</option>
@@ -471,12 +471,12 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
 
                 <div className="flex items-center justify-between sm:justify-end gap-2">
                     {/* View Switcher */}
-                    <div className="flex items-center border border-[#1f242d] rounded-lg bg-[#0a0c10] p-0.5">
+                    <div className="flex items-center border border-[var(--border-default)] rounded-[4px] bg-[var(--bg-canvas)] p-0.5">
                         <button
                             type="button"
                             onClick={() => setViewMode("table")}
                             className={`p-1.5 rounded text-xs transition-colors ${
-                                viewMode === "table" ? "bg-[#181c24] text-white" : "text-[#8b93a1] hover:text-[#e6e8ec]"
+                                viewMode === "table" ? "bg-[var(--bg-elevated)] text-white" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                             }`}
                             title="Table View"
                         >
@@ -486,7 +486,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                             type="button"
                             onClick={() => setViewMode("grid")}
                             className={`p-1.5 rounded text-xs transition-colors ${
-                                viewMode === "grid" ? "bg-[#181c24] text-white" : "text-[#8b93a1] hover:text-[#e6e8ec]"
+                                viewMode === "grid" ? "bg-[var(--bg-elevated)] text-white" : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                             }`}
                             title="Grid View"
                         >
@@ -497,7 +497,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                     <button
                         type="button"
                         onClick={exportCsv}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[#0a0c10] border border-[#1f242d] rounded-lg text-xs text-[#8b93a1] hover:text-[#e6e8ec] transition-colors"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[4px] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                         title="Export CSV"
                     >
                         <Download className="w-3.5 h-3.5" />
@@ -508,7 +508,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
 
             {/* Bulk Selection Bar */}
             {selectedUsers.length > 0 && (
-                <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg px-4 py-2 flex items-center justify-between gap-3 text-xs text-blue-300">
+                <div className="bg-blue-500/10 border border-blue-500/20 rounded-[4px] px-4 py-2 flex items-center justify-between gap-3 text-xs text-blue-300">
                     <span className="font-medium font-mono">
                         {selectedUsers.length} user{selectedUsers.length === 1 ? "" : "s"} selected
                     </span>
@@ -540,24 +540,24 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
 
             {/* Content: Table or Grid */}
             {filteredUsers.length === 0 ? (
-                <div className="bg-[#11141a] border border-[#1f242d] rounded-lg p-12 text-center">
-                    <Users className="w-8 h-8 text-[#8b93a1]/50 mx-auto mb-3" />
-                    <h3 className="text-sm font-medium text-[#e6e8ec]">No users found</h3>
-                    <p className="text-xs text-[#8b93a1] mt-1">
+                <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[4px] p-12 text-center">
+                    <Users className="w-8 h-8 text-[var(--text-secondary)]/50 mx-auto mb-3" />
+                    <h3 className="text-sm font-medium text-[var(--text-primary)]">No users found</h3>
+                    <p className="text-xs text-[var(--text-secondary)] mt-1">
                         Try adjusting your search query or clear the role filters.
                     </p>
                 </div>
             ) : viewMode === "table" ? (
-                <div className="bg-[#11141a] border border-[#1f242d] rounded-lg overflow-x-auto">
+                <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[4px] overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                            <tr className="border-b border-[#1f242d] bg-[#0d1016] text-[#8b93a1]">
+                            <tr className="border-b border-[var(--border-default)] bg-[var(--bg-canvas)] text-[var(--text-secondary)]">
                                 <th className="py-3 px-4 w-10">
                                     <input
                                         type="checkbox"
                                         checked={selectedUsers.length === filteredUsers.length && filteredUsers.length > 0}
                                         onChange={selectAll}
-                                        className="rounded border-[#1f242d] bg-[#0a0c10] text-blue-600 focus:ring-0 focus:ring-offset-0 cursor-pointer"
+                                        className="rounded border-[var(--border-default)] bg-[var(--bg-canvas)] text-blue-600 focus:ring-0 focus:ring-offset-0 cursor-pointer"
                                     />
                                 </th>
                                 <th className="py-3 px-4 font-medium">User</th>
@@ -569,7 +569,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                 <th className="py-3 px-4 font-medium text-right">Actions</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#1f242d]">
+                        <tbody className="divide-y divide-[var(--border-default)]">
                             {filteredUsers.map((user) => {
                                 const isSelected = selectedUsers.includes(user.id);
                                 const initials = (user.name || user.email)
@@ -580,7 +580,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                     <tr
                                         key={user.id}
                                         className={`group transition-colors ${
-                                            isSelected ? "bg-blue-500/5" : "hover:bg-[#141820]"
+                                            isSelected ? "bg-blue-500/5" : "hover:bg-[var(--bg-elevated)]"
                                         }`}
                                     >
                                         <td className="py-3 px-4">
@@ -588,24 +588,24 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                                 type="checkbox"
                                                 checked={isSelected}
                                                 onChange={() => toggleSelectUser(user.id)}
-                                                className="rounded border-[#1f242d] bg-[#0a0c10] text-blue-600 focus:ring-0 focus:ring-offset-0 cursor-pointer"
+                                                className="rounded border-[var(--border-default)] bg-[var(--bg-canvas)] text-blue-600 focus:ring-0 focus:ring-offset-0 cursor-pointer"
                                             />
                                         </td>
                                         <td className="py-3 px-4">
                                             <div className="flex items-center gap-3">
-                                                <div className="w-8 h-8 rounded-lg bg-[#181c24] border border-[#262c37] flex items-center justify-center font-mono text-[11px] font-semibold text-[#e6e8ec] shrink-0">
+                                                <div className="w-8 h-8 rounded-[4px] bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center font-mono text-[11px] font-semibold text-[var(--text-primary)] shrink-0">
                                                     {initials}
                                                 </div>
                                                 <div className="min-w-0">
-                                                    <div className="font-medium text-[#e6e8ec] truncate">
+                                                    <div className="font-medium text-[var(--text-primary)] truncate">
                                                         {user.name}
                                                     </div>
-                                                    <div className="flex items-center gap-1.5 text-[11px] text-[#8b93a1]">
+                                                    <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
                                                         <span className="truncate">{user.email}</span>
                                                         <button
                                                             type="button"
                                                             onClick={() => copyToClipboard(user.email)}
-                                                            className="text-[#8b93a1] hover:text-[#e6e8ec] transition-colors"
+                                                            className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                                                             title="Copy email"
                                                         >
                                                             {copiedEmail === user.email ? (
@@ -626,29 +626,29 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                                     <span>2FA On</span>
                                                 </span>
                                             ) : (
-                                                <span className="inline-flex items-center gap-1 text-[11px] text-[#8b93a1]/60" title="2FA Disabled">
+                                                <span className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)]/60" title="2FA Disabled">
                                                     <Shield className="w-3.5 h-3.5" />
                                                     <span>Off</span>
                                                 </span>
                                             )}
                                         </td>
                                         <td className="py-3 px-4">
-                                            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#e6e8ec] bg-[#181c24] px-2 py-0.5 rounded border border-[#262c37]">
-                                                <Server className="w-3 h-3 text-[#8b93a1]" />
+                                            <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[var(--text-primary)] bg-[var(--bg-elevated)] px-2 py-0.5 rounded border border-[var(--border-strong)]">
+                                                <Server className="w-3 h-3 text-[var(--text-secondary)]" />
                                                 {user.serversCount || user._count?.servers || 0}
                                             </span>
                                         </td>
                                         <td className="py-3 px-4">
-                                            <div className="text-[11px] text-[#e6e8ec]">
+                                            <div className="text-[11px] text-[var(--text-primary)]">
                                                 {formatRelativeTime(user.lastLogin)}
                                             </div>
                                             {user.lastLoginIp && (
-                                                <div className="text-[10px] font-mono text-[#8b93a1]">
+                                                <div className="text-[10px] font-mono text-[var(--text-secondary)]">
                                                     {user.lastLoginIp}
                                                 </div>
                                             )}
                                         </td>
-                                        <td className="py-3 px-4 font-mono text-[11px] text-[#8b93a1]">
+                                        <td className="py-3 px-4 font-mono text-[11px] text-[var(--text-secondary)]">
                                             {user.createdAt ? new Date(user.createdAt).toLocaleDateString() : "—"}
                                         </td>
                                         <td className="py-3 px-4 text-right relative">
@@ -656,7 +656,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                                 <button
                                                     type="button"
                                                     onClick={() => handleOpenEdit(user)}
-                                                    className="p-1.5 text-[#8b93a1] hover:text-[#e6e8ec] hover:bg-[#181c24] rounded transition-colors"
+                                                    className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] rounded transition-colors"
                                                     title="Edit user"
                                                 >
                                                     <Edit2 className="w-3.5 h-3.5" />
@@ -664,7 +664,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                                 <button
                                                     type="button"
                                                     onClick={() => handleOpenReset(user)}
-                                                    className="p-1.5 text-[#8b93a1] hover:text-amber-400 hover:bg-[#181c24] rounded transition-colors"
+                                                    className="p-1.5 text-[var(--text-secondary)] hover:text-amber-400 hover:bg-[var(--bg-elevated)] rounded transition-colors"
                                                     title="Reset password"
                                                 >
                                                     <Key className="w-3.5 h-3.5" />
@@ -672,7 +672,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                                 <button
                                                     type="button"
                                                     onClick={() => handleOpenActivity(user)}
-                                                    className="p-1.5 text-[#8b93a1] hover:text-[#e6e8ec] hover:bg-[#181c24] rounded transition-colors"
+                                                    className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] rounded transition-colors"
                                                     title="Activity log"
                                                 >
                                                     <Clock className="w-3.5 h-3.5" />
@@ -680,7 +680,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                                 <button
                                                     type="button"
                                                     onClick={() => setDeleteUser(user)}
-                                                    className="p-1.5 text-[#8b93a1] hover:text-red-400 hover:bg-[#181c24] rounded transition-colors"
+                                                    className="p-1.5 text-[var(--text-secondary)] hover:text-red-400 hover:bg-[var(--bg-elevated)] rounded transition-colors"
                                                     title="Delete user"
                                                 >
                                                     <Trash2 className="w-3.5 h-3.5" />
@@ -703,30 +703,30 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                         return (
                             <div
                                 key={user.id}
-                                className={`bg-[#11141a] border rounded-lg p-4 transition-all relative ${
+                                className={`bg-[var(--bg-surface)] border rounded-[4px] p-4 transition-all relative ${
                                     isSelected
                                         ? "border-blue-500/50 bg-blue-500/[0.02]"
-                                        : "border-[#1f242d] hover:border-[#2a313d]"
+                                        : "border-[var(--border-default)] hover:border-[var(--border-strong)]"
                                 }`}
                             >
                                 <div className="flex items-start justify-between gap-3 mb-3">
                                     <div className="flex items-center gap-3 min-w-0">
                                         <div className="relative">
-                                            <div className="w-10 h-10 rounded-lg bg-[#181c24] border border-[#262c37] flex items-center justify-center font-mono text-xs font-semibold text-[#e6e8ec]">
+                                            <div className="w-10 h-10 rounded-[4px] bg-[var(--bg-elevated)] border border-[var(--border-strong)] flex items-center justify-center font-mono text-xs font-semibold text-[var(--text-primary)]">
                                                 {initials}
                                             </div>
                                             <input
                                                 type="checkbox"
                                                 checked={isSelected}
                                                 onChange={() => toggleSelectUser(user.id)}
-                                                className="absolute -top-1 -left-1 rounded border-[#1f242d] bg-[#0a0c10] text-blue-600 focus:ring-0 cursor-pointer"
+                                                className="absolute -top-1 -left-1 rounded border-[var(--border-default)] bg-[var(--bg-canvas)] text-blue-600 focus:ring-0 cursor-pointer"
                                             />
                                         </div>
                                         <div className="min-w-0">
-                                            <h3 className="text-sm font-medium text-[#e6e8ec] truncate">
+                                            <h3 className="text-sm font-medium text-[var(--text-primary)] truncate">
                                                 {user.name}
                                             </h3>
-                                            <p className="text-xs text-[#8b93a1] truncate font-mono">
+                                            <p className="text-xs text-[var(--text-secondary)] truncate font-mono">
                                                 {user.email}
                                             </p>
                                         </div>
@@ -734,29 +734,29 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                     {getRoleBadge(user.role)}
                                 </div>
 
-                                <div className="grid grid-cols-2 gap-2 my-3 p-2.5 bg-[#0a0c10] border border-[#1f242d] rounded-lg text-[11px]">
+                                <div className="grid grid-cols-2 gap-2 my-3 p-2.5 bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[4px] text-[11px]">
                                     <div>
-                                        <span className="text-[#8b93a1]">Servers</span>
-                                        <p className="font-mono text-[#e6e8ec] mt-0.5">
+                                        <span className="text-[var(--text-secondary)]">Servers</span>
+                                        <p className="font-mono text-[var(--text-primary)] mt-0.5">
                                             {user.serversCount || user._count?.servers || 0}
                                         </p>
                                     </div>
                                     <div>
-                                        <span className="text-[#8b93a1]">Last Login</span>
-                                        <p className="font-mono text-[#e6e8ec] mt-0.5">
+                                        <span className="text-[var(--text-secondary)]">Last Login</span>
+                                        <p className="font-mono text-[var(--text-primary)] mt-0.5">
                                             {formatRelativeTime(user.lastLogin)}
                                         </p>
                                     </div>
                                 </div>
 
-                                <div className="flex items-center justify-between pt-2 border-t border-[#1f242d] text-xs">
+                                <div className="flex items-center justify-between pt-2 border-t border-[var(--border-default)] text-xs">
                                     <div className="text-[11px]">
                                         {user.twoFactorEnabled ? (
                                             <span className="text-emerald-400 flex items-center gap-1">
                                                 <ShieldCheck className="w-3.5 h-3.5" /> 2FA Active
                                             </span>
                                         ) : (
-                                            <span className="text-[#8b93a1] flex items-center gap-1">
+                                            <span className="text-[var(--text-secondary)] flex items-center gap-1">
                                                 <Shield className="w-3.5 h-3.5" /> 2FA Inactive
                                             </span>
                                         )}
@@ -765,7 +765,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                         <button
                                             type="button"
                                             onClick={() => handleOpenEdit(user)}
-                                            className="p-1.5 text-[#8b93a1] hover:text-[#e6e8ec] hover:bg-[#181c24] rounded transition-colors"
+                                            className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] rounded transition-colors"
                                             title="Edit user"
                                         >
                                             <Edit2 className="w-3.5 h-3.5" />
@@ -773,7 +773,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                         <button
                                             type="button"
                                             onClick={() => handleOpenReset(user)}
-                                            className="p-1.5 text-[#8b93a1] hover:text-amber-400 hover:bg-[#181c24] rounded transition-colors"
+                                            className="p-1.5 text-[var(--text-secondary)] hover:text-amber-400 hover:bg-[var(--bg-elevated)] rounded transition-colors"
                                             title="Reset password"
                                         >
                                             <Key className="w-3.5 h-3.5" />
@@ -781,7 +781,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                         <button
                                             type="button"
                                             onClick={() => handleOpenActivity(user)}
-                                            className="p-1.5 text-[#8b93a1] hover:text-[#e6e8ec] hover:bg-[#181c24] rounded transition-colors"
+                                            className="p-1.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)] rounded transition-colors"
                                             title="Activity log"
                                         >
                                             <Clock className="w-3.5 h-3.5" />
@@ -789,7 +789,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                         <button
                                             type="button"
                                             onClick={() => setDeleteUser(user)}
-                                            className="p-1.5 text-[#8b93a1] hover:text-red-400 hover:bg-[#181c24] rounded transition-colors"
+                                            className="p-1.5 text-[var(--text-secondary)] hover:text-red-400 hover:bg-[var(--bg-elevated)] rounded transition-colors"
                                             title="Delete user"
                                         >
                                             <Trash2 className="w-3.5 h-3.5" />
@@ -812,7 +812,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                 >
                     <form onSubmit={handleSubmitUser} className="space-y-4">
                         <div>
-                            <label className="block text-xs font-medium text-[#8b93a1] mb-1.5">
+                            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                                 Full Name
                             </label>
                             <input
@@ -821,12 +821,12 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                 value={formName}
                                 onChange={(e) => setFormName(e.target.value)}
                                 placeholder="e.g. John Doe"
-                                className="w-full bg-[#0a0c10] border border-[#1f242d] rounded-lg px-3 py-2 text-xs text-[#e6e8ec] focus:outline-none focus:border-blue-500/50"
+                                className="w-full bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[4px] px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none focus:border-blue-500/50"
                             />
                         </div>
 
                         <div>
-                            <label className="block text-xs font-medium text-[#8b93a1] mb-1.5">
+                            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                                 Email Address
                             </label>
                             <input
@@ -835,14 +835,14 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                 value={formEmail}
                                 onChange={(e) => setFormEmail(e.target.value)}
                                 placeholder="name@domain.com"
-                                className="w-full bg-[#0a0c10] border border-[#1f242d] rounded-lg px-3 py-2 text-xs text-[#e6e8ec] focus:outline-none focus:border-blue-500/50"
+                                className="w-full bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[4px] px-3 py-2 text-xs text-[var(--text-primary)] focus:outline-none focus:border-blue-500/50"
                             />
                         </div>
 
                         {!editingUser && (
                             <div>
                                 <div className="flex items-center justify-between mb-1.5">
-                                    <label className="text-xs font-medium text-[#8b93a1]">
+                                    <label className="text-xs font-medium text-[var(--text-secondary)]">
                                         Password
                                     </label>
                                     <button
@@ -859,13 +859,13 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                     value={formPassword}
                                     onChange={(e) => setFormPassword(e.target.value)}
                                     placeholder="Enter initial password"
-                                    className="w-full bg-[#0a0c10] border border-[#1f242d] rounded-lg px-3 py-2 text-xs text-[#e6e8ec] font-mono focus:outline-none focus:border-blue-500/50"
+                                    className="w-full bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[4px] px-3 py-2 text-xs text-[var(--text-primary)] font-mono focus:outline-none focus:border-blue-500/50"
                                 />
                             </div>
                         )}
 
                         <div>
-                            <label className="block text-xs font-medium text-[#8b93a1] mb-1.5">
+                            <label className="block text-xs font-medium text-[var(--text-secondary)] mb-1.5">
                                 Account Role
                             </label>
                             <div className="grid grid-cols-2 gap-2">
@@ -874,14 +874,14 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                         key={r}
                                         type="button"
                                         onClick={() => setFormRole(r)}
-                                        className={`p-2.5 rounded-lg border text-left text-xs transition-colors ${
+                                        className={`p-2.5 rounded-[4px] border text-left text-xs transition-colors ${
                                             formRole === r
                                                 ? "bg-blue-500/10 border-blue-500/40 text-blue-300"
-                                                : "bg-[#0a0c10] border-[#1f242d] text-[#8b93a1] hover:text-[#e6e8ec]"
+                                                : "bg-[var(--bg-canvas)] border-[var(--border-default)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                                         }`}
                                     >
                                         <div className="font-semibold">{r.replace("_", " ")}</div>
-                                        <div className="text-[10px] text-[#8b93a1] mt-0.5">
+                                        <div className="text-[10px] text-[var(--text-secondary)] mt-0.5">
                                             {r === "CLIENT"
                                                 ? "Standard VPS access"
                                                 : r === "SUPPORT"
@@ -895,18 +895,18 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                             </div>
                         </div>
 
-                        <div className="pt-3 flex justify-end gap-2 border-t border-[#1f242d]">
+                        <div className="pt-3 flex justify-end gap-2 border-t border-[var(--border-default)]">
                             <button
                                 type="button"
                                 onClick={() => setIsFormOpen(false)}
-                                className="px-3.5 py-2 text-xs font-medium text-[#8b93a1] hover:text-[#e6e8ec] transition-colors"
+                                className="px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
                             >
                                 Cancel
                             </button>
                             <button
                                 type="submit"
                                 disabled={formBusy}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
+                                className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-[4px] text-xs font-medium transition-colors disabled:opacity-50"
                             >
                                 {formBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                                 {editingUser ? "Save Changes" : "Create Account"}
@@ -923,21 +923,21 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                     onClose={() => setResetUser(null)}
                 >
                     <form onSubmit={handleResetPassword} className="space-y-4">
-                        <div className="p-3 bg-[#0a0c10] border border-[#1f242d] rounded-lg text-xs text-[#8b93a1]">
-                            Resetting password for <strong className="text-[#e6e8ec]">{resetUser.name}</strong> ({resetUser.email}).
+                        <div className="p-3 bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[4px] text-xs text-[var(--text-secondary)]">
+                            Resetting password for <strong className="text-[var(--text-primary)]">{resetUser.name}</strong> ({resetUser.email}).
                             All active sessions on their devices will be invalidated immediately.
                         </div>
 
                         <div>
                             <div className="flex items-center justify-between mb-1.5">
-                                <label className="text-xs font-medium text-[#8b93a1]">
+                                <label className="text-xs font-medium text-[var(--text-secondary)]">
                                     New Password
                                 </label>
                                 <div className="flex items-center gap-2">
                                     <button
                                         type="button"
                                         onClick={() => copyToClipboard(resetPass, "Password")}
-                                        className="text-[11px] text-[#8b93a1] hover:text-[#e6e8ec] flex items-center gap-1"
+                                        className="text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1"
                                     >
                                         <Copy className="w-3 h-3" /> Copy
                                     </button>
@@ -955,22 +955,22 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                 required
                                 value={resetPass}
                                 onChange={(e) => setResetPass(e.target.value)}
-                                className="w-full bg-[#0a0c10] border border-[#1f242d] rounded-lg px-3 py-2 text-xs font-mono text-[#e6e8ec] focus:outline-none focus:border-blue-500/50"
+                                className="w-full bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[4px] px-3 py-2 text-xs font-mono text-[var(--text-primary)] focus:outline-none focus:border-blue-500/50"
                             />
                         </div>
 
-                        <div className="pt-3 flex justify-end gap-2 border-t border-[#1f242d]">
+                        <div className="pt-3 flex justify-end gap-2 border-t border-[var(--border-default)]">
                             <button
                                 type="button"
                                 onClick={() => setResetUser(null)}
-                                className="px-3.5 py-2 text-xs font-medium text-[#8b93a1] hover:text-[#e6e8ec]"
+                                className="px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                             >
                                 Cancel
                             </button>
                             <button
                                 type="submit"
                                 disabled={resetBusy}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
+                                className="inline-flex items-center gap-1.5 px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-[4px] text-xs font-medium transition-colors disabled:opacity-50"
                             >
                                 {resetBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                                 Update Password
@@ -987,17 +987,17 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                     onClose={() => setActivityUser(null)}
                 >
                     <div className="space-y-3">
-                        <div className="flex items-center justify-between text-xs text-[#8b93a1] pb-2 border-b border-[#1f242d]">
+                        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)] pb-2 border-b border-[var(--border-default)]">
                             <span>Recent Authentication Events</span>
                             <span className="font-mono">{userActivities.length} logs recorded</span>
                         </div>
 
                         {loadingActivities ? (
-                            <div className="py-8 flex items-center justify-center text-xs text-[#8b93a1] gap-2">
+                            <div className="py-8 flex items-center justify-center text-xs text-[var(--text-secondary)] gap-2">
                                 <Loader2 className="w-4 h-4 animate-spin text-blue-400" /> Loading events…
                             </div>
                         ) : userActivities.length === 0 ? (
-                            <div className="py-8 text-center text-xs text-[#8b93a1]">
+                            <div className="py-8 text-center text-xs text-[var(--text-secondary)]">
                                 No recent activity recorded for this account.
                             </div>
                         ) : (
@@ -1005,7 +1005,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                 {userActivities.map((act) => (
                                     <div
                                         key={act.id}
-                                        className="p-2.5 bg-[#0a0c10] border border-[#1f242d] rounded-lg text-xs space-y-1"
+                                        className="p-2.5 bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[4px] text-xs space-y-1"
                                     >
                                         <div className="flex items-center justify-between">
                                             <span
@@ -1017,12 +1017,12 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                             >
                                                 {act.action}
                                             </span>
-                                            <span className="font-mono text-[10px] text-[#8b93a1]">
+                                            <span className="font-mono text-[10px] text-[var(--text-secondary)]">
                                                 {new Date(act.timestamp).toLocaleString()}
                                             </span>
                                         </div>
-                                        <div className="flex flex-wrap items-center gap-x-3 text-[11px] text-[#8b93a1]">
-                                            {act.ipAddress && <span>IP: <span className="font-mono text-[#e6e8ec]">{act.ipAddress}</span></span>}
+                                        <div className="flex flex-wrap items-center gap-x-3 text-[11px] text-[var(--text-secondary)]">
+                                            {act.ipAddress && <span>IP: <span className="font-mono text-[var(--text-primary)]">{act.ipAddress}</span></span>}
                                             {act.details && <span className="text-red-400/80">{act.details}</span>}
                                         </div>
                                     </div>
@@ -1040,23 +1040,23 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                     onClose={() => setDeleteUser(null)}
                 >
                     <div className="space-y-4">
-                        <p className="text-xs text-[#8b93a1]">
+                        <p className="text-xs text-[var(--text-secondary)]">
                             Are you sure you want to permanently delete the account for{" "}
-                            <strong className="text-[#e6e8ec]">{deleteUser.name}</strong> ({deleteUser.email})?
+                            <strong className="text-[var(--text-primary)]">{deleteUser.name}</strong> ({deleteUser.email})?
                         </p>
 
                         {(deleteUser.serversCount || deleteUser._count?.servers || 0) > 0 && (
-                            <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-lg text-xs text-red-400">
+                            <div className="p-3 bg-red-500/10 border border-red-500/30 rounded-[4px] text-xs text-red-400">
                                 Warning: This user owns {deleteUser.serversCount || deleteUser._count?.servers} assigned server(s).
                                 The system requires servers to be reassigned or deleted before this user account can be removed.
                             </div>
                         )}
 
-                        <div className="pt-3 flex justify-end gap-2 border-t border-[#1f242d]">
+                        <div className="pt-3 flex justify-end gap-2 border-t border-[var(--border-default)]">
                             <button
                                 type="button"
                                 onClick={() => setDeleteUser(null)}
-                                className="px-3.5 py-2 text-xs font-medium text-[#8b93a1] hover:text-[#e6e8ec]"
+                                className="px-3.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                             >
                                 Cancel
                             </button>
@@ -1064,7 +1064,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                 type="button"
                                 onClick={handleDelete}
                                 disabled={deleteBusy}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
+                                className="inline-flex items-center gap-1.5 px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded-[4px] text-xs font-medium transition-colors disabled:opacity-50"
                             >
                                 {deleteBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                                 Delete User
@@ -1088,13 +1088,13 @@ function Modal({
     children: React.ReactNode;
 }) {
     return (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-            <div className="bg-[#11141a] w-full max-w-md rounded-xl border border-[#1f242d] shadow-2xl animate-in zoom-in-95 duration-150">
-                <div className="flex justify-between items-center px-5 py-4 border-b border-[#1f242d]">
-                    <h3 className="text-sm font-semibold text-[#e6e8ec]">{title}</h3>
+        <div className="fixed inset-0 bg-[var(--bg-surface)]/70  z-50 flex items-center justify-center p-4">
+            <div className="bg-[var(--bg-surface)] w-full max-w-md rounded-[6px] border border-[var(--border-default)]  animate-in zoom-in-95 duration-150">
+                <div className="flex justify-between items-center px-5 py-4 border-b border-[var(--border-default)]">
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">{title}</h3>
                     <button
                         onClick={onClose}
-                        className="text-[#8b93a1] hover:text-[#e6e8ec] p-1 hover:bg-[#181c24] rounded-lg transition-colors"
+                        className="text-[var(--text-secondary)] hover:text-[var(--text-primary)] p-1 hover:bg-[var(--bg-elevated)] rounded-[4px] transition-colors"
                     >
                         <X className="w-4 h-4" />
                     </button>

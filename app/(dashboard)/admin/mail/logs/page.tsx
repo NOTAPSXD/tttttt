@@ -26,7 +26,7 @@ export default async function EmailLogsPage() {
     }
 
     return (
-        <div className="min-h-screen bg-black text-zinc-200 font-sans selection:bg-zinc-800">
+        <div className="min-h-screen bg-[var(--bg-canvas)] text-zinc-200 font-sans selection:bg-zinc-800">
             <div className="max-w-[1600px] mx-auto px-4 lg:px-6 py-8 space-y-8">
 
                 {/* 1. Page Header */}
@@ -41,11 +41,11 @@ export default async function EmailLogsPage() {
 
                     {/* Quick Stats */}
                     <div className="flex gap-4">
-                        <div className="px-4 py-2 bg-zinc-900/50 border border-zinc-800 rounded-lg">
+                        <div className="px-4 py-2 bg-zinc-900/50 border border-zinc-800 rounded-[4px]">
                             <p className="text-[10px] uppercase font-bold text-zinc-500">Total Sent</p>
                             <p className="text-xl font-mono font-bold text-white">{stats.total}</p>
                         </div>
-                        <div className="px-4 py-2 bg-zinc-900/50 border border-zinc-800 rounded-lg">
+                        <div className="px-4 py-2 bg-zinc-900/50 border border-zinc-800 rounded-[4px]">
                             <p className="text-[10px] uppercase font-bold text-zinc-500">Success Rate</p>
                             <p className="text-xl font-mono font-bold text-emerald-500">
                                 {stats.total > 0 ? ((stats.success / stats.total) * 100).toFixed(0) : 0}%
@@ -61,22 +61,22 @@ export default async function EmailLogsPage() {
                         <input
                             type="text"
                             placeholder="Search recipients or subjects..."
-                            className="w-full bg-black border border-zinc-800 rounded-lg pl-10 pr-4 py-2 text-sm text-white focus:outline-none focus:border-zinc-600 transition-colors placeholder:text-zinc-700 font-mono"
+                            className="w-full bg-[var(--bg-surface)] border border-zinc-800 rounded-[4px] pl-10 pr-4 py-2 text-sm text-white focus:outline-none focus:border-zinc-600 transition-colors placeholder:text-zinc-700 font-mono"
                             disabled
                         />
                     </div>
                     <div className="flex gap-2 w-full sm:w-auto">
-                        <button className="px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-xs font-bold text-zinc-400 hover:text-white flex items-center gap-2 transition-colors">
+                        <button className="px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-[4px] text-xs font-bold text-zinc-400 hover:text-white flex items-center gap-2 transition-colors">
                             <Filter className="w-3.5 h-3.5" /> Filter
                         </button>
-                        <button className="px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-xs font-bold text-zinc-400 hover:text-white flex items-center gap-2 transition-colors">
+                        <button className="px-3 py-2 bg-zinc-900 border border-zinc-800 rounded-[4px] text-xs font-bold text-zinc-400 hover:text-white flex items-center gap-2 transition-colors">
                             <ArrowUpRight className="w-3.5 h-3.5" /> Export
                         </button>
                     </div>
                 </div>
 
                 {/* 3. Data Table */}
-                <div className="border border-zinc-800 rounded-xl overflow-hidden bg-[#09090b]">
+                <div className="border border-zinc-800 rounded-[6px] overflow-hidden bg-[var(--bg-canvas)]">
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse">
                             <thead>
@@ -171,8 +171,8 @@ export default async function EmailLogsPage() {
                     <div className="px-6 py-4 border-t border-zinc-800 bg-zinc-900/30 flex justify-between items-center">
                         <p className="text-xs text-zinc-500">Showing last {logs.length} transactions</p>
                         <div className="flex gap-2">
-                            <button className="px-3 py-1 rounded border border-zinc-800 bg-black text-[10px] font-bold text-zinc-500 hover:text-white disabled:opacity-50" disabled>Previous</button>
-                            <button className="px-3 py-1 rounded border border-zinc-800 bg-black text-[10px] font-bold text-zinc-500 hover:text-white disabled:opacity-50" disabled>Next</button>
+                            <button className="px-3 py-1 rounded border border-zinc-800 bg-[var(--bg-surface)] text-[10px] font-bold text-zinc-500 hover:text-white disabled:opacity-50" disabled>Previous</button>
+                            <button className="px-3 py-1 rounded border border-zinc-800 bg-[var(--bg-surface)] text-[10px] font-bold text-zinc-500 hover:text-white disabled:opacity-50" disabled>Next</button>
                         </div>
                     </div>
                 </div>

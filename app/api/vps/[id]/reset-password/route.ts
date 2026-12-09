@@ -52,7 +52,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
                         <p style="margin: 0 0 10px 0; text-transform: uppercase; font-size: 11px; letter-spacing: 1px; color: #1e40af; font-weight: bold;">New Root Password</p>
                         <code style="font-size: 24px; font-weight: bold; color: #1e3a8a; background: #fff; padding: 10px 20px; border-radius: 6px; border: 1px solid #bfdbfe; display: inline-block;">${newPassword}</code>
                     </div>
-                    <p style="color: #ef4444; font-size: 13px;"><strong>Security Warning:</strong> Please login and change this password immediately. Do not share this email.</p>
+                    <p style="color: var(--status-danger); font-size: 13px;"><strong>Security Warning:</strong> Please login and change this password immediately. Do not share this email.</p>
                 </div>
                 `
             ).catch(() => {});

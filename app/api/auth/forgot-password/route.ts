@@ -58,7 +58,7 @@ export async function POST(req: Request) {
         // Fire non-blocking email delivery
         sendEmail(
             user.email,
-            "Reset Your Password - VexaNode",
+            "Reset Your Password - CrateHost.in",
             `
             <div style="font-family: 'Segoe UI', sans-serif; max-width: 500px; margin: 0 auto; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden;">
                 <div style="background: #0f172a; padding: 20px; text-align: center;">
@@ -68,7 +68,7 @@ export async function POST(req: Request) {
                     <p>Hello <b>${user.name}</b>,</p>
                     <p>We received a request to reset your password. If this was you, please click the button below:</p>
                     <div style="text-align: center; margin: 25px 0;">
-                        <a href="${resetUrl}" style="background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Reset Password</a>
+                        <a href="${resetUrl}" style="background-color: var(--brand-primary-hover); color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block;">Reset Password</a>
                     </div>
                     <p style="font-size: 13px; color: #64748b;">Link expires in 1 hour. If you didn't request this, you can safely ignore this email.</p>
                 </div>

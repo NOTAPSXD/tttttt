@@ -72,7 +72,7 @@ export default function NotificationCenter() {
             {/* Notification Bell */}
             <button
                 onClick={() => setIsOpen(!isOpen)}
-                className="relative p-2 md:p-2.5 rounded-lg md:rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-all duration-200"
+                className="relative p-2 md:p-2.5 rounded-[4px] md:rounded-[6px] bg-white/5 border border-white/10 hover:bg-white/10 transition-all duration-200"
             >
                 <Bell className="w-5 h-5 md:w-6 md:h-6 text-white" />
                 {unreadCount > 0 && (
@@ -87,12 +87,12 @@ export default function NotificationCenter() {
                 <>
                     {/* Backdrop */}
                     <div
-                        className="fixed inset-0 bg-black/50 backdrop-blur-sm z-40"
+                        className="fixed inset-0 bg-[rgba(11,15,23,0.5)]  z-40"
                         onClick={() => setIsOpen(false)}
                     />
 
                     {/* Panel */}
-                    <div className="fixed top-16 md:top-20 right-4 md:right-8 w-[calc(100vw-2rem)] md:w-96 max-h-[70vh] bg-[#09090b] border border-zinc-800 rounded-xl md:rounded-2xl shadow-2xl z-50 overflow-hidden">
+                    <div className="fixed top-16 md:top-20 right-4 md:right-8 w-[calc(100vw-2rem)] md:w-96 max-h-[70vh] bg-[var(--bg-canvas)] border border-zinc-800 rounded-[6px] md:rounded-[6px]  z-50 overflow-hidden">
                         {/* Header */}
                         <div className="p-4 md:p-5 border-b border-zinc-800 flex items-center justify-between">
                             <div>
@@ -103,7 +103,7 @@ export default function NotificationCenter() {
                             </div>
                             <button
                                 onClick={() => setIsOpen(false)}
-                                className="p-2 hover:bg-zinc-900 rounded-lg transition-colors"
+                                className="p-2 hover:bg-zinc-900 rounded-[4px] transition-colors"
                             >
                                 <X className="w-5 h-5 text-zinc-400" />
                             </button>

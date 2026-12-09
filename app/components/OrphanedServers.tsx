@@ -56,8 +56,8 @@ export default function OrphanedServers() {
 
     if (loading) {
         return (
-            <div className="border border-[#27272a] rounded-xl overflow-hidden bg-[#09090b] animate-pulse">
-                <div className="p-5 border-b border-[#27272a]">
+            <div className="border border-[var(--border-default)] rounded-[6px] overflow-hidden bg-[var(--bg-canvas)] animate-pulse">
+                <div className="p-5 border-b border-[var(--border-default)]">
                     <div className="w-56 h-4 bg-zinc-800 rounded" />
                 </div>
                 <div className="p-5 text-sm text-zinc-500">Scanning provider for deleted servers…</div>
@@ -66,8 +66,8 @@ export default function OrphanedServers() {
     }
 
     return (
-        <div className="border border-[#27272a] rounded-xl overflow-hidden bg-[#09090b]">
-            <div className="p-5 border-b border-[#27272a] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="border border-[var(--border-default)] rounded-[6px] overflow-hidden bg-[var(--bg-canvas)]">
+            <div className="p-5 border-b border-[var(--border-default)] flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
                     <h3 className="text-lg font-bold text-white flex items-center gap-2">
                         <AlertTriangle className="w-5 h-5 text-amber-400" />
@@ -81,7 +81,7 @@ export default function OrphanedServers() {
                     <button
                         onClick={load}
                         disabled={removing}
-                        className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+                        className="px-3 py-1.5 rounded-[4px] bg-zinc-900 border border-zinc-800 hover:border-zinc-700 text-zinc-300 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
                     >
                         <RefreshCw className={`w-3.5 h-3.5 ${loading ? "animate-spin" : ""}`} /> Rescan
                     </button>
@@ -89,7 +89,7 @@ export default function OrphanedServers() {
                         <button
                             onClick={() => removeOrphans(orphans.map((o) => o.id))}
                             disabled={removing}
-                            className="px-3 py-1.5 rounded-lg bg-red-600/10 border border-red-600/30 hover:bg-red-600/20 text-red-400 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
+                            className="px-3 py-1.5 rounded-[4px] bg-red-600/10 border border-red-600/30 hover:bg-red-600/20 text-red-400 text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
                         >
                             <Trash2 className="w-3.5 h-3.5" /> Remove All ({orphans.length})
                         </button>
@@ -98,7 +98,7 @@ export default function OrphanedServers() {
             </div>
 
             {message && (
-                <div className={`mx-5 mt-4 px-3 py-2 rounded-lg text-xs font-medium flex items-center gap-2 ${
+                <div className={`mx-5 mt-4 px-3 py-2 rounded-[4px] text-xs font-medium flex items-center gap-2 ${
                     message.ok
                         ? "bg-emerald-500/10 border border-emerald-500/20 text-emerald-400"
                         : "bg-red-500/10 border border-red-500/20 text-red-400"
@@ -115,7 +115,7 @@ export default function OrphanedServers() {
                     </div>
                 ) : (
                     <table className="w-full">
-                        <thead className="bg-zinc-950 border-b border-[#27272a]">
+                        <thead className="bg-zinc-950 border-b border-[var(--border-default)]">
                             <tr>
                                 <th className="px-5 py-3 text-left text-xs font-bold text-zinc-400 uppercase tracking-wider">Server</th>
                                 <th className="px-5 py-3 text-left text-xs font-bold text-zinc-400 uppercase tracking-wider">Assigned To</th>
@@ -123,7 +123,7 @@ export default function OrphanedServers() {
                                 <th className="px-5 py-3 text-right text-xs font-bold text-zinc-400 uppercase tracking-wider">Actions</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#27272a]">
+                        <tbody className="divide-y divide-[var(--border-default)]">
                             {orphans.map((o) => (
                                 <tr key={o.id} className="hover:bg-zinc-900/40 transition-colors">
                                     <td className="px-5 py-3.5">

@@ -1,12 +1,12 @@
 import { Terminal } from "lucide-react";
-import { cn } from "@/app/components/ui/button";
+import { cn } from "@/app/components/ui/cn";
 import type { OsIcon as OsIconName } from "@/lib/clientserver";
 
 const brandTiles: Record<string, { bg: string; label: string }> = {
-    alma: { bg: "bg-[#e02b2b]/15 text-[#ff5a5a]", label: "Al" },
-    centos: { bg: "bg-[#3f7cc9]/15 text-[#6ba6e0]", label: "Ce" },
-    rocky: { bg: "bg-[#10b981]/15 text-[#43e3b1]", label: "Ro" },
-    fedora: { bg: "bg-[#4b6aa8]/15 text-[#7f9fd6]", label: "Fe" },
+    alma: { bg: "bg-[var(--status-danger)]/15 text-[var(--status-danger)]", label: "Al" },
+    centos: { bg: "bg-[var(--brand-primary-hover)]/15 text-[var(--text-secondary)]", label: "Ce" },
+    rocky: { bg: "bg-[var(--status-success)]/15 text-[var(--status-success)]", label: "Ro" },
+    fedora: { bg: "bg-[var(--text-muted)]/15 text-[var(--text-secondary)]", label: "Fe" },
 };
 
 function UbuntuMark({ className }: { className?: string }) {
@@ -50,7 +50,7 @@ export function OsIcon({ os = "generic", className, size }: { os?: OsIconName; c
             return (
                 <div
                     className={cn(
-                        "flex h-5 w-5 items-center justify-center rounded-[5px] text-[8px] font-black tracking-tight",
+                        "flex h-5 w-5 items-center justify-center rounded-[5px] text-[8px] font-semibold tracking-tight",
                         tile.bg,
                     )}
                 >
@@ -64,7 +64,7 @@ export function OsIcon({ os = "generic", className, size }: { os?: OsIconName; c
     return (
         <div
             className={cn(
-                "flex h-9 w-9 items-center justify-center rounded-lg border border-stroke bg-surface-2",
+                "flex h-9 w-9 items-center justify-center rounded-[4px] border border-stroke bg-surface-2",
                 className,
             )}
             style={size ? { width: size, height: size } : undefined}

@@ -68,7 +68,7 @@ export class VirtualizorAdapter implements ProviderAdapter {
             httpsAgent: new https.Agent({ keepAlive: true }),
             headers: {
                 Accept: 'application/json',
-                'User-Agent': 'VexaNode-VisiHost-Client/1.0',
+                'User-Agent': 'CrateHost.in-VisiHost-Client/1.0',
             },
         });
     }

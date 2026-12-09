@@ -6,7 +6,7 @@
  * - If 2FA is OFF → clear "Enable 2FA" button instead of a passive badge.
  * - Monospace font for timezone (technical value).
  * - Graceful empty values ("-" not "0%").
- * - Design tokens: surface #11141a, border #1f242d, radius 8px, text #e6e8ec, muted #8b93a1.
+ * - Design tokens: surface var(--bg-surface), border var(--border-default), radius 8px, text var(--text-primary), muted var(--text-secondary).
  */
 "use client";
 
@@ -29,13 +29,13 @@ function Row({ icon, label, value }: RowProps) {
     return (
         <div
             className="flex items-center justify-between gap-4 py-2.5"
-            style={{ borderBottom: "1px solid #1f242d" }}
+            style={{ borderBottom: "1px solid var(--border-default)" }}
         >
-            <span className="flex items-center gap-2 text-[12px] shrink-0 text-[#8b93a1]">
-                <span aria-hidden="true" className="text-[#8b93a1]">{icon}</span>
+            <span className="flex items-center gap-2 text-[12px] shrink-0 text-[var(--text-secondary)]">
+                <span aria-hidden="true" className="text-[var(--text-secondary)]">{icon}</span>
                 {label}
             </span>
-            <div className="text-[12px] text-right text-[#e6e8ec] truncate">
+            <div className="text-[12px] text-right text-[var(--text-primary)] truncate">
                 {value}
             </div>
         </div>
@@ -52,11 +52,11 @@ export function AccountCard({ account }: AccountCardProps) {
         <Panel flush>
             <PanelHeader>
                 <div className="flex items-center gap-2">
-                    <Mail className="h-3.5 w-3.5 text-[#8b93a1]" aria-hidden="true" />
+                    <Mail className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
                     <PanelTitle>Account</PanelTitle>
                 </div>
                 {account?.email && (
-                    <span className="text-[12px] text-[#8b93a1] truncate max-w-[180px]">
+                    <span className="text-[12px] text-[var(--text-secondary)] truncate max-w-[180px]">
                         {account.email}
                     </span>
                 )}
@@ -68,14 +68,14 @@ export function AccountCard({ account }: AccountCardProps) {
                     label="Two-factor auth"
                     value={
                         account?.twoFactorEnabled ? (
-                            <span className="inline-flex items-center gap-1.5 font-medium text-[#22c55e]">
+                            <span className="inline-flex items-center gap-1.5 font-medium text-[var(--status-success)]">
                                 <StatusDot tone="success" />
                                 Enabled
                             </span>
                         ) : (
                             <Link
                                 href="/client/settings"
-                                className="inline-flex items-center rounded-[6px] px-2.5 py-1 text-[11px] font-semibold text-[#3b82f6] bg-[#3b82f6]/10 hover:bg-[#3b82f6]/20 transition-colors duration-150 border border-[#3b82f6]/25 focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:outline-none min-h-[28px]"
+                                className="inline-flex items-center rounded-[6px] px-2.5 py-1 text-[11px] font-semibold text-[var(--brand-primary)] bg-[var(--brand-primary)]/10 hover:bg-[var(--brand-primary)]/20 transition-colors duration-150 border border-[var(--brand-primary)]/25 focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:outline-none min-h-[28px]"
                             >
                                 Enable 2FA
                             </Link>
@@ -91,7 +91,7 @@ export function AccountCard({ account }: AccountCardProps) {
                     icon={<Globe className="h-3.5 w-3.5" />}
                     label="Timezone"
                     value={
-                        <span className="font-mono text-[11px] text-[#e6e8ec]">
+                        <span className="font-mono text-[11px] text-[var(--text-primary)]">
                             {tz}
                         </span>
                     }

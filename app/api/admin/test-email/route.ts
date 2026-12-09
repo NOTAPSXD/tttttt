@@ -14,14 +14,14 @@ export async function POST(req: Request) {
 
     const success = await sendEmail(
         email,
-        "VexaNode SMTP Test",
+        "CrateHost.in SMTP Test",
         `
         <div style="font-family: sans-serif; padding: 20px; background: #0f1419; color: #fff; border-radius: 10px;">
-            <h1 style="color: #3b82f6;">SMTP Test Successful</h1>
-            <p>This is a test email from your VexaNode Control Panel.</p>
+            <h1 style="color: var(--brand-primary);">SMTP Test Successful</h1>
+            <p>This is a test email from your CrateHost.in Control Panel.</p>
             <p>If you received this, your email configuration is working correctly.</p>
             <hr style="border: 1px solid #333;">
-            <p style="font-size: 12px; color: #888;">Sent from VexaNode Panel</p>
+            <p style="font-size: 12px; color: #888;">Sent from CrateHost.in Panel</p>
         </div>
         `
     );

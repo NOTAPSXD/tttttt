@@ -119,13 +119,13 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
             {/* ── Page Header: Greeting + Date on left, ONE primary action on right ── */}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div>
-                    <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-[#8b93a1] mb-1">
+                    <p className="text-[12px] font-medium uppercase tracking-[0.08em] text-[var(--text-secondary)] mb-1">
                         {formattedDate}
                     </p>
-                    <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[#e6e8ec]">
+                    <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)]">
                         {greeting}, {initial.user.name.split(" ")[0]}
                     </h1>
-                    <p className="mt-1 text-[13px] text-[#8b93a1]">
+                    <p className="mt-1 text-[13px] text-[var(--text-secondary)]">
                         {total === 0
                             ? "No servers provisioned yet."
                             : `${total} server${total !== 1 ? "s" : ""} active · ${online} running`}
@@ -137,15 +137,15 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
                     {canDeploy ? (
                         <Link
                             href="/client/servers"
-                            className="inline-flex items-center justify-center gap-2 rounded-[8px] px-4 py-2 text-[13px] font-semibold text-white bg-[#3b82f6] hover:bg-[#2563eb] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:outline-none min-h-[44px] shadow-sm"
+                            className="inline-flex items-center justify-center gap-2 rounded-[8px] px-4 py-2 text-[13px] font-semibold text-white bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:outline-none min-h-[44px] "
                         >
                             <PlusCircle className="h-4 w-4" aria-hidden="true" />
                             <span>Deploy server</span>
                         </Link>
                     ) : (
                         <a
-                            href="mailto:support@vexanode.com"
-                            className="inline-flex items-center justify-center gap-2 rounded-[8px] px-4 py-2 text-[13px] font-semibold text-white bg-[#1f242d] hover:bg-[#2c3448] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:outline-none min-h-[44px]"
+                            href="mailto:support@cratehost.in"
+                            className="inline-flex items-center justify-center gap-2 rounded-[8px] px-4 py-2 text-[13px] font-semibold text-white bg-[var(--border-default)] hover:bg-[var(--border-strong)] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:outline-none min-h-[44px]"
                         >
                             <span>Contact support</span>
                         </a>
@@ -160,13 +160,13 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
                     {/* Focused Empty State Card: Icon, Title, One-line explanation, Primary CTA */}
                     <div className="lg:col-span-2">
                         <EmptyState
-                            icon={<ServerIcon className="h-6 w-6 text-[#8b93a1]" />}
+                            icon={<ServerIcon className="h-6 w-6 text-[var(--text-secondary)]" />}
                             title="No servers yet"
                             description="You don't have any servers provisioned. Deploy your first cloud instance to begin hosting your applications."
                             action={
                                 <Link
                                     href="/client/servers"
-                                    className="inline-flex items-center justify-center gap-2 rounded-[8px] px-4 py-2.5 text-[13px] font-semibold text-white bg-[#3b82f6] hover:bg-[#2563eb] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:outline-none min-h-[44px]"
+                                    className="inline-flex items-center justify-center gap-2 rounded-[8px] px-4 py-2.5 text-[13px] font-semibold text-white bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:outline-none min-h-[44px]"
                                 >
                                     <PlusCircle className="h-4 w-4" aria-hidden="true" />
                                     <span>Deploy server</span>
@@ -223,10 +223,10 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
                     <section aria-labelledby="servers-section-title" className="space-y-3">
                         <div className="flex items-center justify-between gap-3">
                             <div className="flex items-center gap-2.5">
-                                <h2 id="servers-section-title" className="text-[15px] font-semibold tracking-tight text-[#e6e8ec]">
+                                <h2 id="servers-section-title" className="text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
                                     Servers
                                 </h2>
-                                <span className="rounded-full bg-[#11141a] px-2 py-0.5 text-[11px] font-mono font-medium text-[#8b93a1] border border-[#1f242d]">
+                                <span className="rounded-full bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-mono font-medium text-[var(--text-secondary)] border border-[var(--border-default)]">
                                     {total}
                                 </span>
                             </div>
@@ -234,16 +234,16 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
                             {/* Clean Filter Tabs (only when user has bookmarked servers) */}
                             {bookmarkedCount > 0 && (
                                 <div
-                                    className="flex items-center rounded-[6px] bg-[#11141a] p-0.5 border border-[#1f242d]"
+                                    className="flex items-center rounded-[6px] bg-[var(--bg-surface)] p-0.5 border border-[var(--border-default)]"
                                     role="group"
                                     aria-label="Server filter"
                                 >
                                     <button
                                         onClick={() => setFilter("all")}
-                                        className={`rounded-[4px] px-2.5 py-1 text-[11px] font-semibold transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:outline-none ${
+                                        className={`rounded-[4px] px-2.5 py-1 text-[11px] font-semibold transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:outline-none ${
                                             filter === "all"
-                                                ? "bg-[#1f242d] text-[#e6e8ec]"
-                                                : "text-[#8b93a1] hover:text-[#e6e8ec]"
+                                                ? "bg-[var(--border-default)] text-[var(--text-primary)]"
+                                                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                                         }`}
                                         aria-pressed={filter === "all"}
                                     >
@@ -251,10 +251,10 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
                                     </button>
                                     <button
                                         onClick={() => setFilter("bookmarked")}
-                                        className={`flex items-center gap-1 rounded-[4px] px-2.5 py-1 text-[11px] font-semibold transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:outline-none ${
+                                        className={`flex items-center gap-1 rounded-[4px] px-2.5 py-1 text-[11px] font-semibold transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:outline-none ${
                                             filter === "bookmarked"
-                                                ? "bg-[#1f242d] text-[#e6e8ec]"
-                                                : "text-[#8b93a1] hover:text-[#e6e8ec]"
+                                                ? "bg-[var(--border-default)] text-[var(--text-primary)]"
+                                                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                                         }`}
                                         aria-pressed={filter === "bookmarked"}
                                     >
@@ -266,7 +266,7 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
 
                             <Link
                                 href="/client/servers"
-                                className="text-[12px] font-semibold text-[#3b82f6] hover:text-[#60a5fa] transition-colors duration-150 inline-flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:outline-none rounded"
+                                className="text-[12px] font-semibold text-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition-colors duration-150 inline-flex items-center gap-1 focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:outline-none rounded"
                             >
                                 View all <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                             </Link>
@@ -275,12 +275,12 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
                         {/* Server Cards Grid */}
                         {visibleServers.length === 0 ? (
                             <div
-                                className="rounded-[8px] bg-[#11141a] p-8 text-center"
-                                style={{ border: "1px dashed #1f242d" }}
+                                className="rounded-[8px] bg-[var(--bg-surface)] p-8 text-center"
+                                style={{ border: "1px dashed var(--border-default)" }}
                             >
-                                <Bookmark className="mx-auto mb-2 h-6 w-6 text-[#8b93a1]" aria-hidden="true" />
-                                <p className="text-[13px] font-semibold text-[#e6e8ec]">No bookmarked servers</p>
-                                <p className="mt-1 text-[12px] text-[#8b93a1]">
+                                <Bookmark className="mx-auto mb-2 h-6 w-6 text-[var(--text-secondary)]" aria-hidden="true" />
+                                <p className="text-[13px] font-semibold text-[var(--text-primary)]">No bookmarked servers</p>
+                                <p className="mt-1 text-[12px] text-[var(--text-secondary)]">
                                     Click the bookmark icon on any server card to pin it here.
                                 </p>
                             </div>

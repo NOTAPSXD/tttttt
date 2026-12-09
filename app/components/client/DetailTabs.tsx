@@ -79,7 +79,7 @@ function NetworkTab({ server, vfData, network }: { server: ClientServer; vfData:
         {
             label: "Outbound",
             value: `${formatGib(network.txGb)}`,
-            icon: <ArrowUpFromLine className="h-3.5 w-3.5 text-[#f97316]" />,
+            icon: <ArrowUpFromLine className="h-3.5 w-3.5 text-[var(--brand-primary)]" />,
         },
         { label: "Total", value: `${formatGib(network.totalGb)}`, icon: <Database className="h-3.5 w-3.5 text-success-green" /> },
         { label: "Inbound speed", value: "1 Gbps", icon: <Info className="h-3.5 w-3.5" /> },
@@ -102,12 +102,12 @@ function NetworkTab({ server, vfData, network }: { server: ClientServer; vfData:
                     <CardDescription>Primary address attached to this server</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                    <div className="flex items-center justify-between rounded-lg border border-stroke bg-surface-2 px-3 py-2.5">
+                    <div className="flex items-center justify-between rounded-[4px] border border-stroke bg-surface-2 px-3 py-2.5">
                         <span className="font-mono text-sm text-panel-text">{network.ip || "—"}</span>
                         <StatusBadge label="Primary" tone="info" />
                     </div>
                     {(vfData?.network?.primary?.ipv4 ?? []).slice(1).map((net: any, i: number) => (
-                        <div key={i} className="flex items-center justify-between rounded-lg border border-stroke bg-surface-2 px-3 py-2.5">
+                        <div key={i} className="flex items-center justify-between rounded-[4px] border border-stroke bg-surface-2 px-3 py-2.5">
                             <span className="font-mono text-sm text-panel-muted">{net.address}</span>
                         </div>
                     ))}
@@ -125,7 +125,7 @@ function NetworkTab({ server, vfData, network }: { server: ClientServer; vfData:
                             <div
                                 className="absolute inset-0 rounded-full"
                                 style={{
-                                    background: `conic-gradient(#3b82f6 ${inPct * 3.6}deg, #f97316 ${inPct * 3.6}deg 360deg)`,
+                                    background: `conic-gradient(var(--brand-primary) ${inPct * 3.6}deg, var(--brand-primary) ${inPct * 3.6}deg 360deg)`,
                                 }}
                             />
                             <div className="absolute inset-2 flex items-center justify-center rounded-full bg-surface">
@@ -141,7 +141,7 @@ function NetworkTab({ server, vfData, network }: { server: ClientServer; vfData:
                                 <span className="h-2.5 w-2.5 rounded-sm bg-primary-blue" /> Inbound
                             </div>
                             <div className="flex items-center gap-2 text-panel-muted">
-                                <span className="h-2.5 w-2.5 rounded-sm bg-[#f97316]" /> Outbound
+                                <span className="h-2.5 w-2.5 rounded-sm bg-[var(--brand-primary)]" /> Outbound
                             </div>
                         </div>
                     </div>
@@ -203,7 +203,7 @@ function StorageTab({ vfData }: { vfData: Record<string, any> | null }) {
                     <Card key={i} className="p-4">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-stroke bg-surface-2 text-panel-muted">
+                                <div className="flex h-9 w-9 items-center justify-center rounded-[4px] border border-stroke bg-surface-2 text-panel-muted">
                                     <HardDrive className="h-4 w-4" />
                                 </div>
                                 <div>
@@ -402,11 +402,11 @@ function OptionsTab({
     server: ClientServer;
     vfData: Record<string, any> | null;
 }) {
-    const hostname = vfData?.hostname || server.hostname || "console.vexanode.gg";
+    const hostname = vfData?.hostname || server.hostname || "console.cratehost.in";
     const ip = vfData?.network?.primary?.ipv4?.[0]?.address || server.ip || null;
     const rDns = vfData?.network?.primary?.ipv4?.[0]?.reverseDns ||
                  vfData?.network?.primary?.ipv4?.[0]?.ptr ||
-                 (ip ? `ip-${ip.replace(/\./g, "-")}.vexanode.gg` : hostname);
+                 (ip ? `ip-${ip.replace(/\./g, "-")}.cratehost.in` : hostname);
     const loader = (vfData?.uefi ?? server.vfDetails?.uefi) !== undefined
         ? ((vfData?.uefi ?? server.vfDetails?.uefi) ? "UEFI" : "BIOS")
         : "BIOS";
@@ -428,7 +428,7 @@ function OptionsTab({
                         <input
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            className="h-10 w-full rounded-lg border border-stroke bg-surface-2 px-3 text-sm text-panel-text outline-none focus:border-primary-blue/60"
+                            className="h-10 w-full rounded-[4px] border border-stroke bg-surface-2 px-3 text-sm text-panel-text outline-none focus:border-primary-blue/60"
                             placeholder="My VPS"
                         />
                     </div>

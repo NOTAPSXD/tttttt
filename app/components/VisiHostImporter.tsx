@@ -38,10 +38,10 @@ export default function VisiHostImporter() {
     };
 
     return (
-        <div className="bg-[#09090b] border border-zinc-800 rounded-xl p-5 hover:border-zinc-700 transition-colors">
+        <div className="bg-[var(--bg-canvas)] border border-zinc-800 rounded-[6px] p-5 hover:border-zinc-700 transition-colors">
             <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-lg bg-blue-950/40 border border-blue-900/50 flex items-center justify-center text-blue-400">
+                    <div className="w-9 h-9 rounded-[4px] bg-blue-950/40 border border-blue-900/50 flex items-center justify-center text-blue-400">
                         <Plus className="w-4 h-4" />
                     </div>
                     <div>
@@ -62,13 +62,13 @@ export default function VisiHostImporter() {
                         onChange={(e) => setSvs(e.target.value)}
                         placeholder="Enter Server SVS ID (e.g. 2534)"
                         disabled={loading}
-                        className="w-full bg-zinc-900/80 border border-zinc-800 text-white placeholder-zinc-500 text-sm rounded-lg px-3.5 py-2.5 focus:outline-none focus:border-blue-500 font-mono transition-colors"
+                        className="w-full bg-zinc-900/80 border border-zinc-800 text-white placeholder-zinc-500 text-sm rounded-[4px] px-3.5 py-2.5 focus:outline-none focus:border-blue-500 font-mono transition-colors"
                     />
                 </div>
                 <button
                     type="submit"
                     disabled={loading || !svs.trim()}
-                    className="bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-sm font-semibold px-5 py-2.5 rounded-lg flex items-center justify-center gap-2 transition-all shrink-0 cursor-pointer shadow-sm active:scale-98"
+                    className="bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-sm font-semibold px-5 py-2.5 rounded-[4px] flex items-center justify-center gap-2 transition-all shrink-0 cursor-pointer  active:scale-98"
                 >
                     {loading ? (
                         <>

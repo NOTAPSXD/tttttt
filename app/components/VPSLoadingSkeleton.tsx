@@ -2,26 +2,26 @@ import { Skeleton } from "@/app/components/ui/skeleton";
 
 export default function VPSLoadingSkeleton() {
     return (
-        <div className="min-h-screen bg-[#0a0c10] text-[#e6e8ec] font-sans" aria-busy="true" aria-label="Loading server details">
+        <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] font-sans" aria-busy="true" aria-label="Loading server details">
             {/* Navbar */}
-            <div className="border-b border-[#1f242d] bg-[#0a0c10]/80 backdrop-blur-md sticky top-0 z-50">
+            <div className="border-b border-[var(--border-default)] bg-[var(--bg-canvas)]/80  sticky top-0 z-50">
                 <div className="max-w-[1600px] mx-auto px-4 lg:px-6 h-16 flex items-center justify-between">
                     <div className="flex items-center gap-4">
-                        <Skeleton className="w-10 h-10 rounded-lg" />
+                        <Skeleton className="w-10 h-10 rounded-[4px]" />
                         <div className="h-6 w-px bg-white/[0.08] mx-2 hidden md:block" />
                         <div>
                             <Skeleton className="h-4 w-32 mb-2" />
                             <Skeleton className="h-3 w-48" />
                         </div>
                     </div>
-                    <Skeleton className="h-8 w-32 rounded-lg" />
+                    <Skeleton className="h-8 w-32 rounded-[4px]" />
                 </div>
 
                 {/* Navigation Tabs */}
-                <div className="max-w-[1600px] mx-auto px-4 lg:px-6 flex gap-6 overflow-x-auto border-t border-[#1f242d]/50">
+                <div className="max-w-[1600px] mx-auto px-4 lg:px-6 flex gap-6 overflow-x-auto border-t border-[var(--border-default)]/50">
                     {[1, 2, 3, 4].map(i => (
                         <div key={i} className="py-3">
-                            <Skeleton className="h-8 w-24 rounded-lg" />
+                            <Skeleton className="h-8 w-24 rounded-[4px]" />
                         </div>
                     ))}
                 </div>
@@ -33,26 +33,26 @@ export default function VPSLoadingSkeleton() {
                     {/* LEFT: Controls & Info */}
                     <div className="lg:col-span-4 space-y-6">
                         {/* Power Controls */}
-                        <div className="silver-glow-card rounded-xl overflow-hidden">
-                            <div className="p-4 border-b border-[#1f242d] bg-white/[0.02]">
+                        <div className="silver-glow-card rounded-[6px] overflow-hidden">
+                            <div className="p-4 border-b border-[var(--border-default)] bg-white/[0.02]">
                                 <Skeleton className="h-4 w-28" />
                             </div>
                             <div className="p-4 grid grid-cols-2 gap-3">
                                 {[1, 2, 3, 4].map(i => (
-                                    <Skeleton key={i} className="h-12 rounded-lg" />
+                                    <Skeleton key={i} className="h-12 rounded-[4px]" />
                                 ))}
                             </div>
                         </div>
 
                         {/* Quick Actions */}
-                        <div className="silver-glow-card rounded-xl overflow-hidden">
-                            <div className="p-4 border-b border-[#1f242d] bg-white/[0.02]">
+                        <div className="silver-glow-card rounded-[6px] overflow-hidden">
+                            <div className="p-4 border-b border-[var(--border-default)] bg-white/[0.02]">
                                 <Skeleton className="h-4 w-32" />
                             </div>
-                            <div className="divide-y divide-[#1f242d]">
+                            <div className="divide-y divide-[var(--border-default)]">
                                 {[1, 2].map(i => (
                                     <div key={i} className="p-4 flex items-center gap-4">
-                                        <Skeleton className="w-10 h-10 rounded-lg" />
+                                        <Skeleton className="w-10 h-10 rounded-[4px]" />
                                         <div className="flex-1 space-y-2">
                                             <Skeleton className="h-4 w-32" />
                                             <Skeleton className="h-3 w-48" />
@@ -63,7 +63,7 @@ export default function VPSLoadingSkeleton() {
                         </div>
 
                         {/* Specs */}
-                        <div className="silver-glow-card rounded-xl p-5">
+                        <div className="silver-glow-card rounded-[6px] p-5">
                             <div className="grid grid-cols-2 gap-y-6 gap-x-4">
                                 {[1, 2, 3, 4].map(i => (
                                     <div key={i} className="flex items-start gap-3">
@@ -83,7 +83,7 @@ export default function VPSLoadingSkeleton() {
                         {/* Live Metrics Grid */}
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                             {[1, 2, 3, 4].map(i => (
-                                <div key={i} className="silver-glow-card rounded-xl p-5 h-32 flex flex-col justify-between">
+                                <div key={i} className="silver-glow-card rounded-[6px] p-5 h-32 flex flex-col justify-between">
                                     <div className="flex justify-between items-start">
                                         <div className="space-y-2">
                                             <Skeleton className="h-3 w-20" />
@@ -99,15 +99,15 @@ export default function VPSLoadingSkeleton() {
                         {/* Charts */}
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                             {[1, 2].map(i => (
-                                <div key={i} className="silver-glow-card rounded-xl p-5">
+                                <div key={i} className="silver-glow-card rounded-[6px] p-5">
                                     <Skeleton className="h-4 w-32 mb-6" />
-                                    <Skeleton className="h-[200px] w-full rounded-lg" />
+                                    <Skeleton className="h-[200px] w-full rounded-[4px]" />
                                 </div>
                             ))}
                         </div>
 
                         {/* Network Usage Bar */}
-                        <div className="silver-glow-card rounded-xl p-5">
+                        <div className="silver-glow-card rounded-[6px] p-5">
                             <div className="flex justify-between items-end mb-4">
                                 <div className="space-y-2">
                                     <Skeleton className="h-4 w-32" />

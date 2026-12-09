@@ -189,12 +189,12 @@ export default function ServerAssigner({
     return (
         <div className="space-y-6">
             {/* Toolbar */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-[#09090b] border border-[#27272a] p-4 rounded-xl">
-                <div className="flex gap-1 p-1 bg-zinc-900 rounded-lg border border-zinc-800">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-[var(--bg-canvas)] border border-[var(--border-default)] p-4 rounded-[6px]">
+                <div className="flex gap-1 p-1 bg-zinc-900 rounded-[4px] border border-zinc-800">
                     <button
                         onClick={() => setViewMode('UNASSIGNED')}
                         className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-2 ${viewMode === 'UNASSIGNED'
-                            ? 'bg-zinc-800 text-white shadow-sm'
+                            ? 'bg-zinc-800 text-white '
                             : 'text-zinc-500 hover:text-zinc-300'
                             }`}
                     >
@@ -206,7 +206,7 @@ export default function ServerAssigner({
                     <button
                         onClick={() => setViewMode('ASSIGNED')}
                         className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-2 ${viewMode === 'ASSIGNED'
-                            ? 'bg-zinc-800 text-white shadow-sm'
+                            ? 'bg-zinc-800 text-white '
                             : 'text-zinc-500 hover:text-zinc-300'
                             }`}
                     >
@@ -224,7 +224,7 @@ export default function ServerAssigner({
                         placeholder="Search by name, IP, or user..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full bg-zinc-950 border border-zinc-800 rounded-lg pl-10 pr-4 py-2 text-sm text-white focus:outline-none focus:border-zinc-600 transition-colors placeholder:text-zinc-600"
+                        className="w-full bg-zinc-950 border border-zinc-800 rounded-[4px] pl-10 pr-4 py-2 text-sm text-white focus:outline-none focus:border-zinc-600 transition-colors placeholder:text-zinc-600"
                     />
                 </div>
             </div>
@@ -234,13 +234,13 @@ export default function ServerAssigner({
                 {filteredServers.map((server) => {
                     const primaryIp = server.network?.primary?.ipv4?.[0]?.address;
                     return (
-                        <div key={server.id} className="bg-[#09090b] border border-[#27272a] rounded-xl overflow-hidden hover:border-zinc-700 transition-all group flex flex-col">
+                        <div key={server.id} className="bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[6px] overflow-hidden hover:border-zinc-700 transition-all group flex flex-col">
 
                             {/* Card Header */}
                             <div className="p-5 flex-1">
                                 <div className="flex justify-between items-start mb-4">
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 border ${server.assignedTo
+                                        <div className={`w-10 h-10 rounded-[4px] flex items-center justify-center shrink-0 border ${server.assignedTo
                                             ? "bg-zinc-900 border-zinc-800 text-white"
                                             : "bg-zinc-900 border-zinc-800 text-zinc-500"
                                             }`}>
@@ -301,7 +301,7 @@ export default function ServerAssigner({
                                     <>
                                         <div className="mt-2 pt-3 border-t border-zinc-800 flex items-center justify-between gap-3">
                                             <div className="flex items-center gap-3 min-w-0">
-                                                <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 text-xs font-bold shrink-0">
+                                                <div className="w-8 h-8 rounded-[4px] bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 text-xs font-bold shrink-0">
                                                     {(server.assignedTo.name?.[0] || server.assignedTo.email?.[0] || "U").toUpperCase()}
                                                 </div>
                                                 <div className="overflow-hidden min-w-0">
@@ -315,7 +315,7 @@ export default function ServerAssigner({
                                                     setRenewalServer(server);
                                                     setIsRenewalModalOpen(true);
                                                 }}
-                                                className="p-1.5 rounded-lg border border-zinc-800 hover:border-zinc-700 bg-zinc-900/50 text-zinc-400 hover:text-zinc-200 transition-colors shrink-0"
+                                                className="p-1.5 rounded-[4px] border border-zinc-800 hover:border-zinc-700 bg-zinc-900/50 text-zinc-400 hover:text-zinc-200 transition-colors shrink-0"
                                                 title="Set / Edit Renewal Date"
                                             >
                                                 <Calendar className="w-3.5 h-3.5" />
@@ -376,7 +376,7 @@ export default function ServerAssigner({
                                     <div className="flex gap-2">
                                         <Link
                                             href={`/admin/vps/${server.localId || server.id}`}
-                                            className="flex-1 py-2 rounded-lg bg-white hover:bg-zinc-200 text-black text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                                            className="flex-1 py-2 rounded-[4px] bg-white hover:bg-[var(--brand-primary-hover)] text-black text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
                                         >
                                             <Activity className="w-3 h-3" />
                                             Manage
@@ -384,7 +384,7 @@ export default function ServerAssigner({
                                         <button
                                             onClick={() => handleUnassign(server)}
                                             disabled={loading}
-                                            className="flex-1 py-2 rounded-lg bg-red-950/20 hover:bg-red-950/40 border border-red-900/30 hover:border-red-900/50 text-red-400 text-xs font-medium transition-colors"
+                                            className="flex-1 py-2 rounded-[4px] bg-red-950/20 hover:bg-red-950/40 border border-red-900/30 hover:border-red-900/50 text-red-400 text-xs font-medium transition-colors"
                                         >
                                             Unassign
                                         </button>
@@ -393,14 +393,14 @@ export default function ServerAssigner({
                                     <div className="flex gap-2">
                                         <Link
                                             href={`/admin/vps/${server.localId || server.id}`}
-                                            className="flex-1 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                                            className="flex-1 py-2 rounded-[4px] bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
                                         >
                                             <Activity className="w-3 h-3" />
                                             Manage
                                         </Link>
                                         <button
                                             onClick={() => openAssignModal(server)}
-                                            className="flex-[2] py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 shadow-sm"
+                                            className="flex-[2] py-2 rounded-[4px] bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 "
                                         >
                                             Assign Client <ChevronRight className="w-3 h-3" />
                                         </button>
@@ -414,8 +414,8 @@ export default function ServerAssigner({
 
             {/* Empty State */}
             {filteredServers.length === 0 && (
-                <div className="text-center py-24 bg-[#09090b] border border-[#27272a] rounded-xl border-dashed">
-                    <div className="w-12 h-12 rounded-lg bg-zinc-900 flex items-center justify-center mx-auto mb-3 border border-zinc-800">
+                <div className="text-center py-24 bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[6px] border-dashed">
+                    <div className="w-12 h-12 rounded-[4px] bg-zinc-900 flex items-center justify-center mx-auto mb-3 border border-zinc-800">
                         <Filter className="w-6 h-6 text-zinc-500" />
                     </div>
                     <p className="text-zinc-300 font-medium">No servers match your criteria.</p>
@@ -425,8 +425,8 @@ export default function ServerAssigner({
 
             {/* Assign Modal */}
             {isModalOpen && selectedServer && (
-                <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-                    <div className="bg-[#09090b] w-full max-w-lg rounded-xl border border-zinc-800 shadow-2xl animate-in zoom-in-95 duration-200 overflow-hidden flex flex-col max-h-[90vh]">
+                <div className="fixed inset-0 bg-[rgba(11,15,23,0.72)]  z-50 flex items-center justify-center p-4">
+                    <div className="bg-[var(--bg-canvas)] w-full max-w-lg rounded-[6px] border border-zinc-800  animate-in zoom-in-95 duration-200 overflow-hidden flex flex-col max-h-[90vh]">
                         {/* Modal Header */}
                         <div className="p-5 border-b border-zinc-800 flex justify-between items-start bg-zinc-900/40">
                             <div>
@@ -442,7 +442,7 @@ export default function ServerAssigner({
                             </div>
                             <button
                                 onClick={closeAssignModal}
-                                className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+                                className="p-1 rounded-[4px] text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
                             >
                                 <X className="w-5 h-5" />
                             </button>
@@ -452,7 +452,7 @@ export default function ServerAssigner({
                         <div className="p-5 space-y-4 overflow-y-auto flex-1">
                             {/* Selected Client Preview Card */}
                             {selectedUser ? (
-                                <div className="p-3.5 rounded-xl border border-blue-500/40 bg-blue-950/20 flex items-center justify-between">
+                                <div className="p-3.5 rounded-[6px] border border-blue-500/40 bg-blue-950/20 flex items-center justify-between">
                                     <div className="flex items-center gap-3 min-w-0">
                                         <div className="w-10 h-10 rounded-full bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-300 font-bold text-sm shrink-0">
                                             {(selectedUser.name?.[0] || selectedUser.email?.[0] || "U").toUpperCase()}
@@ -495,7 +495,7 @@ export default function ServerAssigner({
                                             onChange={(e) => setUserSearch(e.target.value)}
                                             placeholder="Search by name, email, or role..."
                                             autoFocus
-                                            className="w-full bg-zinc-950 border border-zinc-800 rounded-lg pl-9 pr-8 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 placeholder:text-zinc-600 transition-colors"
+                                            className="w-full bg-zinc-950 border border-zinc-800 rounded-[4px] pl-9 pr-8 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 placeholder:text-zinc-600 transition-colors"
                                         />
                                         {userSearch && (
                                             <button
@@ -509,7 +509,7 @@ export default function ServerAssigner({
                                     </div>
 
                                     {/* User Scroll List */}
-                                    <div className="max-h-56 overflow-y-auto space-y-1.5 border border-zinc-800/80 rounded-lg p-1.5 bg-zinc-950/50">
+                                    <div className="max-h-56 overflow-y-auto space-y-1.5 border border-zinc-800/80 rounded-[4px] p-1.5 bg-zinc-950/50">
                                         {filteredUsers.length === 0 ? (
                                             <div className="p-6 text-center text-xs text-zinc-500">
                                                 No users found matching &quot;{userSearch}&quot;
@@ -528,7 +528,7 @@ export default function ServerAssigner({
                                                     <div
                                                         key={u.id}
                                                         onClick={() => setSelectedUserId(u.id)}
-                                                        className={`p-2.5 rounded-lg cursor-pointer flex items-center justify-between transition-colors ${isSelected
+                                                        className={`p-2.5 rounded-[4px] cursor-pointer flex items-center justify-between transition-colors ${isSelected
                                                             ? "bg-blue-600/15 border border-blue-500/40 text-white"
                                                             : "hover:bg-zinc-900 border border-transparent text-zinc-300"
                                                             }`}
@@ -563,7 +563,7 @@ export default function ServerAssigner({
                             {/* Email Notification Option */}
                             <div
                                 onClick={() => setNotifyUser(!notifyUser)}
-                                className={`flex items-start gap-3 p-3.5 rounded-xl border cursor-pointer transition-colors ${notifyUser
+                                className={`flex items-start gap-3 p-3.5 rounded-[6px] border cursor-pointer transition-colors ${notifyUser
                                     ? "bg-blue-950/20 border-blue-900/50"
                                     : "bg-zinc-900/50 border-zinc-800"
                                     }`}
@@ -578,7 +578,7 @@ export default function ServerAssigner({
                                         Send Email Notification
                                     </p>
                                     <p className="text-[11px] text-zinc-500 mt-0.5">
-                                        Client will receive a branded VexaNode onboarding email with dashboard link.
+                                        Client will receive a branded CrateHost.in onboarding email with dashboard link.
                                     </p>
                                 </div>
                             </div>
@@ -588,14 +588,14 @@ export default function ServerAssigner({
                         <div className="p-4 border-t border-zinc-800 bg-zinc-900/30 flex justify-end gap-3">
                             <button
                                 onClick={closeAssignModal}
-                                className="px-4 py-2 rounded-lg text-xs font-bold text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+                                className="px-4 py-2 rounded-[4px] text-xs font-bold text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
                             >
                                 Cancel
                             </button>
                             <button
                                 onClick={handleAssign}
                                 disabled={!selectedUserId || loading}
-                                className="px-5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 shadow-sm"
+                                className="px-5 py-2 rounded-[4px] bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 "
                             >
                                 {loading && <Loader2 className="w-3 h-3 animate-spin" />}
                                 Confirm Assignment

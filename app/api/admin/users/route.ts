@@ -76,32 +76,32 @@ export async function POST(req: Request) {
 
         // Send welcome email to newly created account
         if (user.email) {
-            const loginUrl = (process.env.NEXTAUTH_URL || "https://vps.vexanode.cloud").replace(/\/+$/, "") + "/login";
+            const loginUrl = (process.env.NEXTAUTH_URL || "https://panel.cratehost.in").replace(/\/+$/, "") + "/login";
             sendEmail(
                 user.email,
-                "Welcome to VexaNode - Account Details",
+                "Welcome to CrateHost.in - Account Details",
                 `
-                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; background: #0a0c10; color: #e6e8ec; border: 1px solid #1f242d; border-radius: 8px;">
-                    <div style="margin-bottom: 20px; border-bottom: 1px solid #1f242d; padding-bottom: 16px;">
-                        <span style="font-size: 16px; font-weight: 700; color: #ffffff; letter-spacing: 1px;">VEXANODE</span>
+                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; background: var(--bg-canvas); color: var(--text-primary); border: 1px solid var(--border-default); border-radius: 8px;">
+                    <div style="margin-bottom: 20px; border-bottom: 1px solid var(--border-default); padding-bottom: 16px;">
+                        <span style="font-size: 16px; font-weight: 700; color: #ffffff; letter-spacing: 1px;">CRATEHOST</span>
                     </div>
-                    <h2 style="font-size: 18px; font-weight: 600; color: #ffffff; margin-top: 0;">Welcome to VexaNode</h2>
-                    <p style="font-size: 14px; line-height: 1.6; color: #8b93a1;">
-                        Hello <b style="color: #e6e8ec;">${user.name}</b>, your account has been set up.
+                    <h2 style="font-size: 18px; font-weight: 600; color: #ffffff; margin-top: 0;">Welcome to CrateHost.in</h2>
+                    <p style="font-size: 14px; line-height: 1.6; color: var(--text-secondary);">
+                        Hello <b style="color: var(--text-primary);">${user.name}</b>, your account has been set up.
                     </p>
-                    <div style="margin: 24px 0; padding: 14px; background: #11141a; border: 1px solid #1f242d; border-radius: 6px;">
-                        <p style="margin: 0 0 8px 0; font-size: 13px; color: #8b93a1;">
-                            <strong style="color: #e6e8ec;">Email:</strong> ${user.email}
+                    <div style="margin: 24px 0; padding: 14px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 6px;">
+                        <p style="margin: 0 0 8px 0; font-size: 13px; color: var(--text-secondary);">
+                            <strong style="color: var(--text-primary);">Email:</strong> ${user.email}
                         </p>
-                        <p style="margin: 0; font-size: 13px; color: #8b93a1;">
-                            <strong style="color: #e6e8ec;">Role:</strong> ${user.role}
+                        <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                            <strong style="color: var(--text-primary);">Role:</strong> ${user.role}
                         </p>
                     </div>
-                    <p style="font-size: 14px; line-height: 1.6; color: #8b93a1;">
+                    <p style="font-size: 14px; line-height: 1.6; color: var(--text-secondary);">
                         You can sign in to your dashboard here:
                     </p>
                     <div style="margin-top: 16px;">
-                        <a href="${loginUrl}" style="display: inline-block; background: #3b82f6; color: #ffffff; text-decoration: none; padding: 10px 20px; border-radius: 6px; font-size: 13px; font-weight: 600;">Sign in to Dashboard</a>
+                        <a href="${loginUrl}" style="display: inline-block; background: var(--brand-primary); color: #ffffff; text-decoration: none; padding: 10px 20px; border-radius: 6px; font-size: 13px; font-weight: 600;">Sign in to Dashboard</a>
                     </div>
                 </div>
                 `,

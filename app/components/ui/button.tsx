@@ -19,22 +19,23 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
     primary:
-        "bg-primary-blue text-white hover:bg-primary-blue/90 shadow-[0_0_0_1px_rgba(59,130,246,0.4)]",
+        "bg-[var(--brand-primary)] text-[var(--brand-on-primary)] border border-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] hover:border-[var(--brand-primary-hover)] active:bg-[var(--brand-primary-press)]",
     secondary:
-        "bg-surface-3 text-panel-text border border-stroke hover:border-stroke-strong hover:bg-surface-2",
+        "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] hover:bg-[var(--bg-hover)]",
     outline:
-        "bg-transparent text-panel-text border border-stroke hover:border-stroke-strong hover:bg-surface-2",
-    ghost: "bg-transparent text-panel-muted hover:text-panel-text hover:bg-surface-2",
+        "bg-transparent text-[var(--text-primary)] border border-[var(--border-strong)] hover:bg-[var(--bg-hover)]",
+    ghost:
+        "bg-transparent text-[var(--text-secondary)] border border-transparent hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]",
     danger:
-        "bg-danger-red/10 text-danger-red border border-danger-red/30 hover:bg-danger-red/20",
+        "bg-[var(--danger-tint)] text-[var(--status-danger)] border border-[var(--status-danger)] hover:bg-[var(--status-danger)] hover:text-white",
     success:
-        "bg-success-green/10 text-success-green border border-success-green/30 hover:bg-success-green/20",
+        "bg-[var(--success-tint)] text-[var(--status-success)] border border-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-white",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-    sm: "h-8 px-3 text-xs gap-1.5",
-    md: "h-9 px-4 text-sm gap-2",
-    lg: "h-11 px-5 text-sm gap-2",
+    sm: "h-[30px] px-2.5 text-[12px] gap-1.5",
+    md: "h-9 px-4 text-[13px] gap-2",
+    lg: "h-[42px] px-5 text-[14px] gap-2",
     icon: "h-9 w-9",
 };
 
@@ -45,9 +46,9 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
                 ref={ref}
                 disabled={disabled || loading}
                 className={cn(
-                    "inline-flex items-center justify-center rounded-lg font-semibold transition-all duration-150",
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-blue/60",
-                    "disabled:opacity-50 disabled:pointer-events-none select-none",
+                    "inline-flex select-none items-center justify-center rounded-[4px] font-medium leading-none transition-colors duration-150",
+                    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]",
+                    "disabled:pointer-events-none disabled:opacity-50",
                     variantClasses[variant],
                     sizeClasses[size],
                     className,

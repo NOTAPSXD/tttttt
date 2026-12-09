@@ -15,7 +15,7 @@ export default function ResourceChart({ data, type }: ResourceChartProps) {
     const trend = currentValue > previousValue;
 
     return (
-        <div className="bg-white/5 backdrop-blur-xl p-4 md:p-6 rounded-xl md:rounded-2xl border border-white/10">
+        <div className="bg-white/5  p-4 md:p-6 rounded-[6px] md:rounded-[6px] border border-white/10">
             {/* Header */}
             <div className="flex items-center justify-between mb-4">
                 <div>
@@ -47,17 +47,17 @@ export default function ResourceChart({ data, type }: ResourceChartProps) {
                             <linearGradient id={`gradient-${type}`} x1="0" y1="0" x2="0" y2="1">
                                 <stop
                                     offset="5%"
-                                    stopColor={isCPU ? "#3b82f6" : "#8b5cf6"}
+                                    stopColor={isCPU ? "var(--brand-primary)" : "#8b5cf6"}
                                     stopOpacity={0.3}
                                 />
                                 <stop
                                     offset="95%"
-                                    stopColor={isCPU ? "#3b82f6" : "#8b5cf6"}
+                                    stopColor={isCPU ? "var(--brand-primary)" : "#8b5cf6"}
                                     stopOpacity={0}
                                 />
                             </linearGradient>
                         </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border-default)" />
                         <XAxis
                             dataKey="time"
                             stroke="#71717a"
@@ -72,8 +72,8 @@ export default function ResourceChart({ data, type }: ResourceChartProps) {
                         />
                         <Tooltip
                             contentStyle={{
-                                backgroundColor: "#09090b",
-                                border: "1px solid #27272a",
+                                backgroundColor: "var(--bg-canvas)",
+                                border: "1px solid var(--border-default)",
                                 borderRadius: "8px",
                                 fontSize: "12px",
                             }}
@@ -82,7 +82,7 @@ export default function ResourceChart({ data, type }: ResourceChartProps) {
                         <Area
                             type="monotone"
                             dataKey={type}
-                            stroke={isCPU ? "#3b82f6" : "#8b5cf6"}
+                            stroke={isCPU ? "var(--brand-primary)" : "#8b5cf6"}
                             strokeWidth={2}
                             fill={`url(#gradient-${type})`}
                         />

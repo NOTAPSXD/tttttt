@@ -54,32 +54,32 @@ export async function POST(req: Request) {
             // Escalating a possibly-compromised account: notify the owner.
             sendEmail(
                 user.email,
-                "Security Notice: Your VexaNode account password was changed",
+                "Security Notice: Your CrateHost.in account password was changed",
                 `
-                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; background: #0a0c10; color: #e6e8ec; border: 1px solid #1f242d; border-radius: 8px;">
-                    <div style="margin-bottom: 20px; border-bottom: 1px solid #1f242d; padding-bottom: 16px;">
-                        <span style="font-size: 16px; font-weight: 700; color: #ffffff; letter-spacing: 1px;">VEXANODE</span>
+                <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 520px; margin: 0 auto; padding: 24px; background: var(--bg-canvas); color: var(--text-primary); border: 1px solid var(--border-default); border-radius: 8px;">
+                    <div style="margin-bottom: 20px; border-bottom: 1px solid var(--border-default); padding-bottom: 16px;">
+                        <span style="font-size: 16px; font-weight: 700; color: #ffffff; letter-spacing: 1px;">CRATEHOST</span>
                     </div>
                     <h2 style="font-size: 18px; font-weight: 600; color: #ffffff; margin-top: 0;">Password Reset Completed</h2>
-                    <p style="font-size: 14px; line-height: 1.6; color: #8b93a1;">
-                        Hello <b style="color: #e6e8ec;">${user.name}</b>,
+                    <p style="font-size: 14px; line-height: 1.6; color: var(--text-secondary);">
+                        Hello <b style="color: var(--text-primary);">${user.name}</b>,
                     </p>
-                    <p style="font-size: 14px; line-height: 1.6; color: #8b93a1;">
+                    <p style="font-size: 14px; line-height: 1.6; color: var(--text-secondary);">
                         Your password was successfully changed using a password reset link. All other active sessions have been invalidated.
                     </p>
-                    <div style="margin: 24px 0; padding: 14px; background: #11141a; border: 1px solid #1f242d; border-radius: 6px;">
-                        <p style="margin: 0; font-size: 13px; color: #8b93a1;">
-                            <strong style="color: #e6e8ec;">Time:</strong> ${new Date().toUTCString()}<br/>
-                            <strong style="color: #e6e8ec;">Method:</strong> Password Reset Token
+                    <div style="margin: 24px 0; padding: 14px; background: var(--bg-surface); border: 1px solid var(--border-default); border-radius: 6px;">
+                        <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                            <strong style="color: var(--text-primary);">Time:</strong> ${new Date().toUTCString()}<br/>
+                            <strong style="color: var(--text-primary);">Method:</strong> Password Reset Token
                         </p>
                     </div>
-                    <p style="font-size: 13px; line-height: 1.6; color: #ef4444;">
+                    <p style="font-size: 13px; line-height: 1.6; color: var(--status-danger);">
                         <strong>Did not request this?</strong> If you did not reset your password, contact support immediately.
                     </p>
                 </div>
                 `,
                 "SYSTEM",
-                "Your VexaNode password was changed using a reset link. If this wasn't you, contact support immediately."
+                "Your CrateHost.in password was changed using a reset link. If this wasn't you, contact support immediately."
             ).catch(() => {});
         }
 

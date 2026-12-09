@@ -38,20 +38,20 @@ const TEMPLATES: Record<string, TemplateDef> = {
     welcome: {
         name: "Welcome Aboard",
         description: "New user greeting & dashboard access",
-        subject: "Welcome to VexaNode! 🚀",
+        subject: "Welcome to CrateHost.in! 🚀",
         icon: Sparkles,
         color: "text-blue-400",
         content: `<div style="margin: 0; padding: 24px 0; background-color: #0b0f17; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
   <table align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.15);">
     <tr>
-      <td style="background: linear-gradient(135deg, #09090b 0%, #18181b 100%); padding: 32px 40px; text-align: left; border-bottom: 2px solid #2563eb;">
+      <td style="background: #0B0F17; padding: 32px 40px; text-align: left; border-bottom: 2px solid #F26B1D;">
         <table width="100%" border="0" cellpadding="0" cellspacing="0">
           <tr>
             <td>
-              <span style="font-size: 20px; font-weight: 800; color: #ffffff; letter-spacing: -0.5px;">VEXA<span style="color: #3b82f6;">NODE</span></span>
+              <span style="font-size: 20px; font-weight: 800; color: #f8fafc; letter-spacing: -0.5px;">CRATEHOST<span style="color: #F26B1D;">.in</span></span>
             </td>
             <td align="right">
-              <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #a1a1aa; font-weight: 700;">Cloud Platform</span>
+              <span style="font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: #a1a1aa; font-weight: 700;">VPS Platform</span>
             </td>
           </tr>
         </table>
@@ -61,9 +61,9 @@ const TEMPLATES: Record<string, TemplateDef> = {
       <td style="padding: 40px 40px 32px 40px; color: #1e293b;">
         <h2 style="margin: 0 0 16px 0; font-size: 22px; font-weight: 700; color: #0f172a; letter-spacing: -0.3px;">Welcome aboard, {{name}}! 🚀</h2>
         <p style="margin: 0 0 16px 0; font-size: 15px; line-height: 1.6; color: #475569;">
-          Your VexaNode account has been successfully created. You now have full access to provision, manage, and monitor your high-performance VPS instances in real time.
+          Your CrateHost.in account has been successfully created. You now have full access to provision, manage, and monitor your high-performance VPS instances in real time.
         </p>
-        <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin: 24px 0; background-color: #f8fafc; border-left: 4px solid #3b82f6; border-radius: 6px;">
+        <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin: 24px 0; background-color: #f8fafc; border-left: 4px solid #F26B1D; border-radius: 6px;">
           <tr>
             <td style="padding: 16px 20px;">
               <p style="margin: 0; font-size: 13px; color: #334155;"><strong>Account:</strong> {{email}}</p>
@@ -74,7 +74,7 @@ const TEMPLATES: Record<string, TemplateDef> = {
         <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin: 32px 0 24px 0;">
           <tr>
             <td align="center">
-              <a href="{{dashboard_url}}" style="display: inline-block; background: #2563eb; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none; padding: 14px 32px; border-radius: 8px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);">
+              <a href="{{dashboard_url}}" style="display: inline-block; background: var(--brand-primary-hover); color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none; padding: 14px 32px; border-radius: 8px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);">
                 Access Your Dashboard &rarr;
               </a>
             </td>
@@ -85,7 +85,7 @@ const TEMPLATES: Record<string, TemplateDef> = {
     <tr>
       <td style="background-color: #f8fafc; padding: 24px 40px; border-top: 1px solid #e2e8f0; text-align: center;">
         <p style="margin: 0; font-size: 12px; color: #94a3b8; line-height: 1.5;">
-          &copy; {{year}} VexaNode Inc. All rights reserved.<br/>
+          &copy; {{year}} CrateHost.in Inc. All rights reserved.<br/>
           If you didn't request this email, you can safely ignore it.
         </p>
       </td>
@@ -96,14 +96,14 @@ const TEMPLATES: Record<string, TemplateDef> = {
     announcement: {
         name: "Announcement",
         description: "General system or product news",
-        subject: "📢 Important Update from VexaNode",
+        subject: "📢 Important Update from CrateHost.in",
         icon: Megaphone,
         color: "text-emerald-400",
         content: `<div style="margin: 0; padding: 24px 0; background-color: #0b0f17; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
   <table align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.15);">
     <tr>
-      <td style="background: linear-gradient(135deg, #09090b 0%, #18181b 100%); padding: 32px 40px; text-align: left; border-bottom: 2px solid #10b981;">
-        <span style="font-size: 20px; font-weight: 800; color: #ffffff;">VEXA<span style="color: #10b981;">NODE</span></span>
+      <td style="background: #0B0F17; padding: 32px 40px; text-align: left; border-bottom: 2px solid #16A34A;">
+        <span style="font-size: 20px; font-weight: 800; color: #f8fafc;">CRATEHOST<span style="color: #F26B1D;">.in</span></span>
       </td>
     </tr>
     <tr>
@@ -134,7 +134,7 @@ const TEMPLATES: Record<string, TemplateDef> = {
     </tr>
     <tr>
       <td style="background-color: #f8fafc; padding: 20px 40px; border-top: 1px solid #e2e8f0; text-align: center;">
-        <p style="margin: 0; font-size: 12px; color: #94a3b8;">&copy; {{year}} VexaNode &bull; Sent on {{date}}</p>
+        <p style="margin: 0; font-size: 12px; color: #94a3b8;">&copy; {{year}} CrateHost.in &bull; Sent on {{date}}</p>
       </td>
     </tr>
   </table>
@@ -149,8 +149,8 @@ const TEMPLATES: Record<string, TemplateDef> = {
         content: `<div style="margin: 0; padding: 24px 0; background-color: #0b0f17; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
   <table align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.15);">
     <tr>
-      <td style="background: linear-gradient(135deg, #09090b 0%, #18181b 100%); padding: 32px 40px; text-align: left; border-bottom: 2px solid #8b5cf6;">
-        <span style="font-size: 20px; font-weight: 800; color: #ffffff;">VEXA<span style="color: #a78bfa;">NODE</span></span>
+      <td style="background: #0B0F17; padding: 32px 40px; text-align: left; border-bottom: 2px solid #F26B1D;">
+        <span style="font-size: 20px; font-weight: 800; color: #f8fafc;">CRATEHOST<span style="color: #F26B1D;">.in</span></span>
       </td>
     </tr>
     <tr>
@@ -170,7 +170,7 @@ const TEMPLATES: Record<string, TemplateDef> = {
           </tr>
           <tr>
             <td style="padding: 12px 0; color: #64748b;">Expected Impact</td>
-            <td style="padding: 12px 0; color: #8b5cf6; font-weight: 600; text-align: right;">Brief network packet rerouting</td>
+            <td style="padding: 12px 0; color: #F26B1D; font-weight: 600; text-align: right;">Brief network packet rerouting</td>
           </tr>
         </table>
         <p style="margin: 20px 0 0 0; font-size: 13px; color: #64748b; line-height: 1.5;">
@@ -180,7 +180,7 @@ const TEMPLATES: Record<string, TemplateDef> = {
     </tr>
     <tr>
       <td style="background-color: #f8fafc; padding: 20px 40px; border-top: 1px solid #e2e8f0; text-align: center;">
-        <p style="margin: 0; font-size: 12px; color: #94a3b8;">&copy; {{year}} VexaNode Infrastructure</p>
+        <p style="margin: 0; font-size: 12px; color: #94a3b8;">&copy; {{year}} CrateHost.in Infrastructure</p>
       </td>
     </tr>
   </table>
@@ -196,7 +196,7 @@ const TEMPLATES: Record<string, TemplateDef> = {
   <table align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.15);">
     <tr>
       <td style="background-color: #dc2626; padding: 30px 40px; text-align: left;">
-        <span style="font-size: 20px; font-weight: 800; color: #ffffff;">VEXANODE &bull; SECURITY</span>
+        <span style="font-size: 20px; font-weight: 800; color: #ffffff;">CRATEHOST &bull; SECURITY</span>
       </td>
     </tr>
     <tr>
@@ -222,7 +222,7 @@ const TEMPLATES: Record<string, TemplateDef> = {
     </tr>
     <tr>
       <td style="background-color: #f8fafc; padding: 20px 40px; border-top: 1px solid #e2e8f0; text-align: center;">
-        <p style="margin: 0; font-size: 12px; color: #94a3b8;">&copy; {{year}} VexaNode Trust & Safety</p>
+        <p style="margin: 0; font-size: 12px; color: #94a3b8;">&copy; {{year}} CrateHost.in Trust & Safety</p>
       </td>
     </tr>
   </table>
@@ -321,7 +321,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
             .replace(/{{\s*role\s*}}/gi, sampleRecipient.role || "CLIENT")
             .replace(/{{\s*date\s*}}/gi, dateStr)
             .replace(/{{\s*year\s*}}/gi, yearStr)
-            .replace(/{{\s*(?:app_name|appName)\s*}}/gi, "VexaNode")
+            .replace(/{{\s*(?:app_name|appName)\s*}}/gi, "CrateHost.in")
             .replace(/{{\s*(?:dashboard_url|dashboardUrl|app_url|appUrl)\s*}}/gi, `${appUrl}/client`);
     }, [content, sampleRecipient]);
 
@@ -485,14 +485,14 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
     };
 
     return (
-        <div className="min-h-screen bg-black text-zinc-200 font-sans selection:bg-zinc-800">
+        <div className="min-h-screen bg-[var(--bg-canvas)] text-zinc-200 font-sans selection:bg-zinc-800">
             <div className="max-w-[1850px] mx-auto px-4 lg:px-6 py-6">
                 
                 {/* 1. Header Bar */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b border-zinc-900 pb-5">
                     <div>
                         <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+                            <div className="w-10 h-10 rounded-[6px] bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
                                 <Send className="w-5 h-5" />
                             </div>
                             <div>
@@ -514,7 +514,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                             type="button"
                             onClick={handleSendTest}
                             disabled={sendingTest || !content.trim()}
-                            className="px-3.5 py-2 rounded-lg border border-zinc-800 bg-zinc-900/60 hover:bg-zinc-800 text-xs font-semibold text-zinc-300 hover:text-white transition-all flex items-center gap-1.5 disabled:opacity-50"
+                            className="px-3.5 py-2 rounded-[4px] border border-zinc-800 bg-zinc-900/60 hover:bg-zinc-800 text-xs font-semibold text-zinc-300 hover:text-white transition-all flex items-center gap-1.5 disabled:opacity-50"
                         >
                             {sendingTest ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5 text-blue-400" />}
                             Send Test Email
@@ -527,7 +527,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                 setActiveTemplateKey("");
                                 toast.info("Editor cleared");
                             }}
-                            className="px-3 py-2 rounded-lg border border-zinc-800 text-xs font-semibold text-zinc-500 hover:text-zinc-300 hover:border-zinc-700 transition-colors"
+                            className="px-3 py-2 rounded-[4px] border border-zinc-800 text-xs font-semibold text-zinc-500 hover:text-zinc-300 hover:border-zinc-700 transition-colors"
                         >
                             Clear
                         </button>
@@ -541,7 +541,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                     <div className="xl:col-span-7 flex flex-col gap-5 h-full overflow-y-auto pr-1">
                         
                         {/* A. Recipient Selector Card */}
-                        <div className="bg-[#09090b] border border-zinc-800/80 rounded-xl p-4 space-y-4">
+                        <div className="bg-[var(--bg-canvas)] border border-zinc-800/80 rounded-[6px] p-4 space-y-4">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div className="flex items-center gap-2">
                                     <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
@@ -553,13 +553,13 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                 </div>
 
                                 {/* Mode Switcher */}
-                                <div className="flex bg-zinc-900/80 p-0.5 rounded-lg border border-zinc-800">
+                                <div className="flex bg-zinc-900/80 p-0.5 rounded-[4px] border border-zinc-800">
                                     <button
                                         type="button"
                                         onClick={() => setMode("USERS")}
                                         className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-all flex items-center gap-1.5 ${
                                             mode === "USERS"
-                                                ? "bg-zinc-800 text-white shadow-sm"
+                                                ? "bg-zinc-800 text-white "
                                                 : "text-zinc-500 hover:text-zinc-300"
                                         }`}
                                     >
@@ -571,7 +571,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                         onClick={() => setMode("BROADCAST")}
                                         className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-all flex items-center gap-1.5 ${
                                             mode === "BROADCAST"
-                                                ? "bg-zinc-800 text-white shadow-sm"
+                                                ? "bg-zinc-800 text-white "
                                                 : "text-zinc-500 hover:text-zinc-300"
                                         }`}
                                     >
@@ -583,7 +583,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                         onClick={() => setMode("MANUAL")}
                                         className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-all flex items-center gap-1.5 ${
                                             mode === "MANUAL"
-                                                ? "bg-zinc-800 text-white shadow-sm"
+                                                ? "bg-zinc-800 text-white "
                                                 : "text-zinc-500 hover:text-zinc-300"
                                         }`}
                                     >
@@ -605,7 +605,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                                 placeholder="Search by name or email address..."
                                                 value={searchQuery}
                                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                                className="w-full bg-black border border-zinc-800 rounded-lg pl-9 pr-3 py-2 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700"
+                                                className="w-full bg-[var(--bg-surface)] border border-zinc-800 rounded-[4px] pl-9 pr-3 py-2 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700"
                                             />
                                             {searchQuery && (
                                                 <button
@@ -620,7 +620,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                         <select
                                             value={roleFilter}
                                             onChange={(e) => setRoleFilter(e.target.value)}
-                                            className="w-full sm:w-36 bg-black border border-zinc-800 rounded-lg px-2.5 py-2 text-xs text-zinc-300 focus:outline-none focus:border-zinc-700"
+                                            className="w-full sm:w-36 bg-[var(--bg-surface)] border border-zinc-800 rounded-[4px] px-2.5 py-2 text-xs text-zinc-300 focus:outline-none focus:border-zinc-700"
                                         >
                                             <option value="ALL">All Roles</option>
                                             <option value="CLIENT">Clients</option>
@@ -632,7 +632,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                             <button
                                                 type="button"
                                                 onClick={handleSelectAllFiltered}
-                                                className="flex-1 sm:flex-none px-2.5 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-lg text-[11px] font-medium text-zinc-300 transition-colors whitespace-nowrap"
+                                                className="flex-1 sm:flex-none px-2.5 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-[4px] text-[11px] font-medium text-zinc-300 transition-colors whitespace-nowrap"
                                             >
                                                 Select All ({filteredUsers.length})
                                             </button>
@@ -640,7 +640,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                                 <button
                                                     type="button"
                                                     onClick={handleClearSelection}
-                                                    className="px-2.5 py-2 bg-zinc-900/50 hover:bg-zinc-800 border border-zinc-800 rounded-lg text-[11px] font-medium text-zinc-500 hover:text-zinc-300 transition-colors"
+                                                    className="px-2.5 py-2 bg-zinc-900/50 hover:bg-zinc-800 border border-zinc-800 rounded-[4px] text-[11px] font-medium text-zinc-500 hover:text-zinc-300 transition-colors"
                                                 >
                                                     Deselect
                                                 </button>
@@ -649,7 +649,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                     </div>
 
                                     {/* Users Checklist Scroll Area */}
-                                    <div className="max-h-48 overflow-y-auto border border-zinc-800/80 rounded-lg divide-y divide-zinc-900 bg-black/60 custom-scrollbar">
+                                    <div className="max-h-48 overflow-y-auto border border-zinc-800/80 rounded-[4px] divide-y divide-zinc-900 bg-[rgba(11,15,23,0.6)] custom-scrollbar">
                                         {filteredUsers.length === 0 ? (
                                             <div className="p-6 text-center text-xs text-zinc-500">
                                                 No users matching query &ldquo;{searchQuery}&rdquo;
@@ -701,7 +701,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
 
                             {/* MODE 2: BROADCAST MODE */}
                             {mode === "BROADCAST" && (
-                                <div className="p-4 bg-zinc-900/40 border border-zinc-800 rounded-lg space-y-3">
+                                <div className="p-4 bg-zinc-900/40 border border-zinc-800 rounded-[4px] space-y-3">
                                     <div className="flex items-start gap-3">
                                         <Bell className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
                                         <div>
@@ -717,7 +717,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                         <select
                                             value={broadcastRole}
                                             onChange={(e) => setBroadcastRole(e.target.value)}
-                                            className="bg-black border border-zinc-800 rounded-lg px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-zinc-700"
+                                            className="bg-[var(--bg-surface)] border border-zinc-800 rounded-[4px] px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-zinc-700"
                                         >
                                             <option value="ALL">All Active Users ({users.length})</option>
                                             <option value="CLIENT">Clients Only ({users.filter((u) => u.role === "CLIENT").length})</option>
@@ -739,14 +739,14 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                         value={manualEmails}
                                         onChange={(e) => setManualEmails(e.target.value)}
                                         placeholder="user1@example.com, client2@domain.com, support@vendor.com"
-                                        className="w-full bg-black border border-zinc-800 rounded-lg p-3 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700 font-mono"
+                                        className="w-full bg-[var(--bg-surface)] border border-zinc-800 rounded-[4px] p-3 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700 font-mono"
                                     />
                                 </div>
                             )}
                         </div>
 
                         {/* B. Templates & Editor Card */}
-                        <div className="bg-[#09090b] border border-zinc-800/80 rounded-xl p-4 space-y-4">
+                        <div className="bg-[var(--bg-canvas)] border border-zinc-800/80 rounded-[6px] p-4 space-y-4">
                             {/* Templates Bar */}
                             <div>
                                 <div className="flex items-center justify-between mb-2.5">
@@ -767,9 +767,9 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                                 key={key}
                                                 type="button"
                                                 onClick={() => loadTemplate(key)}
-                                                className={`p-2.5 rounded-lg border text-left transition-all flex flex-col gap-1 ${
+                                                className={`p-2.5 rounded-[4px] border text-left transition-all flex flex-col gap-1 ${
                                                     isActive
-                                                        ? "bg-blue-950/30 border-blue-500/40 shadow-sm"
+                                                        ? "bg-blue-950/30 border-blue-500/40 "
                                                         : "bg-zinc-900/40 border-zinc-800/80 hover:bg-zinc-900 hover:border-zinc-700"
                                                 }`}
                                             >
@@ -794,8 +794,8 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                     type="text"
                                     value={subject}
                                     onChange={(e) => setSubject(e.target.value)}
-                                    placeholder="e.g. Welcome to VexaNode! 🚀"
-                                    className="w-full bg-black border border-zinc-800 rounded-lg px-3.5 py-2.5 text-sm text-white font-medium placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700"
+                                    placeholder="e.g. Welcome to CrateHost.in! 🚀"
+                                    className="w-full bg-[var(--bg-surface)] border border-zinc-800 rounded-[4px] px-3.5 py-2.5 text-sm text-white font-medium placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700"
                                 />
                             </div>
 
@@ -835,7 +835,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                     value={content}
                                     onChange={(e) => setContent(e.target.value)}
                                     placeholder="Write your HTML template here..."
-                                    className="w-full bg-black border border-zinc-800 rounded-lg p-3 text-xs text-zinc-300 font-mono leading-relaxed placeholder:text-zinc-700 focus:outline-none focus:border-zinc-700 resize-none custom-scrollbar"
+                                    className="w-full bg-[var(--bg-surface)] border border-zinc-800 rounded-[4px] p-3 text-xs text-zinc-300 font-mono leading-relaxed placeholder:text-zinc-700 focus:outline-none focus:border-zinc-700 resize-none custom-scrollbar"
                                 />
                             </div>
                         </div>
@@ -846,7 +846,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                 type="button"
                                 onClick={handleSend}
                                 disabled={loading || targetCount === 0 || !content.trim() || !subject.trim()}
-                                className="w-full bg-blue-600 hover:bg-blue-500 disabled:bg-zinc-900 disabled:text-zinc-600 disabled:border-zinc-800 border border-blue-500 text-white py-3.5 rounded-xl font-bold text-sm transition-all shadow-lg shadow-blue-600/10 flex items-center justify-center gap-2"
+                                className="w-full bg-blue-600 hover:bg-blue-500 disabled:bg-zinc-900 disabled:text-zinc-600 disabled:border-zinc-800 border border-blue-500 text-white py-3.5 rounded-[6px] font-bold text-sm transition-all   flex items-center justify-center gap-2"
                             >
                                 {loading ? (
                                     <>
@@ -864,7 +864,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                     </div>
 
                     {/* RIGHT COLUMN: Live Preview Panel (5 cols) */}
-                    <div className="xl:col-span-5 flex flex-col h-full bg-[#09090b] border border-zinc-800/80 rounded-xl overflow-hidden">
+                    <div className="xl:col-span-5 flex flex-col h-full bg-[var(--bg-canvas)] border border-zinc-800/80 rounded-[6px] overflow-hidden">
                         
                         {/* Preview Topbar */}
                         <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800/80 bg-zinc-950">
@@ -880,7 +880,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
 
                             <div className="flex items-center gap-2">
                                 {/* Device Width Switch */}
-                                <div className="flex bg-zinc-900 rounded-lg p-0.5 border border-zinc-800">
+                                <div className="flex bg-zinc-900 rounded-[4px] p-0.5 border border-zinc-800">
                                     <button
                                         type="button"
                                         onClick={() => setPreviewDevice("DESKTOP")}
@@ -904,7 +904,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                 </div>
 
                                 {/* Visual / Source Code Tab */}
-                                <div className="flex bg-zinc-900 rounded-lg p-0.5 border border-zinc-800">
+                                <div className="flex bg-zinc-900 rounded-[4px] p-0.5 border border-zinc-800">
                                     <button
                                         type="button"
                                         onClick={() => setPreviewTab("VISUAL")}
@@ -939,7 +939,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                         <div className="flex-1 bg-zinc-950 relative overflow-hidden flex items-center justify-center p-3">
                             {previewTab === "VISUAL" ? (
                                 <div
-                                    className={`h-full transition-all duration-200 bg-white shadow-2xl rounded-lg overflow-hidden ${
+                                    className={`h-full transition-all duration-200 bg-white  rounded-[4px] overflow-hidden ${
                                         previewDevice === "MOBILE" ? "w-[375px] border-4 border-zinc-800" : "w-full"
                                     }`}
                                 >
@@ -951,7 +951,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                     />
                                 </div>
                             ) : (
-                                <div className="w-full h-full bg-[#0d1117] p-4 overflow-auto rounded-lg border border-zinc-800/80 custom-scrollbar">
+                                <div className="w-full h-full bg-[var(--bg-canvas)] p-4 overflow-auto rounded-[4px] border border-zinc-800/80 custom-scrollbar">
                                     <pre className="text-xs font-mono text-zinc-300 whitespace-pre-wrap break-all leading-relaxed">
                                         {previewHtml}
                                     </pre>

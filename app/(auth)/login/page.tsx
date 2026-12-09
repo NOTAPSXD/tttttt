@@ -292,7 +292,7 @@ function LoginForm() {
                     <div className="mb-8">
                         {/* Icon */}
                         <div
-                            className="mb-5 flex h-10 w-10 items-center justify-center rounded-lg"
+                            className="mb-5 flex h-10 w-10 items-center justify-center rounded-[4px]"
                             style={{
                                 background: "rgba(59,130,246,0.10)",
                                 border: "1px solid var(--auth-border)",

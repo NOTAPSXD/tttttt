@@ -4,7 +4,7 @@ import React, { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X, AlertTriangle, ShieldAlert } from "lucide-react";
 import { Button } from "@/app/components/ui/button";
-import { cn } from "@/app/components/ui/button";
+import { cn } from "@/app/components/ui/cn";
 
 export interface ConfirmDialogProps {
     open: boolean;
@@ -71,7 +71,7 @@ export function ConfirmDialog({
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         onClick={() => !loading && onCancel()}
-                        className="fixed inset-0 bg-black/80 backdrop-blur-sm"
+                        className="fixed inset-0 bg-[rgba(11,15,23,0.72)] "
                         aria-hidden="true"
                     />
                     <motion.div
@@ -81,8 +81,8 @@ export function ConfirmDialog({
                         exit={{ opacity: 0, scale: 0.96, y: 12 }}
                         transition={{ duration: 0.16, ease: "easeOut" }}
                         className={cn(
-                            "relative w-full max-w-md rounded-[10px] bg-[#11141a] p-6 shadow-2xl",
-                            "border border-[#1f242d] focus:outline-none",
+                            "relative w-full max-w-md rounded-[6px] bg-[var(--bg-surface)] p-6 ",
+                            "border border-[var(--border-default)] focus:outline-none",
                             danger && "border-red-500/30"
                         )}
                     >
@@ -90,7 +90,7 @@ export function ConfirmDialog({
                             type="button"
                             onClick={() => !loading && onCancel()}
                             disabled={loading}
-                            className="absolute top-4 right-4 p-1 rounded-md text-[#8b93a1] hover:text-[#e6e8ec] hover:bg-[#1a1f2a] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3b82f6] disabled:opacity-40"
+                            className="absolute top-4 right-4 p-1 rounded-md text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] disabled:opacity-40"
                             aria-label="Close dialog"
                         >
                             <X className="w-4 h-4" aria-hidden="true" />
@@ -99,18 +99,18 @@ export function ConfirmDialog({
                         <div className="flex items-start gap-3.5">
                             {danger && (
                                 <div
-                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-red-400 border border-red-500/20"
+                                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[4px] bg-red-500/10 text-red-400 border border-red-500/20"
                                     aria-hidden="true"
                                 >
                                     <AlertTriangle className="h-5 w-5" />
                                 </div>
                             )}
                             <div className="min-w-0 flex-1">
-                                <h3 id="confirm-dialog-title" className="text-[15px] font-semibold text-[#e6e8ec] tracking-tight">
+                                <h3 id="confirm-dialog-title" className="text-[15px] font-semibold text-[var(--text-primary)] tracking-tight">
                                     {title}
                                 </h3>
                                 {description && (
-                                    <p id="confirm-dialog-desc" className="mt-1.5 text-[13px] text-[#8b93a1] leading-relaxed">
+                                    <p id="confirm-dialog-desc" className="mt-1.5 text-[13px] text-[var(--text-secondary)] leading-relaxed">
                                         {description}
                                     </p>
                                 )}
@@ -125,7 +125,7 @@ export function ConfirmDialog({
                                 type="button"
                                 disabled={loading}
                                 onClick={onCancel}
-                                className="h-9 px-4 rounded-[8px] text-[13px] font-medium text-[#8b93a1] hover:text-[#e6e8ec] bg-[#141820] hover:bg-[#1a1f2a] border border-[#1f242d] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3b82f6] disabled:opacity-50"
+                                className="h-9 px-4 rounded-[4px] text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] disabled:opacity-50"
                             >
                                 {cancelLabel}
                             </button>
@@ -201,7 +201,7 @@ export function DestructiveActionDialog({
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
                         onClick={() => !loading && onCancel()}
-                        className="fixed inset-0 bg-black/80 backdrop-blur-sm"
+                        className="fixed inset-0 bg-[rgba(11,15,23,0.72)] "
                         aria-hidden="true"
                     />
                     <motion.div
@@ -209,20 +209,20 @@ export function DestructiveActionDialog({
                         animate={{ opacity: 1, scale: 1, y: 0 }}
                         exit={{ opacity: 0, scale: 0.96, y: 12 }}
                         transition={{ duration: 0.16, ease: "easeOut" }}
-                        className="relative w-full max-w-md rounded-[10px] bg-[#11141a] p-6 shadow-2xl border border-red-500/30"
+                        className="relative w-full max-w-md rounded-[6px] bg-[var(--bg-surface)] p-6  border border-red-500/30"
                     >
                         <div className="flex items-start gap-3.5">
                             <div
-                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-red-400 border border-red-500/20"
+                                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[4px] bg-red-500/10 text-red-400 border border-red-500/20"
                                 aria-hidden="true"
                             >
                                 <ShieldAlert className="h-5 w-5" />
                             </div>
                             <div className="min-w-0 flex-1">
-                                <h3 id="destructive-dialog-title" className="text-[15px] font-semibold text-[#e6e8ec] tracking-tight">
+                                <h3 id="destructive-dialog-title" className="text-[15px] font-semibold text-[var(--text-primary)] tracking-tight">
                                     {title}
                                 </h3>
-                                <p id="destructive-dialog-desc" className="mt-1.5 text-[13px] text-[#8b93a1] leading-relaxed">
+                                <p id="destructive-dialog-desc" className="mt-1.5 text-[13px] text-[var(--text-secondary)] leading-relaxed">
                                     {description}
                                 </p>
                             </div>
@@ -232,7 +232,7 @@ export function DestructiveActionDialog({
                             <div className="mt-5 space-y-2">
                                 <label
                                     htmlFor="confirm-phrase-input"
-                                    className="block text-[12px] font-medium text-[#8b93a1]"
+                                    className="block text-[12px] font-medium text-[var(--text-secondary)]"
                                 >
                                     Type <span className="font-mono font-bold text-red-400 select-all">{matchPhrase}</span> to confirm:
                                 </label>
@@ -243,7 +243,7 @@ export function DestructiveActionDialog({
                                     onChange={(e) => setInputVal(e.target.value)}
                                     placeholder={matchPhrase}
                                     disabled={loading}
-                                    className="w-full rounded-[8px] bg-[#0a0c10] border border-[#1f242d] focus:border-red-500/50 focus:ring-1 focus:ring-red-500/40 text-[13px] text-[#e6e8ec] px-3 py-2 outline-none transition-colors"
+                                    className="w-full rounded-[4px] bg-[var(--bg-canvas)] border border-[var(--border-default)] focus:border-red-500/50 focus:ring-1 focus:ring-red-500/40 text-[13px] text-[var(--text-primary)] px-3 py-2 outline-none transition-colors"
                                     autoComplete="off"
                                     spellCheck="false"
                                 />
@@ -256,7 +256,7 @@ export function DestructiveActionDialog({
                                 type="button"
                                 disabled={loading}
                                 onClick={onCancel}
-                                className="h-9 px-4 rounded-[8px] text-[13px] font-medium text-[#8b93a1] hover:text-[#e6e8ec] bg-[#141820] hover:bg-[#1a1f2a] border border-[#1f242d] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3b82f6] disabled:opacity-50"
+                                className="h-9 px-4 rounded-[4px] text-[13px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] bg-[var(--bg-elevated)] hover:bg-[var(--bg-hover)] border border-[var(--border-default)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] disabled:opacity-50"
                             >
                                 {cancelLabel}
                             </button>

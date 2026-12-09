@@ -23,8 +23,8 @@ export function renderEmailTemplate(
     template: string,
     data: { name?: string; email?: string; role?: string; [k: string]: any } = {}
 ): string {
-    const appName = "VexaNode";
-    const appUrl = (process.env.NEXTAUTH_URL || "https://vps.vexanode.cloud").replace(/\/+$/, "");
+    const appName = "CrateHost.in";
+    const appUrl = (process.env.NEXTAUTH_URL || "https://panel.cratehost.in").replace(/\/+$/, "");
     const now = new Date();
     const dateFormatted = now.toLocaleDateString("en-US", {
         month: "long",
@@ -47,8 +47,8 @@ export function renderEmailTemplate(
 }
 
 export function getFormattedSender(): string {
-    const fromName = process.env.SMTP_FROM_NAME || "VexaNode";
-    const rawFrom = process.env.SMTP_FROM || process.env.SMTP_USER || "no-reply@vexanode.gg";
+    const fromName = process.env.SMTP_FROM_NAME || "CrateHost.in";
+    const rawFrom = process.env.SMTP_FROM || process.env.SMTP_USER || "no-reply@cratehost.in";
 
     // If it already has an address in <...>, extract name and address
     if (rawFrom.includes("<") && rawFrom.includes(">")) {
