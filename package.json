@@ -9,7 +9,7 @@
     "lint": "eslint",
     "migrate": "tsx scripts/migrations/runner.ts",
     "create-admin": "node scripts/create-admin.js",
-    "check:visihost": "tsx scripts/check-visihost.ts"
+    "check:vm2": "tsx scripts/check-vm2.ts"
   },
   "dependencies": {
     "@types/mongoose": "^5.11.96",

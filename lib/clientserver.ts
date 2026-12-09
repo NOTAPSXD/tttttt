@@ -51,7 +51,8 @@ export interface ClientDisk {
 
 export interface ClientServer {
     id: string;
-    virtfusionId: string;
+    upstreamId: string;
+    providerServerId: string;
     providerType?: string | null;
     name: string;
     hostname: string | null;
@@ -115,7 +116,7 @@ export interface ClientDashboardData {
 
 // Re-exported from lib/status.ts (single source of truth for status).
 // Layout kept here so client components keep importing from "@/lib/clientserver".
-export { resolveServerStatus, providerStateFromVfRaw } from "@/lib/status";
+export { resolveServerStatus, providerStateFromRaw } from "@/lib/status";
 export type { StatusSource } from "@/lib/status";
 
 // ── OS detection ─────────────────────────────────────────────

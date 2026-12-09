@@ -3,7 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { connectDB, Server } from "@/lib/db";
 import { getAdapterForServer } from "@/lib/providers";
 import { isAdmin } from "@/lib/permissions";
-import { providerStateFromVfRaw } from "@/lib/status";
+import { providerStateFromRaw } from "@/lib/status";
 
 export const dynamic = "force-dynamic";
 
@@ -42,7 +42,7 @@ async function buildPayload(server: any) {
     if (raw) return raw;
 
     // Provider unreachable but we still have a cached record.
-    const cached = providerStateFromVfRaw(null);
+    const cached = providerStateFromRaw(null);
     return {
         name: server.name,
         hostname: server.hostname || null,

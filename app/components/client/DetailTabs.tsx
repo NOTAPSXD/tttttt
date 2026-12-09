@@ -402,11 +402,11 @@ function OptionsTab({
     server: ClientServer;
     vfData: Record<string, any> | null;
 }) {
-    const hostname = vfData?.hostname || server.hostname || "console.cratehost.in";
+    const hostname = vfData?.hostname || server.hostname || "console.vexanode.gg";
     const ip = vfData?.network?.primary?.ipv4?.[0]?.address || server.ip || null;
     const rDns = vfData?.network?.primary?.ipv4?.[0]?.reverseDns ||
                  vfData?.network?.primary?.ipv4?.[0]?.ptr ||
-                 (ip ? `ip-${ip.replace(/\./g, "-")}.cratehost.in` : hostname);
+                 (ip ? `ip-${ip.replace(/\./g, "-")}.vexanode.gg` : hostname);
     const loader = (vfData?.uefi ?? server.vfDetails?.uefi) !== undefined
         ? ((vfData?.uefi ?? server.vfDetails?.uefi) ? "UEFI" : "BIOS")
         : "BIOS";

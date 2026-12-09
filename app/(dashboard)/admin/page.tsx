@@ -46,10 +46,10 @@ export default async function AdminDashboard() {
     // 3. Provider catalog (raw ids/names used to populate the master list).
     let vfServers: any[] = [];
     try {
-        const adapter = getAdapter("virtfusion");
+        const adapter = getAdapter("provider_a");
         vfServers = (await adapter.listUpstream()) || [];
     } catch (e: any) {
-        console.warn("[admin] VirtFusion upstream catalog unavailable:", e?.message || e?.code || e);
+        console.warn("[admin] Cluster A catalog unavailable:", e?.message || e?.code || e);
     }
 
     // 4. Sync-derived counts fallback.
@@ -75,7 +75,7 @@ export default async function AdminDashboard() {
         };
     });
 
-    // 6. Accurate live totals reflecting both upstream VirtFusion and mapped DB records.
+    // 6. Accurate live totals reflecting both upstream and mapped DB records.
     const totalServersCount = vfServers.length > 0 ? vfServers.length : counts.total;
     const assignedServersCount = combinedServers.filter((s: any) => s.assignedTo).length;
     const unassignedServersCount = Math.max(0, totalServersCount - assignedServersCount);
@@ -228,7 +228,7 @@ export default async function AdminDashboard() {
                     </div>
                     <div className="mt-4 flex items-center gap-2 text-xs text-zinc-500 border-t border-zinc-800/60 pt-3">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        <span>VirtFusion API Connected</span>
+                        <span>Cluster A Connected</span>
                     </div>
                 </div>
             </div>
@@ -474,13 +474,13 @@ export default async function AdminDashboard() {
                                 </span>
                             </div>
                             <h4 className="text-xl font-bold text-white group-hover:text-blue-300 transition-colors">
-                                VM1 — Aspire Infrastructure
+                                Cluster A — Primary
                             </h4>
                             <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
-                                Powered by VirtFusion hypervisors. Manages native high-performance cloud slices, template synchronization, and orphaned database cleanup.
+                                Powered by the primary hypervisor cluster. Manages high-performance cloud instances, template synchronization, and orphaned record cleanup.
                             </p>
                             <div className="mt-5 flex items-center gap-4 text-xs font-mono text-zinc-400 border-t border-zinc-800/80 pt-4">
-                                <span className="text-blue-400 font-semibold">{totalServersCount} VirtFusion Nodes</span>
+                                <span className="text-blue-400 font-semibold">{totalServersCount} Cluster A Nodes</span>
                                 <span className="text-zinc-600">•</span>
                                 <span className="text-zinc-400">{assignedServersCount} Assigned</span>
                             </div>
@@ -488,10 +488,10 @@ export default async function AdminDashboard() {
 
                         <div className="mt-6">
                             <Link
-                                href="/admin/vm1"
+                                href="/admin/cluster-a"
                                 className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm py-2.5 px-4 rounded-[4px] flex items-center justify-center gap-2 transition-all  active:scale-98"
                             >
-                                Manage VM1 (Aspire) Inventory &rarr;
+                                Manage Cluster A Inventory &rarr;
                             </Link>
                         </div>
                     </div>
@@ -508,13 +508,13 @@ export default async function AdminDashboard() {
                                 </span>
                             </div>
                             <h4 className="text-xl font-bold text-white group-hover:text-purple-300 transition-colors">
-                                VM2 — VisiHost Cloud Infrastructure
+                                Cluster B — Secondary
                             </h4>
                             <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
-                                Powered by Virtualizor API integration. Provides SVS instance auto-fetch, unified client dashboard power controls, VNC console access, and seamless user allocation.
+                                Cluster B integration. Provides instance import, unified dashboard power controls, console access, and seamless user allocation.
                             </p>
                             <div className="mt-5 flex items-center gap-4 text-xs font-mono text-zinc-400 border-t border-zinc-800/80 pt-4">
-                                <span className="text-purple-400 font-semibold">Virtualizor API Connected</span>
+                                <span className="text-purple-400 font-semibold">Cluster B Connected</span>
                                 <span className="text-zinc-600">•</span>
                                 <span className="text-emerald-400 flex items-center gap-1">
                                     <CheckCircle2 className="w-3.5 h-3.5" /> Live Operational
@@ -524,10 +524,10 @@ export default async function AdminDashboard() {
 
                         <div className="mt-6">
                             <Link
-                                href="/admin/vm2"
+                                href="/admin/cluster-b"
                                 className="w-full bg-purple-600 hover:bg-purple-500 text-white font-semibold text-sm py-2.5 px-4 rounded-[4px] flex items-center justify-center gap-2 transition-all  active:scale-98"
                             >
-                                Manage VM2 (VisiHost) Inventory &rarr;
+                                Manage Cluster B Inventory &rarr;
                             </Link>
                         </div>
                     </div>

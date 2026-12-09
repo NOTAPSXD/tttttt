@@ -144,7 +144,7 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
                         </Link>
                     ) : (
                         <a
-                            href="mailto:support@cratehost.in"
+                            href="mailto:support@vexanode.com"
                             className="inline-flex items-center justify-center gap-2 rounded-[8px] px-4 py-2 text-[13px] font-semibold text-white bg-[var(--border-default)] hover:bg-[var(--border-strong)] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:outline-none min-h-[44px]"
                         >
                             <span>Contact support</span>

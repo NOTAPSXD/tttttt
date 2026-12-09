@@ -13,10 +13,10 @@ import {
     unsupported,
 } from "./types";
 
-const rawUrl = process.env.VIRTFUSION_API_URL || "";
-// Normalize API_URL: strip trailing /v1 or slashes as VirtFusion End-User API is mounted at /api
+const rawUrl = process.env.VM1_API_URL || process.env.VIRTFUSION_API_URL || "";
+// Normalize API_URL: strip trailing /v1 or slashes as Upstream end-user API is mounted at /api
 const API_URL = rawUrl.replace(/\/v1\/?$/, "").replace(/\/+$/, "");
-const API_TOKEN = process.env.VIRTFUSION_API_TOKEN;
+const API_TOKEN = process.env.VM1_API_TOKEN || process.env.VIRTFUSION_API_TOKEN;
 
 interface VFState {
     status?: string;
@@ -57,15 +57,15 @@ const memoryMb = (value: string | undefined | null): number => {
     return str.includes('TB') ? num * 1024 * 1024 : str.includes('GB') ? num * 1024 : num;
 };
 
-export class VirtFusionAdapter implements ProviderAdapter {
-    readonly providerType = 'virtfusion' as const;
+export class ClusterAAdapter implements ProviderAdapter {
+    readonly providerType = 'provider_a' as const;
     private client: AxiosInstance | null = null;
     private capabilities: ProviderCapabilities | null = null;
     private capabilitiesAt = 0;
 
     constructor() {
         if (!API_URL || !API_TOKEN) {
-            console.error('[providers:virtfusion] VIRTFUSION_API_URL / VIRTFUSION_API_TOKEN missing');
+            console.error('[providers:cluster-a] API credentials missing');
             return;
         }
         this.client = axios.create({
@@ -392,4 +392,4 @@ export class VirtFusionAdapter implements ProviderAdapter {
     }
 }
 
-export const virtfusionAdapter = new VirtFusionAdapter();
+export const clusterAAdapter = new ClusterAAdapter();

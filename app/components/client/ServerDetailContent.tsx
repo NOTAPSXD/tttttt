@@ -36,7 +36,7 @@ import {
     ClientServer,
     ServerStatusLabel,
     resolveServerStatus,
-    providerStateFromVfRaw,
+    providerStateFromRaw,
     clampPercent,
     parseCpuPercent,
     parseMemoryMb,
@@ -152,8 +152,8 @@ export default function ServerDetailContent({ serverId, initial, providerType }:
     }, [polled]);
 
     const rawStatus = resolveServerStatus({
-        providerType: providerType || "virtfusion",
-        state: providerStateFromVfRaw(vfData),
+        providerType: providerType || "provider_a",
+        state: providerStateFromRaw(vfData),
         cachedStatus: initial.status,
         suspended: initial.suspended,
     }).label;

@@ -7,7 +7,7 @@ import Link from "next/link";
 import ServerAssigner from "@/app/components/ServerAssigner";
 import OrphanedServers from "@/app/components/OrphanedServers";
 
-export default async function Vm1AspirePage() {
+export default async function Vm1Page() {
     await connectDB();
 
     // 1. Users for assigner modal
@@ -25,12 +25,12 @@ export default async function Vm1AspirePage() {
         _count: { servers: countMap.get(String(u._id)) || 0 },
     }));
 
-    // 2. DB assignments for VirtFusion/Aspire
+    // 2. DB assignments for VM1 cluster
     let dbServers: any[] = [];
     try {
         const rawDbServers = await Server.find({
             $or: [
-                { providerType: "virtfusion" },
+                { providerType: "provider_a" },
                 { providerType: { $exists: false } },
                 { providerType: null },
             ],
@@ -49,13 +49,13 @@ export default async function Vm1AspirePage() {
         console.error("DB Error", e);
     }
 
-    // 3. Provider catalog (VirtFusion upstream)
+    // 3. Upstream catalog (VM1)
     let vfServers: any[] = [];
     try {
-        const adapter = getAdapter("virtfusion");
+        const adapter = getAdapter("provider_a");
         vfServers = (await adapter.listUpstream()) || [];
     } catch (e: any) {
-        console.warn("[vm1] VirtFusion upstream catalog unavailable:", e?.message || e);
+        console.warn("[vm1] VM1 catalog unavailable:", e?.message || e);
     }
 
     // 4. Merge provider catalog with DB assignments
@@ -113,19 +113,19 @@ export default async function Vm1AspirePage() {
                     </div>
                     <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight flex items-center gap-3">
                         <ServerIcon className="w-8 h-8 text-blue-500" />
-                        VM1 — Aspire Infrastructure
+                        Cluster A — Primary
                     </h2>
                     <p className="text-zinc-400 mt-1.5 text-sm md:text-base">
-                        VirtFusion hypervisors, automated instance provisioning, and client resource allocation.
+                        Primary hypervisor cluster, automated instance provisioning, and client resource allocation.
                     </p>
                 </div>
 
                 <div className="flex items-center gap-3 w-full md:w-auto">
                     <Link
-                        href="/admin/vm2"
+                        href="/admin/cluster-b"
                         className="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-white px-4 py-2.5 rounded-[4px] text-sm font-semibold transition-all flex items-center justify-center gap-2"
                     >
-                        Switch to VM2 (VisiHost) &rarr;
+                        Switch to Cluster B &rarr;
                     </Link>
                 </div>
             </div>
@@ -138,7 +138,7 @@ export default async function Vm1AspirePage() {
                             <ServerIcon className="w-5 h-5" />
                         </div>
                         <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-blue-950/40 border border-blue-900/60 text-blue-400">
-                            VirtFusion
+                            Cluster A
                         </span>
                     </div>
                     <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Total Instances</p>
@@ -179,7 +179,7 @@ export default async function Vm1AspirePage() {
                     <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Allocated Compute</p>
                     <h3 className="text-3xl font-bold text-white mt-1">{totalCpu} <span className="text-sm font-normal text-zinc-500">vCPUs</span></h3>
                     <div className="mt-3 flex items-center gap-2 text-xs text-zinc-500 border-t border-zinc-800/60 pt-3">
-                        <span>Aspire VirtFusion Hypervisors</span>
+                        <span>Cluster A Hypervisors</span>
                     </div>
                 </div>
 
@@ -206,10 +206,10 @@ export default async function Vm1AspirePage() {
                     <div>
                         <h3 className="text-xl font-bold text-white flex items-center gap-2.5">
                             <ServerIcon className="w-5 h-5 text-blue-400" />
-                            VM1 Master Server Inventory
+                            Cluster A Server Inventory
                         </h3>
                         <p className="text-xs text-zinc-400 mt-1">
-                            Assign, manage, and configure Aspire / VirtFusion instances for platform users.
+                            Assign and manage Cluster A servers for platform users.
                         </p>
                     </div>
                     <div className="flex gap-2 text-xs font-mono">
@@ -227,13 +227,13 @@ export default async function Vm1AspirePage() {
                 <ServerAssigner
                     servers={serializedCombinedServers}
                     users={serializedUsers}
-                    providerType="virtfusion"
+                    providerType="provider_a"
                 />
             </div>
 
             {/* Orphaned Servers Section */}
             <div className="space-y-3 pt-4 border-t border-zinc-800/60">
-                <h3 className="text-lg font-semibold text-white mb-2">VirtFusion Database Cleanup</h3>
+                <h3 className="text-lg font-semibold text-white mb-2">Cluster A Database Cleanup</h3>
                 <OrphanedServers />
             </div>
         </div>

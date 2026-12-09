@@ -25,8 +25,8 @@ const clientRoutes = [
 
 const adminRoutes = [
     { name: "Overview",        icon: LayoutDashboard, href: "/admin" },
-    { name: "VM1 (Aspire)",    icon: Server,          href: "/admin/vm1" },
-    { name: "VM2 (VisiHost)",  icon: Cloud,           href: "/admin/vm2" },
+    { name: "Cluster A",     icon: Server,          href: "/admin/vm1" },
+    { name: "Cluster B",     icon: Cloud,           href: "/admin/vm2" },
     { name: "Analytics",       icon: BarChart3,       href: "/admin/analytics" },
     { name: "Users",           icon: Users,           href: "/admin/users" },
     { name: "Send Mail",       icon: Mail,            href: "/admin/mail/send" },

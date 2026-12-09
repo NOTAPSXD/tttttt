@@ -3,7 +3,7 @@ import mongoose, { Schema, Model, Document } from 'mongoose';
 // ── Enums ─────────────────────────────────────────────────────
 
 export type UserRole = 'CLIENT' | 'SUPPORT' | 'ADMIN' | 'SUPER_ADMIN';
-export type ProviderType = 'virtfusion' | 'virtualizor' | 'manual';
+export type ProviderType = 'provider_a' | 'provider_b' | 'manual' | 'virtfusion' | 'virtualizor';
 export type ServerStatusValue =
     | 'RUNNING'
     | 'STOPPED'
@@ -308,7 +308,7 @@ PasswordResetTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 const ServerSchema = new Schema<IServer>(
     {
         providerServerId: { type: String, required: true, unique: true },
-        providerType: { type: String, enum: ['virtfusion', 'virtualizor', 'manual'], default: 'virtfusion' },
+        providerType: { type: String, enum: ['provider_a', 'provider_b', 'manual', 'virtfusion', 'virtualizor'], default: 'provider_a' },
         name: { type: String, required: true },
         hostname: { type: String, default: null },
         status: { type: String, default: 'UNKNOWN' },

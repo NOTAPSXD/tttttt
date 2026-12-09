@@ -147,8 +147,8 @@ const providerServerIdRef = z.union([
 
 export const assignSchema = z.object({
     providerServerId: providerServerIdRef.optional(),
-    virtfusionId: providerServerIdRef.optional(),
-    providerType: z.enum(['virtfusion', 'virtualizor', 'manual']).optional(),
+    legacyServerId: providerServerIdRef.optional(),
+    providerType: z.enum(['provider_a', 'provider_b', 'manual', 'virtfusion', 'virtualizor']).optional(),
     userId: z.string().trim().min(1, { error: "A user must be selected" }),
     reason: z.string().trim().max(200).optional(),
     notify: z.boolean().optional(),

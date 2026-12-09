@@ -17,28 +17,24 @@ import {
 import { connectDB, Server } from "@/lib/db";
 
 /**
- * VisiHost Cloud (Virtualizor) adapter.
- *
- * Credentials must come from the environment. Set:
- *   VISIHOST_API_URL   e.g. https://vps.visihost.in:4083
- *   VISIHOST_API_KEY
- *   VISIHOST_API_PASS
- *
- * Legacy ATEEX_* / VIRTUALIZOR_* names are still read so existing deployments
- * keep working during the migration, but there are no hardcoded fallbacks.
+ * Upstream cluster B adapter (secondary virtualization API).
+ * Credentials come from the environment (VM2_* / legacy names supported).
  */
 const DEFAULT_URL =
+    process.env.VM2_API_URL ||
     process.env.VISIHOST_API_URL ||
     process.env.VIRTUALIZOR_API_URL ||
     process.env.ATEEX_API_URL ||
     "";
 const API_URL = DEFAULT_URL.replace(/\/+$/, "");
 const API_KEY =
+    process.env.VM2_API_KEY ||
     process.env.VISIHOST_API_KEY ||
     process.env.VIRTUALIZOR_API_KEY ||
     process.env.ATEEX_API_KEY ||
     "";
 const API_PASS =
+    process.env.VM2_API_PASS ||
     process.env.VISIHOST_API_PASS ||
     process.env.VIRTUALIZOR_API_PASS ||
     process.env.ATEEX_API_PASS ||
@@ -55,8 +51,8 @@ function generateSecurePassword(length = 20): string {
     return password;
 }
 
-export class VirtualizorAdapter implements ProviderAdapter {
-    readonly providerType = 'virtualizor' as const;
+export class ClusterBAdapter implements ProviderAdapter {
+    readonly providerType = 'provider_b' as const;
     private client: AxiosInstance;
     private capabilities: ProviderCapabilities | null = null;
     private capabilitiesAt = 0;
@@ -68,7 +64,7 @@ export class VirtualizorAdapter implements ProviderAdapter {
             httpsAgent: new https.Agent({ keepAlive: true }),
             headers: {
                 Accept: 'application/json',
-                'User-Agent': 'CrateHost.in-VisiHost-Client/1.0',
+                'User-Agent': 'CrateHost-Panel/1.0',
             },
         });
     }
@@ -78,7 +74,7 @@ export class VirtualizorAdapter implements ProviderAdapter {
         if (!API_URL || !API_KEY || !API_PASS) {
             throw new ProviderError({
                 code: 'CONFIG',
-                message: 'VisiHost API is not configured. Set VISIHOST_API_URL, VISIHOST_API_KEY and VISIHOST_API_PASS.',
+                message: 'Secondary cluster API is not configured. Set VM2_API_URL, VM2_API_KEY and VM2_API_PASS.',
                 retryable: false,
             });
         }
@@ -124,10 +120,10 @@ export class VirtualizorAdapter implements ProviderAdapter {
                 return res.data;
             }
         } catch (err: any) {
-            console.error(`[providers:virtualizor] API call error act=${act}:`, err?.message || err);
+            console.error(`[providers:cluster-b] API call error act=${act}:`, err?.message || err);
             throw new ProviderError({
                 code: 'NETWORK',
-                message: `Failed to connect to Virtualizor API: ${err?.message || 'timeout'}`,
+                message: `Failed to connect to secondary cluster API: ${err?.message || 'timeout'}`,
                 retryable: true,
                 raw: err?.message,
             });
@@ -184,7 +180,7 @@ export class VirtualizorAdapter implements ProviderAdapter {
     async listUpstream(): Promise<any[]> {
         // `act=listvs` enumerates the VPS visible to this API key. Combine it
         // with already imported DB records and an optional comma separated
-        // VISIHOST_VPS_IDS list so nothing disappears if the key is scoped.
+        // VM2_VPS_IDS list so nothing disappears if the key is scoped.
         try {
             await connectDB();
             const ids = new Set<string>();
@@ -196,16 +192,16 @@ export class VirtualizorAdapter implements ProviderAdapter {
                     Object.keys(vs).forEach((id) => ids.add(String(id)));
                 }
             } catch (e) {
-                console.warn('[providers:visihost] listvs unavailable, falling back to known IDs:', e);
+                console.warn('[providers:cluster-b] list unavailable, falling back to known IDs:', e);
             }
 
-            const dbServers = await Server.find({ providerType: 'virtualizor' })
+            const dbServers = await Server.find({ providerType: { $in: ['provider_b','virtualizor'] } })
                 .select('providerServerId')
                 .lean();
             for (const s of dbServers) {
                 if (s.providerServerId) ids.add(String(s.providerServerId));
             }
-            for (const rawId of String(process.env.VISIHOST_VPS_IDS || '').split(',')) {
+            for (const rawId of String(process.env.VM2_VPS_IDS || '').split(',')) {
                 const id = rawId.trim();
                 if (id) ids.add(id);
             }
@@ -217,14 +213,14 @@ export class VirtualizorAdapter implements ProviderAdapter {
                     try {
                         return await this.getUpstream(id);
                     } catch (e) {
-                        console.warn(`[providers:visihost] Failed to fetch upstream for svs=${id}:`, e);
+                        console.warn(`[providers:cluster-b] Failed to fetch upstream for id=${id}:`, e);
                         return null;
                     }
                 })
             );
             return results.filter(Boolean);
         } catch (e) {
-            console.error('[providers:visihost] listUpstream failed:', e);
+            console.error('[providers:cluster-b] listUpstream failed:', e);
             return [];
         }
     }
@@ -255,7 +251,7 @@ export class VirtualizorAdapter implements ProviderAdapter {
         const osName = info.os?.name || vps.os_name || 'Linux';
 
         // Only normalized, non-sensitive data is exposed to the browser.
-        // The raw Virtualizor payload contains account email, API counts and
+        // The raw upstream payload may contain account-level fields and
         // the panel public key, so it must never be forwarded to clients.
         const safeRaw = {
             state: { status: isRunning ? 'running' : 'stopped', running: isRunning },
@@ -278,7 +274,7 @@ export class VirtualizorAdapter implements ProviderAdapter {
             state: {
                 status: isRunning ? 'running' : 'stopped',
                 running: isRunning,
-                // Virtualizor does not report live utilisation through the
+                // The upstream API does not report live utilisation through the
                 // end-user API; keep the legacy fields at zero so the UI does
                 // not display invented values.
                 cpu: '0 %',
@@ -319,7 +315,7 @@ export class VirtualizorAdapter implements ProviderAdapter {
             memory: raw.memory || null,
             cpu: raw.cpu || null,
             os: raw.os || null,
-            planLabel: 'VisiHost Cloud Standard',
+            planLabel: 'Standard VPS',
             createdAt: null,
             ipv4: raw.ip ? [raw.ip] : [],
             bandwidthLimitGb: raw.bandwidth?.limit ? Math.round(Number(raw.bandwidth.limit) / 1024) : null,
@@ -348,7 +344,7 @@ export class VirtualizorAdapter implements ProviderAdapter {
             cpuPct: 0,
             memUsedMb: 0,
             memTotalMb: ram,
-            // Virtualizor's end-user API does not expose live CPU/RAM usage.
+            // The upstream end-user API does not expose live CPU/RAM usage.
             // Report bandwidth only instead of inventing utilisation figures.
             traffic: raw.traffic || this.bandwidthToTraffic(raw.bandwidth),
         };
@@ -375,7 +371,7 @@ export class VirtualizorAdapter implements ProviderAdapter {
 
     async resetPassword(serverId: string, opts?: { user?: string }): Promise<ResetPasswordResult> {
         // `opts.user` is the account whose password is reset (kept for signature
-        // compatibility with the VirtFusion adapter). The password itself is
+        // compatibility with existing control flows). The password itself is
         // always generated here — it must never be derived from the username.
         void opts;
         const newpass = generateSecurePassword();
@@ -390,7 +386,7 @@ export class VirtualizorAdapter implements ProviderAdapter {
         if (res?.error && Object.keys(res.error).length > 0) {
             throw new ProviderError({
                 code: 'UNKNOWN',
-                message: Object.values(res.error).join(', ') || 'Failed to change password in Virtualizor',
+                message: Object.values(res.error).join(', ') || 'Failed to change password on the upstream server',
             });
         }
 
@@ -417,15 +413,15 @@ export class VirtualizorAdapter implements ProviderAdapter {
     }
 
     async createBackup(serverId: string): Promise<ServerPowerResult> {
-        return unsupported('Backups are managed via the VisiHost management console.');
+        return unsupported('This feature is not available for this server.');
     }
 
     async restoreBackup(serverId: string, backupId: string): Promise<ServerPowerResult> {
-        return unsupported('Backup restore is managed via the VisiHost management console.');
+        return unsupported('This feature is not available for this server.');
     }
 
     async deleteBackup(serverId: string, backupId: string): Promise<ServerPowerResult> {
-        return unsupported('Backup deletion is managed via the VisiHost management console.');
+        return unsupported('This feature is not available for this server.');
     }
 
     async listMedia(serverId: string): Promise<any[]> {
@@ -438,11 +434,11 @@ export class VirtualizorAdapter implements ProviderAdapter {
     }
 
     async rebuild(serverId: string, opts: { osId: string; hostname?: string; password?: string }): Promise<ServerPowerResult> {
-        return unsupported('Rebuild is managed via the VisiHost management console.');
+        return unsupported('This feature is not available for this server.');
     }
 
     async setRdns(serverId: string, ip: string, ptr: string): Promise<ServerPowerResult> {
-        return unsupported('rDNS is managed via the VisiHost management console.');
+        return unsupported('This feature is not available for this server.');
     }
 
     async mountIso(serverId: string, isoId: string): Promise<ServerPowerResult> {
@@ -454,4 +450,4 @@ export class VirtualizorAdapter implements ProviderAdapter {
     }
 }
 
-export const virtualizorAdapter = new VirtualizorAdapter();
+export const clusterBAdapter = new ClusterBAdapter();

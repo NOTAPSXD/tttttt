@@ -1,6 +1,6 @@
 // Typed contract for the provider service layer. Server-only.
 
-export type ProviderType = 'virtfusion' | 'virtualizor' | 'manual';
+export type ProviderType = 'provider_a' | 'provider_b' | 'manual' | 'virtfusion' | 'virtualizor';
 
 export type PowerAction = 'boot' | 'shutdown' | 'restart' | 'powerOff';
 
@@ -42,7 +42,7 @@ export interface ProviderDetail {
     bandwidthLimitGb: number | null;
     disks: { id: string | null; primary: boolean; capacity: string | null }[];
     state: ProviderState | null;
-    /** Legacy raw payload for tools that still read VirtFusion shapes directly. */
+    /** Legacy raw payload retained for internal UI mapping (never exposed to end users). */
     raw: Record<string, any> | null;
 }
 
@@ -125,7 +125,7 @@ export interface ProviderAdapter {
     probeCapabilities(): Promise<ProviderCapabilities>;
     /** Enumerate the upstream catalog (empty for adapters without a catalog). */
     listSummary(): Promise<ProviderServerSummary[]>;
-    /** Raw upstream catalog entries (VirtFusion shape) for legacy tooling. */
+    /** Raw upstream catalog entries for legacy internal tooling. */
     listUpstream(): Promise<any[]>;
     getUpstream(id: string): Promise<any | null>;
     getDetail(serverId: string): Promise<ProviderDetail | null>;

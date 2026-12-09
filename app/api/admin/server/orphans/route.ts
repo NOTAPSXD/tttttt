@@ -28,7 +28,7 @@ export async function GET() {
         return {
             id: String(s._id),
             providerServerId: s.providerServerId,
-            providerType: s.providerType || "virtfusion",
+            providerType: (s.providerType === "provider_b" || s.providerType === "virtualizor" ? "provider_b" : (s.providerType === "manual" ? "manual" : "provider_a")),
             name: s.name,
             ip: s.ip || null,
             user: owner

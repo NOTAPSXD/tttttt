@@ -4,9 +4,9 @@ import { isAdmin, normalizeRole } from "@/lib/permissions";
 import { Cloud, Server as ServerIcon, Cpu, Database, HardDrive, ArrowLeft, Zap, Shield, CheckCircle2, Globe, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import ServerAssigner from "@/app/components/ServerAssigner";
-import VisiHostImporter from "@/app/components/VisiHostImporter";
+import VmImporter from "@/app/components/VmImporter";
 
-export default async function Vm2VisiHostPage() {
+export default async function Vm2Page() {
     await connectDB();
 
     // 1. Users for assigner modal
@@ -24,10 +24,10 @@ export default async function Vm2VisiHostPage() {
         _count: { servers: countMap.get(String(u._id)) || 0 },
     }));
 
-    // 2. DB assignments for Virtualizor / VisiHost Cloud
+    // 2. DB assignments for VM2 cluster
     let dbServers: any[] = [];
     try {
-        const rawDbServers = await Server.find({ providerType: "virtualizor" }).populate("ownerId").lean();
+        const rawDbServers = await Server.find({ providerType: "provider_b" }).populate("ownerId").lean();
         dbServers = rawDbServers.map((s: any) => ({
             ...s,
             id: String(s._id),
@@ -41,13 +41,13 @@ export default async function Vm2VisiHostPage() {
         console.error("[vm2] DB Error", e);
     }
 
-    // 3. Provider catalog (Virtualizor upstream)
-    let visihostServers: any[] = [];
+    // 3. Upstream catalog (VM2)
+    let upstreamServers: any[] = [];
     try {
-        const adapter = getAdapter("virtualizor");
-        visihostServers = (await adapter.listUpstream()) || [];
+        const adapter = getAdapter("provider_b");
+        upstreamServers = (await adapter.listUpstream()) || [];
     } catch (e: any) {
-        console.warn("[vm2] VisiHost Cloud upstream catalog unavailable:", e?.message || e);
+        console.warn("[vm2] VM2 catalog unavailable:", e?.message || e);
     }
 
     // 4. Merge provider catalog with DB assignments
@@ -55,7 +55,7 @@ export default async function Vm2VisiHostPage() {
         dbServers.map((s: any) => [s.providerServerId, s])
     );
 
-    const combinedServers = visihostServers.map((atx: any) => {
+    const combinedServers = upstreamServers.map((atx: any) => {
         const db = dbServerMap.get(atx.id);
         return {
             ...atx,
@@ -65,18 +65,18 @@ export default async function Vm2VisiHostPage() {
         };
     });
 
-    const totalServersCount = visihostServers.length;
+    const totalServersCount = upstreamServers.length;
     const assignedServersCount = combinedServers.filter((s: any) => s.assignedTo).length;
     const unassignedServersCount = Math.max(0, totalServersCount - assignedServersCount);
     const runningServersCount = combinedServers.filter(
         (s: any) => s.state?.running === true || s.status === "RUNNING"
     ).length;
 
-    const totalCpu = visihostServers.reduce(
+    const totalCpu = upstreamServers.reduce(
         (acc, s) => acc + (parseInt(String(s.cores || s.cpu || "1").match(/\d+/)?.[0] || "1") || 1),
         0
     );
-    const totalRam = visihostServers.reduce(
+    const totalRam = upstreamServers.reduce(
         (acc, s) => acc + (parseInt(String(s.ram || s.memory || "1024").match(/\d+/)?.[0] || "1024") || 1024),
         0
     );
@@ -105,28 +105,28 @@ export default async function Vm2VisiHostPage() {
                     </div>
                     <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight flex items-center gap-3">
                         <Cloud className="w-8 h-8 text-purple-400" />
-                        VM2 — VisiHost Cloud Infrastructure
+                        Cluster B — Secondary
                     </h2>
                     <p className="text-zinc-400 mt-1.5 text-sm md:text-base">
-                        Virtualizor cloud virtualization platform, instance orchestration, and client assignments.
+                        Secondary virtualization cluster, instance orchestration, and client assignments.
                     </p>
                 </div>
 
                 <div className="flex items-center gap-3 w-full md:w-auto">
                     <a
-                        href="https://vps.visihost.in:4083"
+                        href="/admin/cluster-b"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-white px-4 py-2.5 rounded-[4px] text-sm font-semibold transition-all flex items-center justify-center gap-2"
                     >
                         <Globe className="w-4 h-4 text-purple-400" />
-                        VisiHost Panel <ExternalLink className="w-3.5 h-3.5 text-zinc-500" />
+                        <span className="text-xs text-zinc-500">Internal cluster</span>
                     </a>
                     <Link
-                        href="/admin/vm1"
+                        href="/admin/cluster-a"
                         className="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-white px-4 py-2.5 rounded-[4px] text-sm font-semibold transition-all flex items-center justify-center gap-2"
                     >
-                        Switch to VM1 (Aspire) &rarr;
+                        Switch to Cluster A &rarr;
                     </Link>
                 </div>
             </div>
@@ -139,10 +139,10 @@ export default async function Vm2VisiHostPage() {
                             <Cloud className="w-5 h-5" />
                         </div>
                         <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-purple-950/40 border border-purple-900/60 text-purple-400">
-                            Virtualizor
+                            Cluster B
                         </span>
                     </div>
-                    <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">VisiHost VPS Total</p>
+                    <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Cluster B VPS Total</p>
                     <h3 className="text-3xl font-bold text-white mt-1">{totalServersCount}</h3>
                     <div className="mt-3 flex items-center gap-2 text-xs text-zinc-400 border-t border-zinc-800/60 pt-3">
                         <span className="text-purple-400 font-semibold">{assignedServersCount} Assigned</span>
@@ -164,7 +164,7 @@ export default async function Vm2VisiHostPage() {
                     <h3 className="text-2xl font-bold text-emerald-400 mt-1">Operational</h3>
                     <div className="mt-3 flex items-center gap-2 text-xs text-zinc-400 border-t border-zinc-800/60 pt-3">
                         <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        <span>vps.visihost.in:4083</span>
+                        <span>Cluster B</span>
                     </div>
                 </div>
 
@@ -196,13 +196,13 @@ export default async function Vm2VisiHostPage() {
                     <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Allocated RAM</p>
                     <h3 className="text-3xl font-bold text-white mt-1">{(totalRam / 1024).toFixed(1)} <span className="text-sm font-normal text-zinc-500">GB</span></h3>
                     <div className="mt-3 flex items-center gap-2 text-xs text-zinc-500 border-t border-zinc-800/60 pt-3">
-                        <span>VisiHost Cloud Hypervisors</span>
+                        <span>Cluster B Hypervisors</span>
                     </div>
                 </div>
             </div>
 
             {/* SVS Importer Card */}
-            <VisiHostImporter />
+            <VmImporter />
 
             {/* Inventory & Assigner Table */}
             <div className="space-y-4">
@@ -210,10 +210,10 @@ export default async function Vm2VisiHostPage() {
                     <div>
                         <h3 className="text-xl font-bold text-white flex items-center gap-2.5">
                             <Cloud className="w-5 h-5 text-purple-400" />
-                            VM2 Master Server Inventory (VisiHost Cloud)
+                            Cluster B Server Inventory
                         </h3>
                         <p className="text-xs text-zinc-400 mt-1">
-                            Assign and manage VisiHost Cloud Virtualizor VPS instances for platform users with unified UI/UX.
+                            Assign and manage Cluster B VPS instances for platform users.
                         </p>
                     </div>
                     <div className="flex gap-2 text-xs font-mono">
@@ -231,7 +231,7 @@ export default async function Vm2VisiHostPage() {
                 <ServerAssigner
                     servers={serializedCombinedServers}
                     users={serializedUsers}
-                    providerType="virtualizor"
+                    providerType="provider_b"
                 />
             </div>
         </div>

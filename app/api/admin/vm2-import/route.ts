@@ -13,11 +13,11 @@ export async function GET(req: Request) {
 
     try {
         await connectDB();
-        const adapter = getAdapter("virtualizor");
+        const adapter = getAdapter("provider_b");
         const upstream = await adapter.listUpstream().catch(() => []);
 
         // Also fetch mapped DB servers
-        const dbServers = await Server.find({ providerType: "virtualizor" }).populate("ownerId").lean();
+        const dbServers = await Server.find({ providerType: { $in: ["provider_b","virtualizor"] } }).populate("ownerId").lean();
         const mapped = dbServers.map((s: any) => ({
             id: String(s._id),
             providerServerId: s.providerServerId,
@@ -34,7 +34,7 @@ export async function GET(req: Request) {
             mapped,
         });
     } catch (e: any) {
-        console.error("[api:admin:visihost:GET]", e);
+        console.error("[api:admin:vm2:GET]", e);
         return NextResponse.json({ error: e?.message || "Internal Error" }, { status: 500 });
     }
 }
@@ -54,21 +54,21 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: "SVS (VPS ID) is required" }, { status: 400 });
         }
 
-        // Fetch VPS info from Virtualizor
-        const adapter = getAdapter("virtualizor");
+        // Fetch VPS info from secondary cluster
+        const adapter = getAdapter("provider_b");
         const upstream = await adapter.getUpstream(svs);
 
         if (!upstream) {
-            return NextResponse.json({ error: `Could not fetch VPS ${svs} from VisiHost Cloud. Verify the ID.` }, { status: 404 });
+            return NextResponse.json({ error: `Could not fetch VPS ${svs} from the secondary cluster. Verify the ID.` }, { status: 404 });
         }
 
-        const name = upstream.name || upstream.hostname || `VisiHost-VPS-${svs}`;
+        const name = upstream.name || upstream.hostname || `VPS-${svs}`;
         const ip = upstream.ip || "";
 
         // IDs are only unique inside a provider, but the database index is
-        // global. Never convert an existing VirtFusion/manual record into a
-        // VisiHost one just because the numeric ID happens to match.
-        let server = await Server.findOne({ providerServerId: svs, providerType: "virtualizor" });
+        // global. Never convert an existing different-cluster/manual record into a
+        // secondary-cluster one just because the numeric ID happens to match.
+        let server = await Server.findOne({ providerServerId: svs, providerType: { $in: ["provider_b","virtualizor"] } });
         if (!server) {
             const conflict = await Server.findOne({ providerServerId: svs }).lean();
             if (conflict) {
@@ -80,7 +80,7 @@ export async function POST(req: Request) {
 
             server = await Server.create({
                 providerServerId: svs,
-                providerType: "virtualizor",
+                providerType: "provider_b",
                 name: String(name),
                 ip: String(ip),
                 ipLower: ip ? String(ip).toLowerCase() : undefined,
@@ -89,7 +89,7 @@ export async function POST(req: Request) {
             });
         } else {
             // Update providerType and details if it was previously unmapped
-            server.providerType = "virtualizor";
+            server.providerType = "provider_b";
             server.name = String(name);
             if (ip) {
                 server.ip = String(ip);
@@ -109,7 +109,7 @@ export async function POST(req: Request) {
             },
         });
     } catch (e: any) {
-        console.error("[api:admin:visihost:POST]", e);
+        console.error("[api:admin:vm2:POST]", e);
         return NextResponse.json({ error: e?.message || "Failed to import VPS" }, { status: 500 });
     }
 }

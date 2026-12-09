@@ -74,7 +74,7 @@ export default function OrphanedServers() {
                         Orphaned Assignments
                     </h3>
                     <p className="text-xs text-zinc-500 mt-1">
-                        Servers that still exist in the database but are no longer on the provider (VirtFusion).
+                        Servers that still exist in the database but are no longer present upstream.
                     </p>
                 </div>
                 <div className="flex gap-2">

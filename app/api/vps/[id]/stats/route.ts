@@ -23,7 +23,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const adapter = getAdapterForServer(server);
 
     try {
-        // Prefer the raw VirtFusion payload so the legacy client UI keeps
+        // Prefer the raw upstream payload so the legacy client UI keeps
         // reading network/state shapes unchanged; manual hosts fall back to
         // a synthesized payload from the DB record + health state.
         const raw = await adapter.getUpstream(server.providerServerId);

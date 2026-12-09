@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Plus, Loader2, Cloud, CheckCircle, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 
-export default function VisiHostImporter() {
+export default function VmImporter() {
     const [svs, setSvs] = useState("");
     const [loading, setLoading] = useState(false);
     const router = useRouter();
@@ -21,9 +21,9 @@ export default function VisiHostImporter() {
 
         setLoading(true);
         try {
-            const res = await axios.post("/api/admin/visihost", { svs: trimmed });
+            const res = await axios.post("/api/admin/vm2-import", { svs: trimmed });
             if (res.data.success) {
-                toast.success(`VisiHost VPS "${res.data.server.name}" (SVS: ${trimmed}) imported successfully!`);
+                toast.success(`VPS "${res.data.server.name}" (ID: ${trimmed}) imported successfully!`);
                 setSvs("");
                 router.refresh();
             } else {
@@ -45,8 +45,8 @@ export default function VisiHostImporter() {
                         <Plus className="w-4 h-4" />
                     </div>
                     <div>
-                        <h4 className="text-sm font-bold text-white">Import VisiHost Cloud VPS</h4>
-                        <p className="text-xs text-zinc-400">Fetch instance by SVS ID from Virtualizor and register it in database</p>
+                        <h4 className="text-sm font-bold text-white">Import Cluster B VPS</h4>
+                        <p className="text-xs text-zinc-400">Fetch an instance by ID from the secondary cluster and register it</p>
                     </div>
                 </div>
                 <span className="text-[11px] font-mono text-zinc-500 bg-zinc-900 px-2.5 py-1 rounded border border-zinc-800">
@@ -73,7 +73,7 @@ export default function VisiHostImporter() {
                     {loading ? (
                         <>
                             <Loader2 className="w-4 h-4 animate-spin" />
-                            Fetching from VisiHost...
+                            Importing...
                         </>
                     ) : (
                         <>

@@ -16,7 +16,7 @@ import RenewalDateModal from "./RenewalDateModal";
 interface ServerProps {
     id: string;
     name: string;
-    virtfusionId: string;
+    // legacy id field removed from UI
     assignedTo?: {
         id: string;
         name: string;
@@ -46,11 +46,11 @@ interface UserProps {
 export default function ServerAssigner({
     servers: initialServers,
     users,
-    providerType = 'virtfusion',
+    providerType = 'provider_a',
 }: {
     servers: ServerProps[];
     users: UserProps[];
-    providerType?: 'virtfusion' | 'virtualizor';
+    providerType?: 'provider_a' | 'provider_b' | 'manual';
 }) {
     const [servers, setServers] = useState(initialServers);
     const [viewMode, setViewMode] = useState<'UNASSIGNED' | 'ASSIGNED'>('UNASSIGNED');
@@ -132,7 +132,7 @@ export default function ServerAssigner({
         setLoading(true);
         try {
             const res = await axios.post("/api/admin/assign", {
-                virtfusionId: selectedServer.id,
+                
                 providerServerId: selectedServer.id,
                 providerType,
                 userId: selectedUserId,

@@ -17,14 +17,14 @@ export async function POST(req: Request) {
         await connectDB();
         const parsed = await parseBody(req, assignSchema);
         if (!parsed.ok) return new NextResponse(parsed.error, { status: 400 });
-        const { providerServerId, virtfusionId, userId, reason, notify } = parsed.data;
+        const { providerServerId, legacyServerId, userId, reason, notify } = parsed.data;
 
-        const resolvedId = String(providerServerId || virtfusionId || "");
+        const resolvedId = String(providerServerId || legacyServerId || "");
         if (!resolvedId) return new NextResponse("Missing server id", { status: 400 });
 
         // Look up the server record first; if it isn't mapped yet, create it
         // from the provider catalog so assignments work for brand-new assets.
-        const providerType = (parsed.data.providerType || 'virtfusion') as any;
+        const providerType = (parsed.data.providerType || 'provider_a') as any;
         let server = await Server.findOne({ providerServerId: resolvedId });
         if (!server) {
             const adapter = getAdapter(providerType);

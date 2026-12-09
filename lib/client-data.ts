@@ -103,7 +103,7 @@ export async function buildServerProviderPayload(
     options?: { forceFresh?: boolean }
 ): Promise<ServerProviderPayload> {
     const pId = db.providerServerId ?? db._id;
-    const cacheKey = `${db.providerType || "virtfusion"}:${pId}`;
+    const cacheKey = `${db.providerType || "provider_a"}:${pId}`;
 
     if (!options?.forceFresh) {
         const cached = serverPayloadCache.get(cacheKey);
@@ -143,8 +143,9 @@ function mapServer(db: Record<string, any>, payload: ServerProviderPayload): Cli
 
     return {
         id: String(db._id),
-        virtfusionId: db.providerServerId,
-        providerType: db.providerType || "virtfusion",
+        upstreamId: String(db.providerServerId),
+        providerServerId: String(db.providerServerId),
+        providerType: db.providerType || "provider_a",
         name: db.name || raw?.name || "Unnamed server",
         hostname: raw?.hostname || db.hostname || null,
         ip: db.ip || raw?.network?.primary?.ipv4?.[0]?.address || null,
@@ -215,8 +216,8 @@ export async function fetchClientTasks(
 ): Promise<ClientTask[]> {
     const batches = await Promise.all(
         servers.map(async (server) => {
-            if (server.virtfusionId == null) return [] as ClientTask[];
-            const cacheKey = `${server.providerType || "virtfusion"}:${server.virtfusionId}`;
+            if (server.providerServerId == null) return [] as ClientTask[];
+            const cacheKey = `${server.providerType || "provider_a"}:${server.providerServerId}`;
             if (!options?.forceFresh) {
                 const cached = tasksCache.get(cacheKey);
                 if (cached && Date.now() - cached.timestamp < TASKS_CACHE_TTL_MS) {
@@ -224,8 +225,8 @@ export async function fetchClientTasks(
                 }
             }
             try {
-                const adapter = getAdapterForServer({ providerType: server.providerType ?? "virtfusion" });
-                const data = await adapter.getTasks(server.virtfusionId);
+                const adapter = getAdapterForServer({ providerType: server.providerType ?? "provider_a" });
+                const data = await adapter.getTasks(server.providerServerId);
                 const list = Array.isArray(data) ? data : [];
                 const mapped = list.map((t: any) => mapTask(t, server)).filter(Boolean) as ClientTask[];
                 tasksCache.set(cacheKey, { data: mapped, timestamp: Date.now() });

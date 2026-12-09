@@ -76,7 +76,7 @@ export async function POST(req: Request) {
 
         // Send welcome email to newly created account
         if (user.email) {
-            const loginUrl = (process.env.NEXTAUTH_URL || "https://panel.cratehost.in").replace(/\/+$/, "") + "/login";
+            const loginUrl = (process.env.NEXTAUTH_URL || "https://vps.vexanode.gg").replace(/\/+$/, "") + "/login";
             sendEmail(
                 user.email,
                 "Welcome to CrateHost.in - Account Details",

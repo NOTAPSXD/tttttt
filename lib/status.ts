@@ -54,7 +54,7 @@ export function resolveServerStatus(source: StatusSource): ServerStatus {
         return { label: 'SUSPENDED', tone: 'warning' };
     }
 
-    const isManual = String(source.providerType || 'virtfusion') === 'manual';
+    const isManual = String(source.providerType || 'provider_a') === 'manual';
 
     if (source.state) {
         if (source.state.running === true) {
@@ -89,8 +89,8 @@ export function resolveServerStatus(source: StatusSource): ServerStatus {
     return { label: 'UNKNOWN', tone: 'muted' };
 }
 
-/** Normalize the legacy raw VirtFusion payload into a normalized ProviderState. */
-export function providerStateFromVfRaw(raw: Record<string, any> | null | undefined): ProviderState | null {
+/** Normalize a legacy raw upstream payload into a normalized ProviderState. */
+export function providerStateFromRaw(raw: Record<string, any> | null | undefined): ProviderState | null {
     if (!raw?.state) return null;
     const s = raw.state;
     const memStr = String(s.memory || '').toUpperCase();

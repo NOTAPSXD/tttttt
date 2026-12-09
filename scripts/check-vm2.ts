@@ -1,17 +1,17 @@
 /**
- * Read-only VisiHost connectivity check.
+ * Read-only secondary-cluster connectivity check.
  *
- *   npx tsx scripts/check-visihost.ts [vpsId]
+ *   npx tsx scripts/check-vm2.ts [vpsId]
  *
  * Verifies the API credentials, fetches one VPS and prints the normalised
  * fields the panel uses. It never performs power or password actions.
  */
-import { virtualizorAdapter } from "../lib/providers/virtualizor";
+import { clusterBAdapter } from "../lib/providers/cluster-b";
 
 async function main() {
-    const id = process.argv[2] || process.env.VISIHOST_TEST_VPS_ID || "71";
+    const id = process.argv[2] || process.env.VM2_TEST_VPS_ID || "71";
 
-    const upstream = await virtualizorAdapter.listUpstream().catch((error) => {
+    const upstream = await clusterBAdapter.listUpstream().catch((error) => {
         console.error("listUpstream failed:", error?.message || error);
         return [];
     });
@@ -21,7 +21,7 @@ async function main() {
         console.log(`  - svs=${vps.id} name=${vps.name} status=${vps.status} ip=${vps.ip ?? "-"}`);
     }
 
-    const detail = await virtualizorAdapter.getUpstream(id);
+    const detail = await clusterBAdapter.getUpstream(id);
     if (!detail) {
         console.error(`VPS ${id} was not returned by the API.`);
         process.exitCode = 1;
@@ -38,11 +38,11 @@ async function main() {
     console.log(`  os:       ${detail.os}`);
     console.log(`  traffic:  ${JSON.stringify(detail.traffic)}`);
 
-    const vnc = await virtualizorAdapter.getVNC(id);
+    const vnc = await clusterBAdapter.getVNC(id);
     console.log(`  vnc:      ${vnc?.url ?? "unavailable"}`);
 }
 
 main().catch((error) => {
-    console.error("VisiHost check failed:", error?.message || error);
+    console.error("VM2 check failed:", error?.message || error);
     process.exitCode = 1;
 });

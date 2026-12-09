@@ -75,17 +75,17 @@ export async function runSync(input?: { actor?: ActorRef; ip?: string; dryRun?: 
     try {
         await connectDB();
 
-        const caps = await getCapabilities("virtfusion");
+        const caps = await getCapabilities("provider_a");
         if (!caps.upstreamList) {
-            return { ok: false, status: 503, error: "The provider catalog is unavailable. Check VIRTFUSION_API_URL / VIRTFUSION_API_TOKEN." };
+            return { ok: false, status: 503, error: "The primary cluster catalog is unavailable. Check VM1_API_URL / VM1_API_TOKEN." };
         }
 
-        const adapter = getAdapter("virtfusion");
+        const adapter = getAdapter("provider_a");
         const upstream = await adapter.listSummary();
         const upstreamMap = new Map<string, ProviderServerSummary>();
         upstream.forEach((s) => upstreamMap.set(s.id, s));
 
-        const dbServers = await Server.find({ providerType: "virtfusion" })
+        const dbServers = await Server.find({ providerType: { $in: ["provider_a","virtfusion"] } })
             .select("providerServerId name ip ipLower status providerDeletedAt lastSyncedAt planLabel")
             .lean();
 
@@ -107,7 +107,7 @@ export async function runSync(input?: { actor?: ActorRef; ip?: string; dryRun?: 
                     writes.push(
                         Server.create({
                             providerServerId: sv.id,
-                            providerType: "virtfusion",
+                            providerType: "provider_a",
                             name: sv.name || "Unknown server",
                             ip: sv.ip || undefined,
                             ipLower: sv.ip ? sv.ip.toLowerCase() : undefined,

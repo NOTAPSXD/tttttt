@@ -41,7 +41,7 @@ export default async function AdminVPSDetailPage({ params }: { params: Promise<{
             // Not mapped (yet): can still manage it with its provider id.
             server = {
                 providerServerId: id,
-                providerType: "virtfusion",
+                providerType: "provider_a",
                 id,
                 name: "Unassigned Asset",
                 userEmail: "System / Unassigned",
