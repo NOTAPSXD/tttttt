@@ -2,10 +2,11 @@ import { connectDB, User, Server } from "@/lib/db";
 import { getAdapter } from "@/lib/providers";
 import { getSyncCounts } from "@/lib/sync";
 import { isAdmin, normalizeRole } from "@/lib/permissions";
-import { Server as ServerIcon, Cpu, Database, HardDrive, Layers, ArrowLeft, RefreshCw, Zap, Shield, CheckCircle2 } from "lucide-react";
+import { Server as ServerIcon, Cpu, Database, ArrowLeft, Zap } from "lucide-react";
 import Link from "next/link";
 import ServerAssigner from "@/app/components/ServerAssigner";
 import OrphanedServers from "@/app/components/OrphanedServers";
+import { Badge, StatusBadge } from "@/app/components/ui/badge";
 
 export default async function Vm1Page() {
     await connectDB();
@@ -92,38 +93,36 @@ export default async function Vm1Page() {
     const serializedUsers = users;
     const serializedCombinedServers = JSON.parse(JSON.stringify(combinedServers));
 
-    const cardBaseClass = "bg-[var(--bg-canvas)] border border-zinc-800 p-5 rounded-[6px] transition-all duration-300 hover:border-zinc-700";
+    const cardBaseClass = "bg-surface border border-border p-4 rounded-md transition-colors hover:border-border-strong";
 
     return (
-        <div className="space-y-8 animate-slide-up pb-16 w-full">
+        <div className="space-y-6 pb-16 w-full">
             {/* Breadcrumb & Header */}
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div>
                     <div className="flex items-center gap-2 mb-2">
                         <Link
                             href="/admin"
-                            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-white transition-colors"
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
                         >
                             <ArrowLeft className="w-3.5 h-3.5" /> Back to Overview
                         </Link>
-                        <span className="text-zinc-600">•</span>
-                        <span className="text-xs font-mono text-blue-400 font-semibold px-2 py-0.5 rounded bg-blue-950/40 border border-blue-900/50">
-                            CLUSTER VM1
-                        </span>
+                        <span className="text-subtle-foreground">•</span>
+                        <Badge variant="primary" className="font-mono">CLUSTER VM1</Badge>
                     </div>
-                    <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight flex items-center gap-3">
-                        <ServerIcon className="w-8 h-8 text-blue-500" />
+                    <h2 className="text-2xl font-semibold text-foreground tracking-tight flex items-center gap-2.5">
+                        <ServerIcon className="w-6 h-6 text-primary" />
                         Cluster A — Primary
                     </h2>
-                    <p className="text-zinc-400 mt-1.5 text-sm md:text-base">
+                    <p className="text-muted-foreground mt-1 text-sm">
                         Primary hypervisor cluster, automated instance provisioning, and client resource allocation.
                     </p>
                 </div>
 
-                <div className="flex items-center gap-3 w-full md:w-auto">
+                <div className="flex items-center gap-2.5 w-full md:w-auto">
                     <Link
                         href="/admin/cluster-b"
-                        className="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-white px-4 py-2.5 rounded-[4px] text-sm font-semibold transition-all flex items-center justify-center gap-2"
+                        className="bg-surface hover:bg-surface-hover border border-border-strong text-foreground px-3.5 py-2 rounded-sm text-xs font-medium transition-colors flex items-center justify-center gap-2"
                     >
                         Switch to Cluster B &rarr;
                     </Link>
@@ -134,67 +133,67 @@ export default async function Vm1Page() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className={cardBaseClass}>
                     <div className="flex items-center justify-between mb-3">
-                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 text-blue-400">
-                            <ServerIcon className="w-5 h-5" />
-                        </div>
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-blue-950/40 border border-blue-900/60 text-blue-400">
-                            Cluster A
-                        </span>
+                        <span className="text-xs font-medium text-muted-foreground">Total Instances</span>
+                        <ServerIcon className="w-4 h-4 text-subtle-foreground" />
                     </div>
-                    <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Total Instances</p>
-                    <h3 className="text-3xl font-bold text-white mt-1">{totalServersCount}</h3>
-                    <div className="mt-3 flex items-center gap-2 text-xs text-zinc-400 border-t border-zinc-800/60 pt-3">
-                        <span className="text-blue-400 font-semibold">{assignedServersCount} Assigned</span>
-                        <span className="text-zinc-600">•</span>
+                    <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-2xl font-semibold text-foreground tabular-nums">{totalServersCount}</h3>
+                        <Badge variant="primary">Cluster A</Badge>
+                    </div>
+                    <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground border-t border-border pt-2.5 tabular-nums">
+                        <span className="text-primary font-medium">{assignedServersCount} Assigned</span>
+                        <span className="text-subtle-foreground">•</span>
                         <span>{unassignedServersCount} Available</span>
                     </div>
                 </div>
 
                 <div className={cardBaseClass}>
                     <div className="flex items-center justify-between mb-3">
-                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 text-emerald-400">
-                            <Zap className="w-5 h-5" />
-                        </div>
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-emerald-950/40 border border-emerald-900/60 text-emerald-400">
-                            Active
-                        </span>
+                        <span className="text-xs font-medium text-muted-foreground">Running Status</span>
+                        <Zap className="w-4 h-4 text-subtle-foreground" />
                     </div>
-                    <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Running Status</p>
-                    <h3 className="text-3xl font-bold text-white mt-1">{runningServersCount}</h3>
-                    <div className="mt-3 flex items-center gap-2 text-xs text-emerald-400 border-t border-zinc-800/60 pt-3">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        <span>Online & Operational</span>
+                    <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-2xl font-semibold text-foreground tabular-nums">{runningServersCount}</h3>
+                        <StatusBadge
+                            label="Active"
+                            tone={runningServersCount > 0 ? "running" : "stopped"}
+                            pulse={runningServersCount > 0}
+                        />
+                    </div>
+                    <div className="mt-3 flex items-center gap-2 text-xs text-status-running border-t border-border pt-2.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-status-running" />
+                        <span>Online &amp; Operational</span>
                     </div>
                 </div>
 
                 <div className={cardBaseClass}>
                     <div className="flex items-center justify-between mb-3">
-                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 text-amber-400">
-                            <Cpu className="w-5 h-5" />
-                        </div>
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400">
-                            vCPU
-                        </span>
+                        <span className="text-xs font-medium text-muted-foreground">Allocated Compute</span>
+                        <Cpu className="w-4 h-4 text-subtle-foreground" />
                     </div>
-                    <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Allocated Compute</p>
-                    <h3 className="text-3xl font-bold text-white mt-1">{totalCpu} <span className="text-sm font-normal text-zinc-500">vCPUs</span></h3>
-                    <div className="mt-3 flex items-center gap-2 text-xs text-zinc-500 border-t border-zinc-800/60 pt-3">
+                    <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-2xl font-semibold text-foreground tabular-nums">
+                            {totalCpu} <span className="text-xs font-normal text-subtle-foreground">vCPUs</span>
+                        </h3>
+                        <Badge variant="default">vCPU</Badge>
+                    </div>
+                    <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground border-t border-border pt-2.5">
                         <span>Cluster A Hypervisors</span>
                     </div>
                 </div>
 
                 <div className={cardBaseClass}>
                     <div className="flex items-center justify-between mb-3">
-                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 text-purple-400">
-                            <Database className="w-5 h-5" />
-                        </div>
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400">
-                            Memory
-                        </span>
+                        <span className="text-xs font-medium text-muted-foreground">Allocated RAM</span>
+                        <Database className="w-4 h-4 text-subtle-foreground" />
                     </div>
-                    <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Allocated RAM</p>
-                    <h3 className="text-3xl font-bold text-white mt-1">{(totalRam / 1024).toFixed(1)} <span className="text-sm font-normal text-zinc-500">GB</span></h3>
-                    <div className="mt-3 flex items-center gap-2 text-xs text-zinc-500 border-t border-zinc-800/60 pt-3">
+                    <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-2xl font-semibold text-foreground tabular-nums">
+                            {(totalRam / 1024).toFixed(1)} <span className="text-xs font-normal text-subtle-foreground">GB</span>
+                        </h3>
+                        <Badge variant="default">Memory</Badge>
+                    </div>
+                    <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground border-t border-border pt-2.5">
                         <span>High-Speed DDR4/DDR5 ECC</span>
                     </div>
                 </div>
@@ -204,23 +203,21 @@ export default async function Vm1Page() {
             <div className="space-y-4">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div>
-                        <h3 className="text-xl font-bold text-white flex items-center gap-2.5">
-                            <ServerIcon className="w-5 h-5 text-blue-400" />
+                        <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
+                            <ServerIcon className="w-4 h-4 text-primary" />
                             Cluster A Server Inventory
                         </h3>
-                        <p className="text-xs text-zinc-400 mt-1">
+                        <p className="text-xs text-muted-foreground mt-0.5">
                             Assign and manage Cluster A servers for platform users.
                         </p>
                     </div>
-                    <div className="flex gap-2 text-xs font-mono">
-                        <div className="px-3 py-1.5 rounded-[4px] bg-zinc-900 border border-zinc-800 text-blue-400 font-semibold flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+                    <div className="flex gap-2 text-xs font-mono tabular-nums">
+                        <Badge variant="primary" className="py-1 px-2.5">
                             {assignedServersCount} ASSIGNED
-                        </div>
-                        <div className="px-3 py-1.5 rounded-[4px] bg-zinc-900 border border-zinc-800 text-zinc-400 font-semibold flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
+                        </Badge>
+                        <Badge variant="default" className="py-1 px-2.5">
                             {unassignedServersCount} AVAILABLE
-                        </div>
+                        </Badge>
                     </div>
                 </div>
 
@@ -232,8 +229,8 @@ export default async function Vm1Page() {
             </div>
 
             {/* Orphaned Servers Section */}
-            <div className="space-y-3 pt-4 border-t border-zinc-800/60">
-                <h3 className="text-lg font-semibold text-white mb-2">Cluster A Database Cleanup</h3>
+            <div className="space-y-3 pt-4 border-t border-border">
+                <h3 className="text-base font-semibold text-foreground">Cluster A Database Cleanup</h3>
                 <OrphanedServers />
             </div>
         </div>

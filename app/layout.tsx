@@ -3,7 +3,7 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { NotificationProvider } from "@/app/contexts/NotificationContext";
 import { AuthProvider } from "@/app/components/AuthProvider";
-import { Toaster } from "sonner";
+import { AppToaster, ThemeProvider } from "@/app/components/ThemeProvider";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -24,7 +24,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0b0f17",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#0b0f17" },
+    { media: "(prefers-color-scheme: light)", color: "#f8fafc" },
+  ],
   colorScheme: "dark light",
 };
 
@@ -34,26 +37,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-theme="dark" suppressHydrationWarning>
+    <html lang="en" className="dark" data-theme="dark" suppressHydrationWarning>
       <body className={`${inter.variable} ${jetbrainsMono.variable} antialiased`}>
-        <AuthProvider>
-          <NotificationProvider>
-            {children}
-            <Toaster
-              position="top-right"
-              theme="dark"
-              toastOptions={{
-                style: {
-                  background: "var(--bg-surface)",
-                  border: "1px solid var(--border-default)",
-                  color: "var(--text-primary)",
-                  borderRadius: "6px",
-                  fontFamily: "var(--font-inter)",
-                },
-              }}
-            />
-          </NotificationProvider>
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <NotificationProvider>
+              {children}
+              <AppToaster />
+            </NotificationProvider>
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

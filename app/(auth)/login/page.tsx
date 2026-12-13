@@ -179,7 +179,7 @@ function LoginForm() {
         <div>
             {/* Success banner for new registrations */}
             {justRegistered && step === "credentials" && (
-                <div className="mb-6">
+                <div className="mb-5">
                     <AuthAlert variant="success" message="Account created — you can sign in now." />
                 </div>
             )}
@@ -187,14 +187,11 @@ function LoginForm() {
             {/* ── Step 1: credentials ── */}
             {step === "credentials" && (
                 <>
-                    <div className="mb-8">
-                        <h1
-                            className="text-[1.65rem] font-bold tracking-tight leading-tight mb-1.5"
-                            style={{ color: "var(--auth-text)" }}
-                        >
+                    <div className="mb-6 text-center">
+                        <h1 className="text-xl font-semibold tracking-tight text-foreground">
                             Sign in
                         </h1>
-                        <p className="text-[14px]" style={{ color: "var(--auth-muted)" }}>
+                        <p className="mt-1 text-sm text-muted-foreground">
                             Enter your credentials to access your account.
                         </p>
                     </div>
@@ -229,14 +226,7 @@ function LoginForm() {
                             labelSuffix={
                                 <Link
                                     href="/forgot-password"
-                                    className="text-[12px] font-medium transition-colors duration-150"
-                                    style={{ color: "var(--auth-muted)" }}
-                                    onMouseEnter={(e) =>
-                                        ((e.target as HTMLElement).style.color = "var(--auth-text)")
-                                    }
-                                    onMouseLeave={(e) =>
-                                        ((e.target as HTMLElement).style.color = "var(--auth-muted)")
-                                    }
+                                    className="text-xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
                                 >
                                     Forgot password?
                                 </Link>
@@ -248,21 +238,11 @@ function LoginForm() {
                         </div>
                     </form>
 
-                    <p
-                        className="mt-6 text-center text-[13px]"
-                        style={{ color: "var(--auth-muted)" }}
-                    >
+                    <p className="mt-6 text-center text-[13px] text-muted-foreground">
                         No account?{" "}
                         <Link
                             href="/register"
-                            className="font-medium transition-colors duration-150"
-                            style={{ color: "var(--auth-text)" }}
-                            onMouseEnter={(e) =>
-                                ((e.target as HTMLElement).style.color = "var(--auth-accent)")
-                            }
-                            onMouseLeave={(e) =>
-                                ((e.target as HTMLElement).style.color = "var(--auth-text)")
-                            }
+                            className="font-medium text-foreground transition-colors duration-150 hover:text-primary"
                         >
                             Create account
                         </Link>
@@ -276,42 +256,21 @@ function LoginForm() {
                     <button
                         type="button"
                         onClick={handleBack}
-                        className="mb-6 flex items-center gap-1.5 text-[13px] font-medium transition-colors duration-150"
-                        style={{ color: "var(--auth-muted)" }}
-                        onMouseEnter={(e) =>
-                            ((e.currentTarget as HTMLElement).style.color = "var(--auth-text)")
-                        }
-                        onMouseLeave={(e) =>
-                            ((e.currentTarget as HTMLElement).style.color = "var(--auth-muted)")
-                        }
+                        className="mb-5 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
                     >
                         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                         Back
                     </button>
 
-                    <div className="mb-8">
-                        {/* Icon */}
-                        <div
-                            className="mb-5 flex h-10 w-10 items-center justify-center rounded-[4px]"
-                            style={{
-                                background: "rgba(59,130,246,0.10)",
-                                border: "1px solid var(--auth-border)",
-                            }}
-                        >
-                            <ShieldCheck
-                                className="h-5 w-5"
-                                style={{ color: "var(--auth-accent)" }}
-                                aria-hidden="true"
-                            />
+                    <div className="mb-6">
+                        <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-sm border border-primary/20 bg-primary-soft text-primary">
+                            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
                         </div>
 
-                        <h1
-                            className="text-[1.65rem] font-bold tracking-tight leading-tight mb-1.5"
-                            style={{ color: "var(--auth-text)" }}
-                        >
+                        <h1 className="text-xl font-semibold tracking-tight text-foreground">
                             Two-factor auth
                         </h1>
-                        <p className="text-[14px]" style={{ color: "var(--auth-muted)" }}>
+                        <p className="mt-1 text-sm text-muted-foreground">
                             Enter the 6-digit code from your authenticator app, or a recovery code.
                         </p>
                     </div>
@@ -337,12 +296,9 @@ function LoginForm() {
                         </div>
                     </form>
 
-                    <p
-                        className="mt-5 text-center text-[13px]"
-                        style={{ color: "var(--auth-muted)" }}
-                    >
+                    <p className="mt-5 text-center text-[13px] text-muted-foreground">
                         Lost access to your app?{" "}
-                        <span style={{ color: "var(--auth-label)" }}>
+                        <span className="text-foreground">
                             Use a recovery code above.
                         </span>
                     </p>

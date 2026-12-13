@@ -2,8 +2,10 @@ import { connectDB, User, Server } from "@/lib/db";
 import { getAdapter } from "@/lib/providers";
 import { getSyncCounts } from "@/lib/sync";
 import { isAdmin, normalizeRole } from "@/lib/permissions";
-import { Users, Server as ServerIcon, Activity, TrendingUp, Database, Zap, Shield, AlertTriangle, Mail, HardDrive, Cpu, Layers, Cloud, ArrowRight, CheckCircle2 } from "lucide-react";
+import { Users, Server as ServerIcon, Activity, TrendingUp, Database, Zap, Shield, Mail, HardDrive, Cpu, Layers, Cloud, ArrowRight } from "lucide-react";
 import Link from "next/link";
+import { StatusBadge, Badge } from "@/app/components/ui/badge";
+import { ResourceBar } from "@/app/components/ui/progress";
 
 export default async function AdminDashboard() {
     await connectDB();
@@ -104,31 +106,31 @@ export default async function AdminDashboard() {
     const serializedUsers = users;
     const serializedCombinedServers = JSON.parse(JSON.stringify(combinedServers));
 
-    const cardBaseClass = "bg-[var(--bg-canvas)] border border-zinc-800 p-5 rounded-[6px] transition-all duration-300 hover:border-zinc-700";
+    const cardBaseClass = "bg-surface border border-border p-4 rounded-md transition-colors hover:border-border-strong";
 
     return (
-        <div className="space-y-8 animate-slide-up pb-16 w-full">
+        <div className="space-y-6 pb-16 w-full">
             {/* Header */}
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div>
-                    <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight">Admin Dashboard</h2>
-                    <p className="text-zinc-400 mt-1.5 text-sm md:text-base">
+                    <h2 className="text-2xl font-semibold text-foreground tracking-tight">Admin Dashboard</h2>
+                    <p className="text-muted-foreground mt-1 text-sm">
                         Overview of platform cloud infrastructure, virtual server instances, and user management.
                     </p>
                 </div>
 
-                <div className="flex items-center gap-3 w-full md:w-auto">
+                <div className="flex items-center gap-2.5 w-full md:w-auto">
                     <Link
                         href="/admin/mail/send"
-                        className="flex-1 md:flex-initial bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white px-4 py-2.5 rounded-[4px] text-sm font-semibold transition-all flex items-center justify-center gap-2"
+                        className="flex-1 md:flex-initial bg-surface hover:bg-surface-hover border border-border-strong text-foreground px-3.5 py-2 rounded-sm text-xs font-medium transition-colors flex items-center justify-center gap-2"
                     >
-                        <Mail className="w-4 h-4 text-zinc-400" /> Send Mail
+                        <Mail className="w-3.5 h-3.5 text-muted-foreground" /> Send Mail
                     </Link>
                     <Link
                         href="/admin/users"
-                        className="flex-1 md:flex-initial bg-[var(--brand-primary)] text-white hover:bg-[var(--brand-primary-hover)] px-5 py-2.5 rounded-[4px] text-sm font-bold transition-all flex items-center justify-center gap-2 "
+                        className="flex-1 md:flex-initial bg-primary text-primary-foreground hover:bg-primary-hover px-4 py-2 rounded-sm text-xs font-medium transition-colors flex items-center justify-center gap-2"
                     >
-                        <Users className="w-4 h-4" /> Manage Users
+                        <Users className="w-3.5 h-3.5" /> Manage Users
                     </Link>
                 </div>
             </div>
@@ -136,98 +138,78 @@ export default async function AdminDashboard() {
             {/* Primary Stats Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Users Card */}
-                <div className={`${cardBaseClass} group`}>
-                    <div className="flex items-center justify-between mb-4">
-                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 group-hover:border-zinc-700 transition-colors">
-                            <Users className="text-zinc-100 w-5 h-5" />
-                        </div>
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400">
-                            Total
-                        </span>
+                <div className={cardBaseClass}>
+                    <div className="flex items-center justify-between mb-3">
+                        <span className="text-xs font-medium text-muted-foreground">Platform Users</span>
+                        <Users className="w-4 h-4 text-subtle-foreground" />
                     </div>
-                    <p className="text-sm text-zinc-500 font-semibold">Platform Users</p>
-                    <div className="flex items-baseline gap-2 mt-1">
-                        <h3 className="text-3xl font-bold text-white">{users.length}</h3>
+                    <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-2xl font-semibold text-foreground tabular-nums">{users.length}</h3>
+                        <Badge variant="default">Total</Badge>
                     </div>
-                    <div className="mt-4 flex items-center gap-3 text-xs text-zinc-400 border-t border-zinc-800/60 pt-3">
-                        <span className="flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+                    <div className="mt-3 flex items-center gap-2.5 text-xs text-muted-foreground border-t border-border pt-2.5 tabular-nums">
+                        <span className="flex items-center gap-1.5 text-foreground font-medium">
+                            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                             {adminCount} Admins
                         </span>
-                        <span className="text-zinc-600">•</span>
-                        <span className="flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
-                            {clientCount} Clients
-                        </span>
+                        <span className="text-subtle-foreground">•</span>
+                        <span>{clientCount} Clients</span>
                     </div>
                 </div>
 
                 {/* Total Servers Card */}
-                <div className={`${cardBaseClass} group`}>
-                    <div className="flex items-center justify-between mb-4">
-                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 group-hover:border-zinc-700 transition-colors">
-                            <ServerIcon className="text-zinc-100 w-5 h-5" />
-                        </div>
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400">
-                            Inventory
-                        </span>
+                <div className={cardBaseClass}>
+                    <div className="flex items-center justify-between mb-3">
+                        <span className="text-xs font-medium text-muted-foreground">Total Servers</span>
+                        <ServerIcon className="w-4 h-4 text-subtle-foreground" />
                     </div>
-                    <p className="text-sm text-zinc-500 font-semibold">Total Servers</p>
-                    <div className="flex items-baseline gap-2 mt-1">
-                        <h3 className="text-3xl font-bold text-white">{totalServersCount}</h3>
+                    <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-2xl font-semibold text-foreground tabular-nums">{totalServersCount}</h3>
+                        <Badge variant="primary">Inventory</Badge>
                     </div>
-                    <div className="mt-4 flex items-center gap-3 text-xs text-zinc-400 border-t border-zinc-800/60 pt-3">
-                        <span className="flex items-center gap-1.5 text-blue-400 font-medium">
-                            <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-                            {assignedServersCount} Assigned
-                        </span>
-                        <span className="text-zinc-600">•</span>
-                        <span className="flex items-center gap-1.5 text-zinc-400">
-                            <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
-                            {unassignedServersCount} Available
-                        </span>
+                    <div className="mt-3 flex items-center gap-2.5 text-xs text-muted-foreground border-t border-border pt-2.5 tabular-nums">
+                        <span className="text-primary font-medium">{assignedServersCount} Assigned</span>
+                        <span className="text-subtle-foreground">•</span>
+                        <span>{unassignedServersCount} Available</span>
                     </div>
                 </div>
 
                 {/* Live Activity Card */}
-                <div className={`${cardBaseClass} group`}>
-                    <div className="flex items-center justify-between mb-4">
-                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 group-hover:border-zinc-700 transition-colors">
-                            <Activity className="text-zinc-100 w-5 h-5" />
+                <div className={cardBaseClass}>
+                    <div className="flex items-center justify-between mb-3">
+                        <span className="text-xs font-medium text-muted-foreground">Running Instances</span>
+                        <Activity className="w-4 h-4 text-subtle-foreground" />
+                    </div>
+                    <div className="flex items-baseline justify-between gap-2">
+                        <div className="flex items-baseline gap-1.5 tabular-nums">
+                            <h3 className="text-2xl font-semibold text-foreground">{runningServersCount}</h3>
+                            <span className="text-xs text-subtle-foreground">/ {totalServersCount}</span>
                         </div>
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-emerald-950/40 border border-emerald-900/60 text-emerald-400">
-                            Live
-                        </span>
+                        <StatusBadge
+                            label="Live"
+                            tone={runningServersCount > 0 ? "running" : "stopped"}
+                            pulse={runningServersCount > 0}
+                        />
                     </div>
-                    <p className="text-sm text-zinc-500 font-semibold">Running Instances</p>
-                    <div className="flex items-baseline gap-2 mt-1">
-                        <h3 className="text-3xl font-bold text-white">{runningServersCount}</h3>
-                        <span className="text-xs text-zinc-500">/ {totalServersCount}</span>
-                    </div>
-                    <div className="mt-4 flex items-center gap-2 text-xs border-t border-zinc-800/60 pt-3">
-                        <div className={`w-2 h-2 rounded-full ${runningServersCount > 0 ? "bg-emerald-500 animate-pulse" : "bg-zinc-600"}`} />
-                        <span className={runningServersCount > 0 ? "text-emerald-400 font-medium" : "text-zinc-500"}>
+                    <div className="mt-3 flex items-center gap-2 text-xs border-t border-border pt-2.5 tabular-nums">
+                        <span className={runningServersCount > 0 ? "text-status-running font-medium" : "text-muted-foreground"}>
                             {uptimeRate}% Active Rate
                         </span>
                     </div>
                 </div>
 
                 {/* Health Status Card */}
-                <div className={`${cardBaseClass} group`}>
-                    <div className="flex items-center justify-between mb-4">
-                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 group-hover:border-zinc-700 transition-colors">
-                            <Shield className="text-zinc-100 w-5 h-5" />
-                        </div>
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400">
-                            Health
-                        </span>
+                <div className={cardBaseClass}>
+                    <div className="flex items-center justify-between mb-3">
+                        <span className="text-xs font-medium text-muted-foreground">System Status</span>
+                        <Shield className="w-4 h-4 text-subtle-foreground" />
                     </div>
-                    <p className="text-sm text-zinc-500 font-semibold">System Status</p>
-                    <div className="flex items-center gap-2 mt-1">
-                        <h3 className="text-2xl font-bold text-emerald-400">Operational</h3>
+                    <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-xl font-semibold text-status-running">Operational</h3>
+                        <StatusBadge label="Healthy" tone="running" />
                     </div>
-                    <div className="mt-4 flex items-center gap-2 text-xs text-zinc-500 border-t border-zinc-800/60 pt-3">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground border-t border-border pt-2.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-status-running" />
                         <span>Cluster A Connected</span>
                     </div>
                 </div>
@@ -237,41 +219,39 @@ export default async function AdminDashboard() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
                 {/* Column 1: Compute & Resource Capacity */}
-                <div className="space-y-4">
+                <div className="space-y-3">
                     <div className="flex items-center justify-between">
                         <div>
-                            <h3 className="text-base font-bold text-white flex items-center gap-2">
-                                <Zap className="w-4 h-4 text-amber-400" />
+                            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                                <Zap className="w-4 h-4 text-primary" />
                                 Resource Allocation
                             </h3>
-                            <p className="text-xs text-zinc-500">Allocated hardware compute & memory across instances</p>
+                            <p className="text-xs text-muted-foreground">Allocated hardware compute &amp; memory across instances</p>
                         </div>
-                        <span className="text-xs font-mono text-zinc-500">{totalServersCount} instances</span>
+                        <span className="text-xs font-mono text-subtle-foreground tabular-nums">{totalServersCount} instances</span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         {/* CPU Cores */}
                         <div className={`${cardBaseClass} flex flex-col justify-between`}>
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2.5">
-                                    <div className="p-2 bg-zinc-900 rounded-[4px] border border-zinc-800 text-amber-400">
+                                    <div className="p-2 bg-surface-sunken rounded-sm border border-border text-primary">
                                         <Cpu className="w-4 h-4" />
                                     </div>
                                     <div>
-                                        <p className="text-white text-xs font-semibold">CPU Cores</p>
-                                        <p className="text-[11px] text-zinc-500">Allocated vCPU</p>
+                                        <p className="text-foreground text-xs font-semibold">CPU Cores</p>
+                                        <p className="text-[11px] text-subtle-foreground">Allocated vCPU</p>
                                     </div>
                                 </div>
-                                <p className="text-xl font-bold text-white font-mono">{totalCpu}</p>
+                                <p className="text-lg font-semibold text-foreground font-mono tabular-nums">{totalCpu}</p>
                             </div>
                             <div className="mt-4 space-y-1.5">
-                                <div className="flex justify-between text-[11px] text-zinc-500 font-mono">
+                                <div className="flex justify-between text-[11px] text-muted-foreground font-mono tabular-nums">
                                     <span>vCPU Allocation</span>
-                                    <span className="text-zinc-300">{totalCpu} vCPUs</span>
+                                    <span className="text-foreground">{totalCpu} vCPUs</span>
                                 </div>
-                                <div className="w-full bg-zinc-900 rounded-full h-1.5 overflow-hidden border border-zinc-800">
-                                    <div className="bg-amber-400 h-full rounded-full" style={{ width: totalCpu > 0 ? '75%' : '0%' }} />
-                                </div>
+                                <ResourceBar value={totalCpu > 0 ? 75 : 0} max={100} color="primary" height="sm" />
                             </div>
                         </div>
 
@@ -279,26 +259,24 @@ export default async function AdminDashboard() {
                         <div className={`${cardBaseClass} flex flex-col justify-between`}>
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2.5">
-                                    <div className="p-2 bg-zinc-900 rounded-[4px] border border-zinc-800 text-blue-400">
+                                    <div className="p-2 bg-surface-sunken rounded-sm border border-border text-primary">
                                         <Database className="w-4 h-4" />
                                     </div>
                                     <div>
-                                        <p className="text-white text-xs font-semibold">Memory Usage</p>
-                                        <p className="text-[11px] text-zinc-500">Allocated RAM</p>
+                                        <p className="text-foreground text-xs font-semibold">Memory Usage</p>
+                                        <p className="text-[11px] text-subtle-foreground">Allocated RAM</p>
                                     </div>
                                 </div>
-                                <p className="text-xl font-bold text-white font-mono">
-                                    {(totalRam / 1024).toFixed(1)} <span className="text-xs font-normal text-zinc-500">GB</span>
+                                <p className="text-lg font-semibold text-foreground font-mono tabular-nums">
+                                    {(totalRam / 1024).toFixed(1)} <span className="text-xs font-normal text-subtle-foreground">GB</span>
                                 </p>
                             </div>
                             <div className="mt-4 space-y-1.5">
-                                <div className="flex justify-between text-[11px] text-zinc-500 font-mono">
+                                <div className="flex justify-between text-[11px] text-muted-foreground font-mono tabular-nums">
                                     <span>RAM Capacity</span>
-                                    <span className="text-zinc-300">{(totalRam / 1024).toFixed(1)} GB</span>
+                                    <span className="text-foreground">{(totalRam / 1024).toFixed(1)} GB</span>
                                 </div>
-                                <div className="w-full bg-zinc-900 rounded-full h-1.5 overflow-hidden border border-zinc-800">
-                                    <div className="bg-blue-500 h-full rounded-full" style={{ width: totalRam > 0 ? '60%' : '0%' }} />
-                                </div>
+                                <ResourceBar value={totalRam > 0 ? 60 : 0} max={100} color="primary" height="sm" />
                             </div>
                         </div>
 
@@ -306,26 +284,24 @@ export default async function AdminDashboard() {
                         <div className={`${cardBaseClass} flex flex-col justify-between`}>
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2.5">
-                                    <div className="p-2 bg-zinc-900 rounded-[4px] border border-zinc-800 text-emerald-400">
+                                    <div className="p-2 bg-surface-sunken rounded-sm border border-border text-status-running">
                                         <HardDrive className="w-4 h-4" />
                                     </div>
                                     <div>
-                                        <p className="text-white text-xs font-semibold">Storage Volume</p>
-                                        <p className="text-[11px] text-zinc-500">Primary NVMe / SSD</p>
+                                        <p className="text-foreground text-xs font-semibold">Storage Volume</p>
+                                        <p className="text-[11px] text-subtle-foreground">Primary NVMe / SSD</p>
                                     </div>
                                 </div>
-                                <p className="text-xl font-bold text-white font-mono">
+                                <p className="text-lg font-semibold text-foreground font-mono tabular-nums">
                                     {totalStorage > 0 ? `${totalStorage} GB` : "High-speed"}
                                 </p>
                             </div>
                             <div className="mt-4 space-y-1.5">
-                                <div className="flex justify-between text-[11px] text-zinc-500 font-mono">
+                                <div className="flex justify-between text-[11px] text-muted-foreground font-mono">
                                     <span>Storage Tier</span>
-                                    <span className="text-zinc-300">NVMe High Performance</span>
+                                    <span className="text-foreground">NVMe High Performance</span>
                                 </div>
-                                <div className="w-full bg-zinc-900 rounded-full h-1.5 overflow-hidden border border-zinc-800">
-                                    <div className="bg-emerald-500 h-full rounded-full" style={{ width: '85%' }} />
-                                </div>
+                                <ResourceBar value={85} max={100} color="running" height="sm" />
                             </div>
                         </div>
 
@@ -333,114 +309,109 @@ export default async function AdminDashboard() {
                         <div className={`${cardBaseClass} flex flex-col justify-between`}>
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2.5">
-                                    <div className="p-2 bg-zinc-900 rounded-[4px] border border-zinc-800 text-purple-400">
+                                    <div className="p-2 bg-surface-sunken rounded-sm border border-border text-primary">
                                         <Layers className="w-4 h-4" />
                                     </div>
                                     <div>
-                                        <p className="text-white text-xs font-semibold">Assignments</p>
-                                        <p className="text-[11px] text-zinc-500">Workload split</p>
+                                        <p className="text-foreground text-xs font-semibold">Assignments</p>
+                                        <p className="text-[11px] text-subtle-foreground">Workload split</p>
                                     </div>
                                 </div>
-                                <p className="text-xl font-bold text-white font-mono">
-                                    {assignedServersCount}<span className="text-zinc-600 font-normal">/{totalServersCount}</span>
+                                <p className="text-lg font-semibold text-foreground font-mono tabular-nums">
+                                    {assignedServersCount}<span className="text-subtle-foreground font-normal">/{totalServersCount}</span>
                                 </p>
                             </div>
                             <div className="mt-4 space-y-1.5">
-                                <div className="flex justify-between text-[11px] text-zinc-500 font-mono">
+                                <div className="flex justify-between text-[11px] text-muted-foreground font-mono tabular-nums">
                                     <span>Assigned to Clients</span>
-                                    <span className="text-zinc-300">{totalServersCount > 0 ? Math.round((assignedServersCount / totalServersCount) * 100) : 0}%</span>
+                                    <span className="text-foreground">{totalServersCount > 0 ? Math.round((assignedServersCount / totalServersCount) * 100) : 0}%</span>
                                 </div>
-                                <div className="w-full bg-zinc-900 rounded-full h-1.5 overflow-hidden border border-zinc-800">
-                                    <div className="bg-purple-500 h-full rounded-full" style={{ width: totalServersCount > 0 ? `${(assignedServersCount / totalServersCount) * 100}%` : '0%' }} />
-                                </div>
+                                <ResourceBar
+                                    value={assignedServersCount}
+                                    max={totalServersCount || 1}
+                                    color="primary"
+                                    height="sm"
+                                />
                             </div>
                         </div>
                     </div>
                 </div>
 
                 {/* Column 2: Quick Management Shortcuts */}
-                <div className="space-y-4">
+                <div className="space-y-3">
                     <div className="flex items-center justify-between">
                         <div>
-                            <h3 className="text-base font-bold text-white flex items-center gap-2">
-                                <Shield className="w-4 h-4 text-blue-400" />
+                            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                                <Shield className="w-4 h-4 text-primary" />
                                 Quick Actions
                             </h3>
-                            <p className="text-xs text-zinc-500">Shortcuts to key platform controls and modules</p>
+                            <p className="text-xs text-muted-foreground">Shortcuts to key platform controls and modules</p>
                         </div>
-                        <span className="text-xs font-mono text-zinc-500">Navigation</span>
+                        <span className="text-xs font-mono text-subtle-foreground">Navigation</span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <Link
                             href="/admin/users"
-                            className={`${cardBaseClass} group hover:bg-zinc-900/60 hover:border-zinc-700 flex flex-col justify-between`}
+                            className={`${cardBaseClass} group hover:bg-surface-hover flex flex-col justify-between`}
                         >
                             <div className="flex items-start justify-between">
-                                <div className="w-10 h-10 rounded-[4px] bg-zinc-950 border border-zinc-800 flex items-center justify-center group-hover:border-blue-500/50 group-hover:bg-blue-950/20 transition-all shrink-0">
-                                    <Users className="w-5 h-5 text-zinc-400 group-hover:text-blue-400 transition-colors" />
+                                <div className="w-9 h-9 rounded-sm bg-surface-sunken border border-border flex items-center justify-center text-muted-foreground group-hover:text-primary group-hover:border-primary/40 transition-colors shrink-0">
+                                    <Users className="w-4 h-4" />
                                 </div>
-                                <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-500 group-hover:text-blue-400 group-hover:border-blue-500/30 transition-colors">
-                                    Accounts
-                                </span>
+                                <Badge variant="default">Accounts</Badge>
                             </div>
-                            <div className="mt-5">
-                                <p className="text-white font-semibold text-sm group-hover:text-blue-300 transition-colors">User Database</p>
-                                <p className="text-xs text-zinc-500 mt-0.5">Manage accounts, client roles, and assignments</p>
+                            <div className="mt-4">
+                                <p className="text-foreground font-semibold text-sm group-hover:text-primary transition-colors">User Database</p>
+                                <p className="text-xs text-muted-foreground mt-0.5">Manage accounts, client roles, and assignments</p>
                             </div>
                         </Link>
 
                         <Link
                             href="/admin/mail/send"
-                            className={`${cardBaseClass} group hover:bg-zinc-900/60 hover:border-zinc-700 flex flex-col justify-between`}
+                            className={`${cardBaseClass} group hover:bg-surface-hover flex flex-col justify-between`}
                         >
                             <div className="flex items-start justify-between">
-                                <div className="w-10 h-10 rounded-[4px] bg-zinc-950 border border-zinc-800 flex items-center justify-center group-hover:border-emerald-500/50 group-hover:bg-emerald-950/20 transition-all shrink-0">
-                                    <Mail className="w-5 h-5 text-zinc-400 group-hover:text-emerald-400 transition-colors" />
+                                <div className="w-9 h-9 rounded-sm bg-surface-sunken border border-border flex items-center justify-center text-muted-foreground group-hover:text-primary group-hover:border-primary/40 transition-colors shrink-0">
+                                    <Mail className="w-4 h-4" />
                                 </div>
-                                <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-500 group-hover:text-emerald-400 group-hover:border-emerald-500/30 transition-colors">
-                                    Broadcast
-                                </span>
+                                <Badge variant="default">Broadcast</Badge>
                             </div>
-                            <div className="mt-5">
-                                <p className="text-white font-semibold text-sm group-hover:text-emerald-300 transition-colors">Send Email</p>
-                                <p className="text-xs text-zinc-500 mt-0.5">Dispatch announcements & templated notices</p>
+                            <div className="mt-4">
+                                <p className="text-foreground font-semibold text-sm group-hover:text-primary transition-colors">Send Email</p>
+                                <p className="text-xs text-muted-foreground mt-0.5">Dispatch announcements &amp; templated notices</p>
                             </div>
                         </Link>
 
                         <Link
                             href="/admin/mail/logs"
-                            className={`${cardBaseClass} group hover:bg-zinc-900/60 hover:border-zinc-700 flex flex-col justify-between`}
+                            className={`${cardBaseClass} group hover:bg-surface-hover flex flex-col justify-between`}
                         >
                             <div className="flex items-start justify-between">
-                                <div className="w-10 h-10 rounded-[4px] bg-zinc-950 border border-zinc-800 flex items-center justify-center group-hover:border-purple-500/50 group-hover:bg-purple-950/20 transition-all shrink-0">
-                                    <Shield className="w-5 h-5 text-zinc-400 group-hover:text-purple-400 transition-colors" />
+                                <div className="w-9 h-9 rounded-sm bg-surface-sunken border border-border flex items-center justify-center text-muted-foreground group-hover:text-primary group-hover:border-primary/40 transition-colors shrink-0">
+                                    <Shield className="w-4 h-4" />
                                 </div>
-                                <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-500 group-hover:text-purple-400 group-hover:border-purple-500/30 transition-colors">
-                                    Audits
-                                </span>
+                                <Badge variant="default">Audits</Badge>
                             </div>
-                            <div className="mt-5">
-                                <p className="text-white font-semibold text-sm group-hover:text-purple-300 transition-colors">Mail & Audit Logs</p>
-                                <p className="text-xs text-zinc-500 mt-0.5">Track email dispatches and administrative events</p>
+                            <div className="mt-4">
+                                <p className="text-foreground font-semibold text-sm group-hover:text-primary transition-colors">Mail &amp; Audit Logs</p>
+                                <p className="text-xs text-muted-foreground mt-0.5">Track email dispatches and administrative events</p>
                             </div>
                         </Link>
 
                         <Link
                             href="/admin/analytics"
-                            className={`${cardBaseClass} group hover:bg-zinc-900/60 hover:border-zinc-700 flex flex-col justify-between`}
+                            className={`${cardBaseClass} group hover:bg-surface-hover flex flex-col justify-between`}
                         >
                             <div className="flex items-start justify-between">
-                                <div className="w-10 h-10 rounded-[4px] bg-zinc-950 border border-zinc-800 flex items-center justify-center group-hover:border-amber-500/50 group-hover:bg-amber-950/20 transition-all shrink-0">
-                                    <TrendingUp className="w-5 h-5 text-zinc-400 group-hover:text-amber-400 transition-colors" />
+                                <div className="w-9 h-9 rounded-sm bg-surface-sunken border border-border flex items-center justify-center text-muted-foreground group-hover:text-primary group-hover:border-primary/40 transition-colors shrink-0">
+                                    <TrendingUp className="w-4 h-4" />
                                 </div>
-                                <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-zinc-900 border border-zinc-800 text-zinc-500 group-hover:text-amber-400 group-hover:border-amber-500/30 transition-colors">
-                                    Metrics
-                                </span>
+                                <Badge variant="default">Metrics</Badge>
                             </div>
-                            <div className="mt-5">
-                                <p className="text-white font-semibold text-sm group-hover:text-amber-300 transition-colors">System Analytics</p>
-                                <p className="text-xs text-zinc-500 mt-0.5">Monitor traffic, compute utilization, and activity</p>
+                            <div className="mt-4">
+                                <p className="text-foreground font-semibold text-sm group-hover:text-primary transition-colors">System Analytics</p>
+                                <p className="text-xs text-muted-foreground mt-0.5">Monitor traffic, compute utilization, and activity</p>
                             </div>
                         </Link>
                     </div>
@@ -448,86 +419,80 @@ export default async function AdminDashboard() {
             </div>
 
             {/* Infrastructure Clusters (VM1 & VM2) */}
-            <div className="space-y-4">
+            <div className="space-y-3">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div>
-                        <h3 className="text-xl font-bold text-white flex items-center gap-2.5">
-                            <Layers className="w-5 h-5 text-blue-400" />
+                        <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
+                            <Layers className="w-4 h-4 text-primary" />
                             Infrastructure Clusters
                         </h3>
-                        <p className="text-xs text-zinc-400 mt-1">
+                        <p className="text-xs text-muted-foreground mt-0.5">
                             Select a dedicated cluster to manage virtual server inventories and client assignments
                         </p>
                     </div>
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {/* VM1 Card */}
-                    <div className="bg-[var(--bg-canvas)] border border-zinc-800 rounded-[6px] p-6 hover:border-blue-500/50 transition-all flex flex-col justify-between group">
+                    <div className="bg-surface border border-border rounded-md p-5 hover:border-border-strong transition-colors flex flex-col justify-between">
                         <div>
                             <div className="flex items-center justify-between mb-4">
-                                <div className="w-12 h-12 rounded-[6px] bg-blue-950/40 border border-blue-900/50 flex items-center justify-center text-blue-400 group-hover:scale-105 transition-transform">
-                                    <ServerIcon className="w-6 h-6" />
+                                <div className="w-10 h-10 rounded-sm bg-primary-soft border border-primary/20 flex items-center justify-center text-primary">
+                                    <ServerIcon className="w-5 h-5" />
                                 </div>
-                                <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-blue-950/40 border border-blue-900/60 text-blue-400">
-                                    VM1 CLUSTER
-                                </span>
+                                <Badge variant="primary">VM1 CLUSTER</Badge>
                             </div>
-                            <h4 className="text-xl font-bold text-white group-hover:text-blue-300 transition-colors">
+                            <h4 className="text-base font-semibold text-foreground">
                                 Cluster A — Primary
                             </h4>
-                            <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+                            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                                 Powered by the primary hypervisor cluster. Manages high-performance cloud instances, template synchronization, and orphaned record cleanup.
                             </p>
-                            <div className="mt-5 flex items-center gap-4 text-xs font-mono text-zinc-400 border-t border-zinc-800/80 pt-4">
-                                <span className="text-blue-400 font-semibold">{totalServersCount} Cluster A Nodes</span>
-                                <span className="text-zinc-600">•</span>
-                                <span className="text-zinc-400">{assignedServersCount} Assigned</span>
+                            <div className="mt-4 flex items-center gap-3 text-xs font-mono text-muted-foreground border-t border-border pt-3 tabular-nums">
+                                <span className="text-primary font-medium">{totalServersCount} Cluster A Nodes</span>
+                                <span className="text-subtle-foreground">•</span>
+                                <span>{assignedServersCount} Assigned</span>
                             </div>
                         </div>
 
-                        <div className="mt-6">
+                        <div className="mt-5">
                             <Link
                                 href="/admin/cluster-a"
-                                className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm py-2.5 px-4 rounded-[4px] flex items-center justify-center gap-2 transition-all  active:scale-98"
+                                className="w-full bg-primary hover:bg-primary-hover text-primary-foreground font-medium text-xs py-2.5 px-4 rounded-sm flex items-center justify-center gap-2 transition-colors"
                             >
-                                Manage Cluster A Inventory &rarr;
+                                Manage Cluster A Inventory <ArrowRight className="w-3.5 h-3.5" />
                             </Link>
                         </div>
                     </div>
 
                     {/* VM2 Card */}
-                    <div className="bg-[var(--bg-canvas)] border border-zinc-800 rounded-[6px] p-6 hover:border-purple-500/50 transition-all flex flex-col justify-between group">
+                    <div className="bg-surface border border-border rounded-md p-5 hover:border-border-strong transition-colors flex flex-col justify-between">
                         <div>
                             <div className="flex items-center justify-between mb-4">
-                                <div className="w-12 h-12 rounded-[6px] bg-purple-950/40 border border-purple-900/50 flex items-center justify-center text-purple-400 group-hover:scale-105 transition-transform">
-                                    <Cloud className="w-6 h-6" />
+                                <div className="w-10 h-10 rounded-sm bg-surface-sunken border border-border flex items-center justify-center text-foreground">
+                                    <Cloud className="w-5 h-5" />
                                 </div>
-                                <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-purple-950/40 border border-purple-900/60 text-purple-400">
-                                    VM2 CLUSTER
-                                </span>
+                                <Badge variant="default">VM2 CLUSTER</Badge>
                             </div>
-                            <h4 className="text-xl font-bold text-white group-hover:text-purple-300 transition-colors">
+                            <h4 className="text-base font-semibold text-foreground">
                                 Cluster B — Secondary
                             </h4>
-                            <p className="text-xs text-zinc-400 mt-1.5 leading-relaxed">
+                            <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
                                 Cluster B integration. Provides instance import, unified dashboard power controls, console access, and seamless user allocation.
                             </p>
-                            <div className="mt-5 flex items-center gap-4 text-xs font-mono text-zinc-400 border-t border-zinc-800/80 pt-4">
-                                <span className="text-purple-400 font-semibold">Cluster B Connected</span>
-                                <span className="text-zinc-600">•</span>
-                                <span className="text-emerald-400 flex items-center gap-1">
-                                    <CheckCircle2 className="w-3.5 h-3.5" /> Live Operational
-                                </span>
+                            <div className="mt-4 flex items-center gap-3 text-xs font-mono text-muted-foreground border-t border-border pt-3">
+                                <span className="text-foreground font-medium">Cluster B Connected</span>
+                                <span className="text-subtle-foreground">•</span>
+                                <StatusBadge label="Live Operational" tone="running" />
                             </div>
                         </div>
 
-                        <div className="mt-6">
+                        <div className="mt-5">
                             <Link
                                 href="/admin/cluster-b"
-                                className="w-full bg-purple-600 hover:bg-purple-500 text-white font-semibold text-sm py-2.5 px-4 rounded-[4px] flex items-center justify-center gap-2 transition-all  active:scale-98"
+                                className="w-full bg-surface-sunken hover:bg-surface-hover border border-border-strong text-foreground font-medium text-xs py-2.5 px-4 rounded-sm flex items-center justify-center gap-2 transition-colors"
                             >
-                                Manage Cluster B Inventory &rarr;
+                                Manage Cluster B Inventory <ArrowRight className="w-3.5 h-3.5" />
                             </Link>
                         </div>
                     </div>

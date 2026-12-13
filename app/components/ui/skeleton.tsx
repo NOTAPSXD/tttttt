@@ -1,15 +1,10 @@
 import React from "react";
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
-
-export function cn(...inputs: ClassValue[]) {
-    return twMerge(clsx(inputs));
-}
+import { cn } from "@/app/components/ui/cn";
 
 export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
     return (
         <div
-            className={cn("rounded-[6px] bg-[var(--bg-surface)] skeleton-silver", className)}
+            className={cn("animate-pulse rounded-sm bg-surface-sunken", className)}
             aria-hidden="true"
             {...props}
         />
@@ -24,8 +19,8 @@ export function CardSkeleton({ className }: { className?: string }) {
     return (
         <div
             className={cn(
-                "rounded-[8px] p-5 space-y-4 silver-glow-card",
-                className
+                "space-y-4 rounded-md border border-border bg-surface p-4",
+                className,
             )}
             aria-hidden="true"
         >
@@ -37,9 +32,9 @@ export function CardSkeleton({ className }: { className?: string }) {
                 <Skeleton className="h-3 w-48" />
                 <Skeleton className="h-3 w-24" />
             </div>
-            <div className="pt-2 flex items-center gap-2">
-                <Skeleton className="h-8 w-20 rounded-[6px]" />
-                <Skeleton className="h-8 w-20 rounded-[6px]" />
+            <div className="flex items-center gap-2 pt-2">
+                <Skeleton className="h-8 w-20 rounded-sm" />
+                <Skeleton className="h-8 w-20 rounded-sm" />
             </div>
         </div>
     );
@@ -49,8 +44,8 @@ export function TableRowSkeleton({ cols = 4, className }: { cols?: number; class
     return (
         <div
             className={cn(
-                "flex items-center justify-between gap-4 py-3.5 px-4 border-b border-[var(--border-default)]",
-                className
+                "flex h-12 items-center justify-between gap-4 border-b border-border px-4",
+                className,
             )}
             aria-hidden="true"
         >
@@ -58,8 +53,8 @@ export function TableRowSkeleton({ cols = 4, className }: { cols?: number; class
                 <Skeleton
                     key={i}
                     className={cn(
-                        "h-4",
-                        i === 0 ? "w-36" : i === 1 ? "w-24" : "w-16"
+                        "h-3.5",
+                        i === 0 ? "w-36" : i === 1 ? "w-24" : "w-16",
                     )}
                 />
             ))}

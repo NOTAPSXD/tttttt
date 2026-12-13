@@ -3,9 +3,10 @@
  *
  * Accessibility:
  *  - role="alert" so screen readers announce it immediately on mount
- *  - variant="error" uses red; variant="success" uses green
+ *  - variant="error" uses semantic stopped/danger tokens; variant="success" uses running/success tokens
  */
 import { AlertCircle, CheckCircle2 } from "lucide-react";
+import { cn } from "@/app/components/ui/cn";
 
 export interface AuthAlertProps {
     variant: "error" | "success";
@@ -19,19 +20,17 @@ export function AuthAlert({ variant, message }: AuthAlertProps) {
         <div
             role="alert"
             aria-live="assertive"
-            className={[
-                "flex items-start gap-2.5 rounded-[4px] border px-3.5 py-3 text-[13px] leading-snug",
+            className={cn(
+                "flex items-start gap-2.5 rounded-sm border px-3.5 py-2.5 text-[13px] leading-snug",
                 isError
-                    ? "border-[var(--auth-danger)]/25 bg-[var(--auth-danger)]/[0.08] text-[var(--auth-danger)]"
-                    : "border-[var(--auth-success)]/25 bg-[var(--auth-success)]/[0.08] text-[var(--auth-success)]",
-            ]
-                .filter(Boolean)
-                .join(" ")}
+                    ? "border-status-stopped/25 bg-status-stopped-bg text-status-stopped"
+                    : "border-status-running/25 bg-status-running-bg text-status-running",
+            )}
         >
             {isError ? (
-                <AlertCircle className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             ) : (
-                <CheckCircle2 className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             )}
             <span className="font-medium">{message}</span>
         </div>

@@ -5,9 +5,9 @@
  *  - visible <label> associated via htmlFor/id
  *  - aria-describedby links error message
  *  - aria-invalid set on error
- *  - focus ring at 4.5:1 contrast
  */
 import { forwardRef, type InputHTMLAttributes } from "react";
+import { cn } from "@/app/components/ui/cn";
 
 export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement> {
     /** Visible label text */
@@ -27,7 +27,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
             <div className="flex flex-col gap-1.5">
                 <label
                     htmlFor={inputId}
-                    className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--auth-label)]"
+                    className="text-xs font-medium text-muted-foreground"
                 >
                     {label}
                 </label>
@@ -38,14 +38,12 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
                         id={inputId}
                         aria-invalid={error ? "true" : undefined}
                         aria-describedby={error ? errorId : undefined}
-                        className={[
-                            "auth-field",
-                            error ? "auth-field--error" : "",
-                            suffix ? "pr-10" : "",
-                            className ?? "",
-                        ]
-                            .filter(Boolean)
-                            .join(" ")}
+                        className={cn(
+                            "h-9 w-full rounded-sm bg-surface-sunken border border-border px-3 text-sm text-foreground placeholder:text-subtle-foreground transition-colors duration-150 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50",
+                            error && "border-status-stopped focus:border-status-stopped focus:ring-status-stopped/20",
+                            suffix && "pr-10",
+                            className,
+                        )}
                         {...props}
                     />
                     {suffix && (
@@ -56,7 +54,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
                 </div>
 
                 {error && (
-                    <p id={errorId} role="alert" className="text-[12px] text-[var(--auth-danger)] leading-snug">
+                    <p id={errorId} role="alert" className="text-xs text-status-stopped leading-snug">
                         {error}
                     </p>
                 )}

@@ -1,55 +1,86 @@
 import React from "react";
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { cn } from "@/app/components/ui/cn";
 
-export function cn(...inputs: ClassValue[]) {
-    return twMerge(clsx(inputs));
+export type CrateStatusTone =
+    | "online"
+    | "offline"
+    | "provisioning"
+    | "suspended"
+    | "muted"
+    | "warning"
+    | "running"
+    | "stopped"
+    | "pending";
+
+type NormalizedTone = "running" | "stopped" | "pending" | "suspended" | "muted";
+
+const toneClasses: Record<NormalizedTone, string> = {
+    running: "bg-status-running-bg text-status-running border-current/15",
+    stopped: "bg-status-stopped-bg text-status-stopped border-current/15",
+    pending: "bg-status-pending-bg text-status-pending border-current/15",
+    suspended: "bg-status-suspended-bg text-status-suspended border-current/15",
+    muted: "bg-surface-sunken text-muted-foreground border-border",
+};
+
+const dotClasses: Record<NormalizedTone, string> = {
+    running: "bg-status-running",
+    stopped: "bg-status-stopped",
+    pending: "bg-status-pending",
+    suspended: "bg-status-suspended",
+    muted: "bg-subtle-foreground",
+};
+
+export type BadgeVariant = "default" | "primary" | "running" | "stopped" | "pending" | "suspended";
+
+const badgeVariantClasses: Record<BadgeVariant, string> = {
+    default: "bg-surface-sunken text-muted-foreground border-border",
+    primary: "bg-primary-soft text-primary border-primary/20",
+    running: toneClasses.running,
+    stopped: toneClasses.stopped,
+    pending: toneClasses.pending,
+    suspended: toneClasses.suspended,
+};
+
+export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
+    variant?: BadgeVariant;
 }
 
-export type CrateStatusTone = "online" | "offline" | "provisioning" | "suspended" | "muted" | "warning";
-
-const toneClasses: Record<CrateStatusTone, string> = {
-    online:       "bg-[var(--success-tint)] text-[var(--status-success)] border-[var(--status-success)]",
-    offline:      "bg-[var(--danger-tint)] text-[var(--status-danger)] border-[var(--status-danger)]",
-    suspended:    "bg-[var(--warning-tint)] text-[var(--status-warning)] border-[var(--status-warning)]",
-    provisioning: "bg-[var(--info-tint)] text-[var(--status-info)] border-[var(--status-info)]",
-    warning:      "bg-[var(--warning-tint)] text-[var(--status-warning)] border-[var(--status-warning)]",
-    muted:        "bg-[var(--bg-elevated)] text-[var(--text-secondary)] border-[var(--border-default)]",
-};
-
-const dotClasses: Record<CrateStatusTone, string> = {
-    online:       "bg-[var(--status-success)]",
-    offline:      "bg-[var(--status-danger)]",
-    suspended:    "bg-[var(--status-warning)]",
-    provisioning: "bg-[var(--status-info)]",
-    warning:      "bg-[var(--status-warning)]",
-    muted:        "bg-[var(--text-muted)]",
-};
-
 export function Badge({
+    variant = "default",
     className,
     children,
-}: React.HTMLAttributes<HTMLSpanElement>) {
+    ...props
+}: BadgeProps) {
     return (
         <span
             className={cn(
-                "inline-flex items-center gap-1.5 rounded-[4px] border px-2 py-0.5 text-[11px] font-semibold uppercase tracking-[0.05em]",
-                toneClasses.muted,
+                "inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-[11px] font-medium tracking-wide",
+                badgeVariantClasses[variant],
                 className,
             )}
+            {...props}
         >
             {children}
         </span>
     );
 }
 
+function normalizeTone(tone: CrateStatusTone | "success" | "danger" | "info"): NormalizedTone {
+    if (tone === "running" || tone === "online" || tone === "success") return "running";
+    if (tone === "stopped" || tone === "offline" || tone === "danger") return "stopped";
+    if (tone === "pending" || tone === "provisioning" || tone === "info" || tone === "warning") return "pending";
+    if (tone === "suspended") return "suspended";
+    return "muted";
+}
+
 /**
- * Standard StatusBadge for CrateHost internal statuses:
- * Online, Offline, Provisioning, Suspended (plus generic muted/warning fallback)
+ * Standard StatusBadge for VirtFusion-style server & node states:
+ * Running, Stopped, Pending/Provisioning, Suspended, plus muted fallback.
  */
 export function StatusBadge({
     label,
     tone = "muted",
+    pulse = false,
     className,
 }: {
     label: string;
@@ -57,25 +88,28 @@ export function StatusBadge({
     pulse?: boolean;
     className?: string;
 }) {
-    // Normalization from legacy tones to CrateStatusTone
-    let normalizedTone: CrateStatusTone = "muted";
-    if (tone === "online" || tone === "success") normalizedTone = "online";
-    else if (tone === "offline" || tone === "danger") normalizedTone = "offline";
-    else if (tone === "provisioning" || tone === "info") normalizedTone = "provisioning";
-    else if (tone === "suspended" || tone === "warning") normalizedTone = "suspended";
+    const normalizedTone = normalizeTone(tone);
+    const shouldPulse = pulse && (normalizedTone === "running" || normalizedTone === "pending");
 
     return (
         <span
             className={cn(
-                "inline-flex select-none items-center gap-1.5 rounded-[4px] border px-2 py-0.5 text-[12px] font-medium",
+                "inline-flex select-none items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium",
                 toneClasses[normalizedTone],
                 className,
             )}
         >
-            <span
-                className={cn("h-1.5 w-1.5 shrink-0 rounded-full", dotClasses[normalizedTone])}
-                aria-hidden="true"
-            />
+            <span className="relative inline-flex h-1.5 w-1.5 shrink-0 items-center justify-center" aria-hidden="true">
+                {shouldPulse && (
+                    <span
+                        className={cn(
+                            "absolute inline-flex h-full w-full animate-ping rounded-full opacity-60 motion-reduce:hidden",
+                            dotClasses[normalizedTone],
+                        )}
+                    />
+                )}
+                <span className={cn("relative inline-flex h-1.5 w-1.5 rounded-full", dotClasses[normalizedTone])} />
+            </span>
             <span>{label}</span>
         </span>
     );

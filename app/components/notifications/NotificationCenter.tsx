@@ -4,16 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import { Bell, CheckCheck } from "lucide-react";
 import { useNotifications } from "@/app/contexts/NotificationContext";
 import { timeAgo } from "@/lib/clientserver";
-import type { ServerTone } from "@/lib/clientserver";
-import { StatusDot } from "@/app/components/ui/primitives";
+import { cn } from "@/app/components/ui/cn";
 
-function typeTone(type?: string): ServerTone {
+function statusDotClass(type?: string): string {
     switch (type) {
-        case "success": return "success";
-        case "error":   return "danger";
-        case "warning": return "warning";
-        case "info":    return "info";
-        default:        return "muted";
+        case "success":
+            return "bg-status-running";
+        case "error":
+            return "bg-status-stopped";
+        case "warning":
+            return "bg-status-pending";
+        case "info":
+            return "bg-primary";
+        default:
+            return "bg-subtle-foreground";
     }
 }
 
@@ -22,7 +26,6 @@ export default function NotificationCenter() {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
 
-    // Close on outside click
     useEffect(() => {
         if (!open) return;
         const handler = (e: MouseEvent) => {
@@ -34,7 +37,6 @@ export default function NotificationCenter() {
         return () => document.removeEventListener("mousedown", handler);
     }, [open]);
 
-    // Close on Escape key
     useEffect(() => {
         if (!open) return;
         const handler = (e: KeyboardEvent) => {
@@ -48,21 +50,21 @@ export default function NotificationCenter() {
 
     return (
         <div ref={ref} className="relative">
-            {/* Bell button with WCAG 44px tap target */}
             <button
+                type="button"
                 onClick={() => setOpen((prev) => !prev)}
-                className="relative flex h-11 w-11 items-center justify-center rounded-[8px] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:outline-none"
-                style={{
-                    border: "1px solid var(--border-default)",
-                }}
+                className={cn(
+                    "relative flex h-9 w-9 items-center justify-center rounded-sm border border-border bg-surface text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                    open && "bg-surface-hover border-border-strong text-foreground"
+                )}
                 aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
                 aria-expanded={open}
                 aria-haspopup="dialog"
             >
-                <Bell className="h-4 w-4" aria-hidden="true" />
+                <Bell className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
                 {badge && (
                     <span
-                        className="absolute top-2 right-2 flex h-4 min-w-[1rem] items-center justify-center rounded-full px-1 text-[9px] font-bold text-white leading-none bg-[var(--brand-primary)]"
+                        className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[9px] font-bold leading-none text-primary-foreground tabular-nums"
                         aria-hidden="true"
                     >
                         {badge}
@@ -70,35 +72,29 @@ export default function NotificationCenter() {
                 )}
             </button>
 
-            {/* Dropdown panel */}
             {open && (
                 <div
-                    className="absolute right-0 top-full mt-2 w-[340px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[8px] bg-[var(--bg-surface)] z-50  transition-all duration-150"
-                    style={{
-                        border: "1px solid var(--border-default)",
-                    }}
+                    className="absolute right-0 top-full z-50 mt-2 w-[340px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border border-border-strong bg-surface-elevated shadow-sm"
                     role="dialog"
                     aria-label="Notifications list"
                 >
                     {/* Header */}
-                    <div
-                        className="flex items-center justify-between px-4 py-3"
-                        style={{ borderBottom: "1px solid var(--border-default)" }}
-                    >
+                    <div className="flex items-center justify-between border-b border-border px-4 py-3">
                         <div className="flex items-center gap-2">
-                            <span className="text-[13px] font-semibold text-[var(--text-primary)]">
+                            <span className="text-[13px] font-semibold text-foreground">
                                 Notifications
                             </span>
                             {unreadCount > 0 && (
-                                <span className="rounded-full bg-[var(--brand-primary)]/15 px-2 py-0.5 text-[10px] font-semibold text-[var(--brand-primary)]">
+                                <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary tabular-nums">
                                     {unreadCount} unread
                                 </span>
                             )}
                         </div>
                         {unreadCount > 0 && (
                             <button
+                                type="button"
                                 onClick={markAllAsRead}
-                                className="flex items-center gap-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:outline-none rounded"
+                                className="flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                 aria-label="Mark all notifications as read"
                             >
                                 <CheckCheck className="h-3 w-3" aria-hidden="true" />
@@ -108,37 +104,63 @@ export default function NotificationCenter() {
                     </div>
 
                     {/* Notification Items */}
-                    <div className="max-h-[320px] overflow-y-auto divide-y divide-[var(--border-default)]">
+                    <div className="max-h-[320px] divide-y divide-border overflow-y-auto">
                         {notifications.length === 0 ? (
-                            <div className="flex flex-col items-center justify-center gap-2 py-8 text-center px-4">
-                                <Bell className="h-5 w-5 text-[var(--text-secondary)]" aria-hidden="true" />
-                                <p className="text-[12px] text-[var(--text-secondary)]">No notifications</p>
+                            <div className="flex flex-col items-center justify-center gap-2 px-4 py-8 text-center">
+                                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-sunken text-subtle-foreground">
+                                    <Bell className="h-4 w-4" aria-hidden="true" />
+                                </div>
+                                <p className="text-xs font-medium text-foreground">All caught up</p>
+                                <p className="text-[11px] text-subtle-foreground">
+                                    No notifications to show right now.
+                                </p>
                             </div>
                         ) : (
                             notifications.slice(0, 20).map((n) => (
                                 <button
                                     key={n.id}
-                                    onClick={() => { if (!n.read) markAsRead(n.id); }}
-                                    className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-[var(--bg-elevated)] transition-colors duration-150"
+                                    type="button"
+                                    onClick={() => {
+                                        if (!n.read) markAsRead(n.id);
+                                    }}
+                                    className={cn(
+                                        "flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-hover",
+                                        !n.read && "bg-primary-soft/30"
+                                    )}
                                 >
-                                    <span className="mt-1 shrink-0">
-                                        <StatusDot tone={typeTone(n.type)} />
-                                    </span>
+                                    <span
+                                        className={cn(
+                                            "mt-1.5 h-2 w-2 shrink-0 rounded-full",
+                                            statusDotClass(n.type)
+                                        )}
+                                        aria-hidden="true"
+                                    />
                                     <div className="min-w-0 flex-1">
-                                        <p className={`text-[12px] leading-tight truncate ${n.read ? "text-[var(--text-secondary)]" : "font-semibold text-[var(--text-primary)]"}`}>
+                                        <p
+                                            className={cn(
+                                                "truncate text-xs leading-tight",
+                                                n.read
+                                                    ? "font-normal text-muted-foreground"
+                                                    : "font-semibold text-foreground"
+                                            )}
+                                        >
                                             {n.title}
                                         </p>
-                                        <p className="mt-1 text-[11px] line-clamp-2 leading-relaxed text-[var(--text-secondary)]">
+                                        <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-muted-foreground">
                                             {n.message}
                                         </p>
                                     </div>
-                                    <div className="shrink-0 flex flex-col items-end gap-1.5 pt-0.5">
-                                        <span className="text-[10px] text-[var(--text-secondary)]">
-                                            {timeAgo(n.timestamp instanceof Date ? n.timestamp.toISOString() : n.timestamp)}
+                                    <div className="flex shrink-0 flex-col items-end gap-1.5 pt-0.5">
+                                        <span className="text-[10px] text-subtle-foreground tabular-nums">
+                                            {timeAgo(
+                                                n.timestamp instanceof Date
+                                                    ? n.timestamp.toISOString()
+                                                    : n.timestamp
+                                            )}
                                         </span>
                                         {!n.read && (
                                             <span
-                                                className="h-1.5 w-1.5 rounded-full bg-[var(--brand-primary)]"
+                                                className="h-1.5 w-1.5 rounded-full bg-primary"
                                                 aria-label="Unread"
                                             />
                                         )}

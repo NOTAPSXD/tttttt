@@ -36,14 +36,11 @@ export default function RegisterPage() {
 
     return (
         <div>
-            <div className="mb-8">
-                <h1
-                    className="text-[1.65rem] font-bold tracking-tight leading-tight mb-1.5"
-                    style={{ color: "var(--auth-text)" }}
-                >
+            <div className="mb-6 text-center">
+                <h1 className="text-xl font-semibold tracking-tight text-foreground">
                     Create account
                 </h1>
-                <p className="text-[14px]" style={{ color: "var(--auth-muted)" }}>
+                <p className="mt-1 text-sm text-muted-foreground">
                     Get started — it only takes a moment.
                 </p>
             </div>
@@ -94,21 +91,11 @@ export default function RegisterPage() {
                 </div>
             </form>
 
-            <p
-                className="mt-6 text-center text-[13px]"
-                style={{ color: "var(--auth-muted)" }}
-            >
+            <p className="mt-6 text-center text-[13px] text-muted-foreground">
                 Already have an account?{" "}
                 <Link
                     href="/login"
-                    className="font-medium transition-colors duration-150"
-                    style={{ color: "var(--auth-text)" }}
-                    onMouseEnter={(e) =>
-                        ((e.target as HTMLElement).style.color = "var(--auth-accent)")
-                    }
-                    onMouseLeave={(e) =>
-                        ((e.target as HTMLElement).style.color = "var(--auth-text)")
-                    }
+                    className="font-medium text-foreground transition-colors duration-150 hover:text-primary"
                 >
                     Sign in
                 </Link>

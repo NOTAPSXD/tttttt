@@ -32,8 +32,7 @@ function ResetForm() {
                 />
                 <Link
                     href="/forgot-password"
-                    className="mt-5 auth-btn flex items-center justify-center no-underline"
-                    style={{ textDecoration: "none" }}
+                    className="mt-5 inline-flex h-9 w-full items-center justify-center rounded-sm bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 >
                     Request new link
                 </Link>
@@ -80,8 +79,7 @@ function ResetForm() {
                 <AuthAlert variant="success" message="Password updated. Redirecting you to sign in…" />
                 <Link
                     href="/login"
-                    className="mt-5 auth-btn flex items-center justify-center no-underline"
-                    style={{ textDecoration: "none" }}
+                    className="mt-5 inline-flex h-9 w-full items-center justify-center rounded-sm bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 >
                     Sign in now
                 </Link>
@@ -135,41 +133,21 @@ export default function ResetPasswordPage() {
         <div>
             <Link
                 href="/login"
-                className="mb-8 inline-flex items-center gap-1.5 text-[13px] font-medium transition-colors duration-150"
-                style={{ color: "var(--auth-muted)" }}
-                onMouseEnter={(e) =>
-                    ((e.target as HTMLElement).style.color = "var(--auth-text)")
-                }
-                onMouseLeave={(e) =>
-                    ((e.target as HTMLElement).style.color = "var(--auth-muted)")
-                }
+                className="mb-6 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
             >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 Back to sign in
             </Link>
 
-            <div
-                className="mb-6 flex h-10 w-10 items-center justify-center rounded-[4px]"
-                style={{
-                    background: "rgba(59,130,246,0.10)",
-                    border: "1px solid var(--auth-border)",
-                }}
-            >
-                <KeyRound
-                    className="h-5 w-5"
-                    style={{ color: "var(--auth-accent)" }}
-                    aria-hidden="true"
-                />
+            <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-sm border border-primary/20 bg-primary-soft text-primary">
+                <KeyRound className="h-5 w-5" aria-hidden="true" />
             </div>
 
-            <div className="mb-8">
-                <h1
-                    className="text-[1.65rem] font-bold tracking-tight leading-tight mb-1.5"
-                    style={{ color: "var(--auth-text)" }}
-                >
+            <div className="mb-6">
+                <h1 className="text-xl font-semibold tracking-tight text-foreground">
                     Set new password
                 </h1>
-                <p className="text-[14px]" style={{ color: "var(--auth-muted)" }}>
+                <p className="mt-1 text-sm text-muted-foreground">
                     Choose a strong password — at least 8 characters.
                 </p>
             </div>
@@ -177,8 +155,7 @@ export default function ResetPasswordPage() {
             <Suspense
                 fallback={
                     <div
-                        className="h-11 w-full rounded-[4px]"
-                        style={{ background: "var(--auth-border)", opacity: 0.4 }}
+                        className="h-10 w-full animate-pulse rounded-sm bg-surface-sunken"
                         aria-label="Loading…"
                     />
                 }

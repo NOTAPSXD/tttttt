@@ -1,87 +1,44 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import axios from "axios";
 import {
     Play, Square, RotateCcw, Terminal, Power, RefreshCw, Key, Disc, ChevronLeft, Server, X,
-    Check, Settings, Shield, Wifi, HardDrive, AlertCircle, Info, Plus, ShieldCheck,
-    Download, Upload, Cpu, MemoryStick, Zap, Globe, Edit3, Activity, ArrowRight, Save, History, Lock, ShieldAlert
+    Check, Copy, Settings, Shield, Wifi, HardDrive, AlertCircle, Info, Plus, ShieldCheck,
+    Download, Upload, Cpu, MemoryStick, Zap, Globe, ArrowRight, Save, History, Lock, ShieldAlert
 } from "lucide-react";
-import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip as RechartsTooltip, CartesianGrid } from 'recharts';
+import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip as RechartsTooltip, CartesianGrid } from "recharts";
 import { useRouter } from "next/navigation";
 import { useNotifications } from "@/app/contexts/NotificationContext";
 import { useServerStream } from "@/app/hooks/useServerStream";
-import { motion, AnimatePresence } from "framer-motion";
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { cn } from "@/app/components/ui/cn";
+import { Button } from "@/app/components/ui/button";
+import { Badge, StatusBadge } from "@/app/components/ui/badge";
+import { ConfirmDialog } from "@/app/components/ui/dialog";
+import { ResourceBar } from "@/app/components/ui/progress";
+import { StatusDot } from "@/app/components/ui/primitives";
 
-function cn(...inputs: ClassValue[]) {
-    return twMerge(clsx(inputs));
-}
+type PowerAction = "boot" | "restart" | "shutdown" | "powerOff";
 
-const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-        opacity: 1,
-        transition: {
-            staggerChildren: 0.1,
-            delayChildren: 0.1
-        }
-    }
-} as const;
+const POWER_LABELS: Record<PowerAction, string> = {
+    boot: "Starting",
+    restart: "Restarting",
+    shutdown: "Stopping",
+    powerOff: "Force Stopping",
+};
 
-const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-        opacity: 1,
-        y: 0,
-        transition: {
-            type: "spring",
-            stiffness: 100,
-            damping: 15
-        }
-    }
-} as const;
-
-// --- Types ---
-interface VFData {
-    name: string;
-    hostname: string;
-    memory: string;
-    state?: {
-        status: string;
-        running: boolean;
-        cpu: string;
-        memory?: string;
-        network: {
-            primary: {
-                traffic: {
-                    rx: number;
-                    tx: number;
-                    total: number;
-                }
-            }
-        }
-    };
-    storage?: { capacity: string, primary: boolean }[];
-    network?: {
-        primary: {
-            ipv4: { address: string, gateway?: string, netmask?: string }[];
-            limit?: string;
-        }
-    };
-}
-
-export default function ServerControl({ initialVfData, serverId }: { initialVfData: any, serverId: string }) {
-    const { data: vfData, error: streamError, status: streamStatus } = useServerStream(serverId, initialVfData);
+export default function ServerControl({ initialVfData, serverId }: { initialVfData: any; serverId: string }) {
+    const { data: vfData, status: streamStatus } = useServerStream(serverId, initialVfData);
     const [loadingAction, setLoadingAction] = useState("");
     const [activeTab, setActiveTab] = useState("overview");
-    const [cpuHistory, setCpuHistory] = useState<any[]>([]);
-    const [memHistory, setMemHistory] = useState<any[]>([]);
+    const [cpuHistory, setCpuHistory] = useState<Array<{ time: string; value: number }>>([]);
+    const [memHistory, setMemHistory] = useState<Array<{ time: string; value: number }>>([]);
     const [resetModalOpen, setResetModalOpen] = useState(false);
     const [newPassword, setNewPassword] = useState("");
-    const [newHostname, setNewHostname] = useState(initialVfData.hostname);
-    const [newServerName, setNewServerName] = useState(initialVfData.name);
+    const [newHostname, setNewHostname] = useState(initialVfData.hostname || "");
+    const [newServerName, setNewServerName] = useState(initialVfData.name || "");
+    const [copiedIp, setCopiedIp] = useState(false);
+    const [confirmPowerAction, setConfirmPowerAction] = useState<PowerAction | null>(null);
     const router = useRouter();
     const { showNotification } = useNotifications();
 
@@ -89,42 +46,54 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
     useEffect(() => {
         if (!vfData) return;
 
-        const timestamp = new Date().toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        const cpuVal = vfData.state?.cpu ? parseFloat(vfData.state.cpu.replace(" %", "")) : 0;
+        const timestamp = new Date().toLocaleTimeString("en-US", {
+            hour12: false,
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit",
+        });
+        const cpuVal = vfData.state?.cpu ? parseFloat(String(vfData.state.cpu).replace(" %", "")) : 0;
 
         let memVal = 0;
         if (vfData.state?.memory) {
-            const memStr = vfData.state.memory;
+            const memStr = String(vfData.state.memory);
             if (memStr.includes("%")) {
                 memVal = parseFloat(memStr.replace(" %", ""));
             } else if (memStr.includes("MB")) {
                 const used = parseFloat(memStr.replace(" MB", ""));
-                const total = parseInt(vfData.memory || "1024");
-                memVal = (used / total) * 100;
+                const total = parseInt(vfData.memory || "1024", 10);
+                memVal = total > 0 ? (used / total) * 100 : 0;
             }
         }
 
-        setCpuHistory(prev => [...prev.slice(-19), { time: timestamp, value: cpuVal }]);
-        setMemHistory(prev => [...prev.slice(-19), { time: timestamp, value: memVal }]);
+        setCpuHistory((prev) => [...prev.slice(-19), { time: timestamp, value: Number.isFinite(cpuVal) ? cpuVal : 0 }]);
+        setMemHistory((prev) => [...prev.slice(-19), { time: timestamp, value: Number.isFinite(memVal) ? memVal : 0 }]);
     }, [vfData]);
 
     // --- Handlers ---
-    const handlePower = async (action: string) => {
+    const handlePower = async (action: PowerAction) => {
         setLoadingAction(action);
         try {
             await axios.post(`/api/vps/${serverId}/power`, { action });
             showNotification({
-                type: 'success',
-                title: 'Infrastructure Command',
+                type: "success",
+                title: "Infrastructure Command",
                 message: `${action.toUpperCase()} command successfully executed on node.`,
                 serverId,
                 serverName: vfData.name,
             });
         } catch (e: any) {
             const errorMsg = e.response?.data?.error || "Power Command Refused";
-            showNotification({ type: 'error', title: 'Command Failure', message: errorMsg, serverId, serverName: vfData.name });
+            showNotification({
+                type: "error",
+                title: "Command Failure",
+                message: errorMsg,
+                serverId,
+                serverName: vfData.name,
+            });
         } finally {
             setLoadingAction("");
+            setConfirmPowerAction(null);
         }
     };
 
@@ -133,28 +102,55 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
         try {
             const res = await axios.post(`/api/vps/${serverId}/reset-password`);
             setNewPassword(res.data.expectedPassword);
-            showNotification({ type: 'success', title: 'Security Event', message: 'Root credentials successfully regenerated.' });
-        } catch (e: any) {
-            showNotification({ type: 'error', title: 'Reset Blocked', message: 'Credential regeneration failed security checks.' });
+            showNotification({
+                type: "success",
+                title: "Security Event",
+                message: "Root credentials successfully regenerated.",
+            });
+        } catch {
+            showNotification({
+                type: "error",
+                title: "Reset Blocked",
+                message: "Credential regeneration failed security checks.",
+            });
         } finally {
             setLoadingAction("");
         }
-    }
+    };
 
     const handleUpdateSettings = async () => {
         setLoadingAction("settings");
         try {
             await axios.patch(`/api/vps/${serverId}/settings`, {
                 name: newServerName.trim(),
-                hostname: newHostname.trim()
+                hostname: newHostname.trim(),
             });
-            showNotification({ type: 'success', title: 'Profile Updated', message: 'Server configuration updated successfully.' });
-        } catch (e: any) {
-            showNotification({ type: 'error', title: 'Update Failed', message: 'Could not synchronize configuration changes.' });
+            showNotification({
+                type: "success",
+                title: "Profile Updated",
+                message: "Server configuration updated successfully.",
+            });
+        } catch {
+            showNotification({
+                type: "error",
+                title: "Update Failed",
+                message: "Could not synchronize configuration changes.",
+            });
         } finally {
             setLoadingAction("");
         }
-    }
+    };
+
+    const handleCopyIp = async () => {
+        if (!ip || ip === "Provisioning...") return;
+        try {
+            await navigator.clipboard.writeText(ip);
+            setCopiedIp(true);
+            setTimeout(() => setCopiedIp(false), 1800);
+        } catch {
+            // Clipboard API unavailable
+        }
+    };
 
     // --- Calculations ---
     const inbound = (vfData.state?.network?.primary?.traffic?.rx || 0) / (1024 * 1024 * 1024);
@@ -163,909 +159,973 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
 
     let allowance = 4000;
     if (vfData.network?.primary?.limit) {
-        const limitStr = vfData.network.primary.limit;
+        const limitStr = String(vfData.network.primary.limit);
         if (limitStr.includes("GB")) allowance = parseFloat(limitStr.replace(" GB", ""));
     }
     const netPercent = allowance > 0 ? Math.min((totalNet / allowance) * 100, 100) : 0;
 
-    const currentCpu = vfData.state?.cpu ? parseFloat(vfData.state.cpu.replace(" %", "")) : 0;
+    const currentCpu = vfData.state?.cpu ? parseFloat(String(vfData.state.cpu).replace(" %", "")) : 0;
     const currentMem = memHistory.length > 0 ? memHistory[memHistory.length - 1].value : 0;
-    const ip = initialVfData.network?.primary?.ipv4?.[0]?.address || "Provisioning...";
+    const primaryNet = initialVfData.network?.primary?.ipv4?.[0];
+    const ip = primaryNet?.address || "Provisioning...";
+    const isRunning = !!vfData.state?.running;
+    const isPowerBusy = loadingAction === "boot" || loadingAction === "restart" || loadingAction === "shutdown" || loadingAction === "powerOff";
 
-    // --- Styles ---
-    // --- Styles ---
-    const cardClass = "bg-[var(--bg-canvas)]/80  border border-zinc-800/60 rounded-[6px] overflow-hidden transition-all duration-300 hover:border-zinc-700/80 group  ";
-    const subTextClass = "text-[10px] font-bold text-zinc-500 uppercase tracking-wider";
+    const tabs = [
+        { id: "overview", label: "Overview" },
+        { id: "network", label: "Network / IPs" },
+        { id: "storage", label: "Storage / Backups" },
+        { id: "security", label: "Security" },
+        { id: "settings", label: "Settings" },
+    ];
 
     return (
-        <div className="min-h-screen bg-[var(--bg-canvas)] text-zinc-300 font-sans selection:bg-blue-600 selection:text-white">
-            {/* Subtle Gradient Background */}
-            <div className="fixed inset-0 overflow-hidden pointer-events-none">
-                <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-blue-600/5 blur-[120px] rounded-full opacity-40" />
-                <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-zinc-800/10 blur-[100px] rounded-full opacity-30" />
-            </div>
+        <div className="min-h-screen bg-canvas text-foreground font-sans">
+            <div className="max-w-[1400px] mx-auto px-4 lg:px-6 py-6 space-y-6">
+                {/* 1. Top Summary Header Card */}
+                <header className="bg-surface border border-border rounded-md p-5 space-y-4">
+                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        {/* Left: Identity & Meta */}
+                        <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                size="icon"
+                                onClick={() => router.back()}
+                                aria-label="Go back"
+                                className="shrink-0"
+                            >
+                                <ChevronLeft className="w-4 h-4" />
+                            </Button>
 
-            {/* Main Wrapper */}
-            <div className="max-w-[1400px] mx-auto px-6 py-8 relative z-10 space-y-8">
+                            <div className="min-w-0 space-y-1">
+                                <div className="flex flex-wrap items-center gap-2.5">
+                                    <h1 className="text-lg font-semibold text-foreground tracking-tight truncate">
+                                        {vfData.name || vfData.hostname || "VPS Instance"}
+                                    </h1>
+                                    <span className="text-[11px] font-mono text-muted-foreground bg-surface-sunken border border-border px-2 py-0.5 rounded-sm">
+                                        {serverId}
+                                    </span>
+                                    <StatusBadge
+                                        label={isRunning ? "Running" : "Stopped"}
+                                        tone={isRunning ? "running" : "stopped"}
+                                        pulse={isRunning}
+                                    />
+                                    {isPowerBusy && (
+                                        <StatusBadge
+                                            label={`Queued -> ${POWER_LABELS[loadingAction as PowerAction] || loadingAction}...`}
+                                            tone="pending"
+                                            pulse
+                                        />
+                                    )}
+                                </div>
 
-                {/* Simplified Header */}
-                <header className="flex items-center justify-between">
-                    <div className="flex items-center gap-5">
-                        <button
-                            onClick={() => router.back()}
-                            className="w-10 h-10 flex items-center justify-center bg-zinc-900/50 border border-zinc-800 rounded-[6px] text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all"
-                        >
-                            <ChevronLeft className="w-5 h-5" />
-                        </button>
-
-                        <div>
-                            <div className="flex items-center gap-3">
-                                <h1 className="text-xl font-bold text-white tracking-tight">{vfData.name}</h1>
-                                <StatusBadge status={vfData.state?.status} running={vfData.state?.running} />
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                    <button
+                                        type="button"
+                                        onClick={handleCopyIp}
+                                        className="inline-flex items-center gap-1.5 font-mono text-foreground bg-surface-sunken hover:bg-surface-hover border border-border px-2 py-0.5 rounded-sm transition-colors"
+                                        title="Copy IPv4 address"
+                                    >
+                                        <span>{ip}</span>
+                                        {copiedIp ? (
+                                            <Check className="w-3 h-3 text-status-running" />
+                                        ) : (
+                                            <Copy className="w-3 h-3 text-subtle-foreground" />
+                                        )}
+                                    </button>
+                                    {vfData.hostname && (
+                                        <>
+                                            <span className="text-border-strong">&bull;</span>
+                                            <span className="font-mono text-xs text-muted-foreground">
+                                                {vfData.hostname}
+                                            </span>
+                                        </>
+                                    )}
+                                    <span className="text-border-strong">&bull;</span>
+                                    <span className="inline-flex items-center gap-1.5 text-[11px]">
+                                        <StatusDot
+                                            tone={streamStatus === "connected" ? "running" : "pending"}
+                                            pulse={streamStatus !== "connected"}
+                                        />
+                                        {streamStatus === "connected" ? "Live Telemetry" : "Connecting..."}
+                                    </span>
+                                </div>
                             </div>
-                            <div className="flex items-center gap-2 mt-1">
-                                <span className="text-xs font-mono text-zinc-500">{ip}</span>
-                                <span className="text-zinc-700">•</span>
-                                <span className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest">{vfData.hostname}</span>
-                            </div>
+                        </div>
+
+                        {/* Right: Power & Console Action Toolbar */}
+                        <div className="flex flex-wrap items-center gap-2 shrink-0">
+                            <Button
+                                type="button"
+                                variant="success"
+                                size="sm"
+                                disabled={isRunning || isPowerBusy}
+                                loading={loadingAction === "boot"}
+                                onClick={() => handlePower("boot")}
+                            >
+                                {loadingAction === "boot" ? (
+                                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                    <Play className="w-3.5 h-3.5" />
+                                )}
+                                Start
+                            </Button>
+
+                            <Button
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                disabled={!isRunning || isPowerBusy}
+                                loading={loadingAction === "restart"}
+                                onClick={() => handlePower("restart")}
+                            >
+                                <RotateCcw className={cn("w-3.5 h-3.5", loadingAction === "restart" && "animate-spin")} />
+                                Restart
+                            </Button>
+
+                            <Button
+                                type="button"
+                                variant="danger"
+                                size="sm"
+                                disabled={!isRunning || isPowerBusy}
+                                loading={loadingAction === "shutdown"}
+                                onClick={() => setConfirmPowerAction("shutdown")}
+                            >
+                                <Square className="w-3.5 h-3.5" />
+                                Stop
+                            </Button>
+
+                            <Button
+                                type="button"
+                                variant="danger"
+                                size="sm"
+                                disabled={!isRunning || isPowerBusy}
+                                loading={loadingAction === "powerOff"}
+                                onClick={() => setConfirmPowerAction("powerOff")}
+                            >
+                                <Power className="w-3.5 h-3.5" />
+                                Force Stop
+                            </Button>
+
+                            <div className="h-5 w-px bg-border mx-0.5 hidden sm:block" />
+
+                            <Button
+                                type="button"
+                                variant="primary"
+                                size="sm"
+                                onClick={() => window.open(`/api/vps/${serverId}/vnc`, "_blank")}
+                            >
+                                <Terminal className="w-3.5 h-3.5" />
+                                VNC Console
+                            </Button>
+
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => window.location.reload()}
+                                title="Refresh telemetry"
+                                aria-label="Refresh telemetry"
+                            >
+                                <RefreshCw className={cn("w-4 h-4", loadingAction ? "animate-spin" : "")} />
+                            </Button>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-4">
-                        <div className={cn(
-                            "px-4 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest border flex items-center gap-2 transition-all",
-                            streamStatus === 'connected'
-                                ? "bg-emerald-500/5 border-emerald-500/20 text-emerald-400"
-                                : "bg-amber-500/5 border-amber-500/20 text-amber-400"
-                        )}>
-                            <div className={cn(
-                                "w-1.5 h-1.5 rounded-full",
-                                streamStatus === 'connected' ? "bg-emerald-500" : "bg-amber-500 animate-pulse"
-                            )} />
-                            {streamStatus === 'connected' ? "Live Telemetry" : "Connecting..."}
-                        </div>
-                        <button
-                            onClick={() => window.location.reload()}
-                            className="p-2.5 bg-zinc-900 border border-zinc-800 rounded-[6px] text-zinc-500 hover:text-white transition-all"
-                        >
-                            <RefreshCw className={cn("w-4 h-4", loadingAction ? "animate-spin" : "")} />
-                        </button>
-                    </div>
+                    {/* 2. Sub-Navigation Tabs */}
+                    <nav className="flex items-center gap-1 border-t border-border pt-3 -mb-5 overflow-x-auto">
+                        {tabs.map((tab) => {
+                            const isActive = activeTab === tab.id;
+                            return (
+                                <button
+                                    key={tab.id}
+                                    type="button"
+                                    onClick={() => setActiveTab(tab.id)}
+                                    className={cn(
+                                        "px-3.5 py-2.5 text-xs font-medium whitespace-nowrap border-b-2 transition-colors",
+                                        isActive
+                                            ? "border-primary text-foreground"
+                                            : "border-transparent text-muted-foreground hover:text-foreground",
+                                    )}
+                                >
+                                    {tab.label}
+                                </button>
+                            );
+                        })}
+                    </nav>
                 </header>
 
-                {/* Refined Tabs */}
-                <div className="flex items-center gap-1 bg-zinc-900/40 p-1 rounded-[6px] border border-zinc-800/50 w-fit relative">
-                    {['Overview', 'Network', 'Storage', 'Security', 'Settings'].map(tab => {
-                        const isActive = activeTab === tab.toLowerCase();
-                        return (
-                            <button
-                                key={tab}
-                                onClick={() => setActiveTab(tab.toLowerCase())}
-                                className={cn(
-                                    "px-5 py-2 text-[11px] font-bold uppercase tracking-wider rounded-[4px] transition-all relative z-10",
-                                    isActive
-                                        ? "text-white"
-                                        : "text-zinc-500 hover:text-zinc-300"
-                                )}
-                            >
-                                {isActive && (
-                                    <motion.div
-                                        layoutId="activeTabGlow"
-                                        className="absolute inset-0 bg-zinc-800/80 rounded-[4px] -z-10"
-                                        transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                                    />
-                                )}
-                                {tab}
-                            </button>
-                        )
-                    })}
-                </div>
-                <main className="relative">
-                    <AnimatePresence mode="wait">
-                        {activeTab === 'overview' && (
-                            <motion.div
-                                key="overview"
-                                variants={containerVariants}
-                                initial="hidden"
-                                animate="visible"
-                                exit="hidden"
-                                className="space-y-8"
-                            >
-                                {/* Top Stats Bar */}
-                                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                                    <MetricCard label="CPU Usage" value={currentCpu.toFixed(1)} unit="%" icon={<Cpu className="w-4 h-4 text-blue-400" />} trend={cpuHistory} color="var(--brand-primary)" />
-                                    <MetricCard label="Memory Usage" value={currentMem.toFixed(1)} unit="%" icon={<MemoryStick className="w-4 h-4 text-purple-400" />} trend={memHistory} color="#a855f7" />
-                                    <SimpleMetricCard label="Inbound" value={inbound.toFixed(2)} unit="GB" icon={<Download className="w-4 h-4 text-emerald-400" />} color="emerald" />
-                                    <SimpleMetricCard label="Outbound" value={outbound.toFixed(2)} unit="GB" icon={<Upload className="w-4 h-4 text-blue-400" />} color="blue" />
-                                </div>
+                {/* 3. Tab Content */}
+                <main>
+                    {activeTab === "overview" && (
+                        <div className="space-y-6">
+                            {/* Top Metric Cards */}
+                            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                                <MetricCard
+                                    label="CPU Usage"
+                                    value={currentCpu.toFixed(1)}
+                                    unit="%"
+                                    icon={<Cpu className="w-4 h-4 text-primary" />}
+                                    trend={cpuHistory}
+                                    color="var(--accent-primary)"
+                                />
+                                <MetricCard
+                                    label="Memory Usage"
+                                    value={currentMem.toFixed(1)}
+                                    unit="%"
+                                    icon={<MemoryStick className="w-4 h-4 text-status-pending" />}
+                                    trend={memHistory}
+                                    color="var(--status-pending)"
+                                />
+                                <SimpleMetricCard
+                                    label="Inbound Traffic"
+                                    value={inbound.toFixed(2)}
+                                    unit="GB"
+                                    icon={<Download className="w-4 h-4 text-status-running" />}
+                                />
+                                <SimpleMetricCard
+                                    label="Outbound Traffic"
+                                    value={outbound.toFixed(2)}
+                                    unit="GB"
+                                    icon={<Upload className="w-4 h-4 text-primary" />}
+                                />
+                            </div>
 
-                                <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                                    {/* Left Side: Controls & Specs */}
-                                    <div className="lg:col-span-4 space-y-8">
-                                        {/* Power Grid */}
-                                        <div className={cardClass}>
-                                            <div className="p-5 border-b border-zinc-800/50 flex justify-between items-center bg-zinc-900/20">
-                                                <h3 className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Power Operations</h3>
-                                                <span className={cn("text-[9px] font-bold px-2 py-0.5 rounded-full", vfData.state?.running ? "bg-emerald-500/10 text-emerald-500" : "bg-red-500/10 text-red-500")}>
-                                                    {vfData.state?.running ? "RUNNING" : "STOPPED"}
+                            {/* Split Grid: Left (2/3) Telemetry Charts, Right (1/3) Spec Well */}
+                            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                                {/* Left: Live Telemetry Charts & Bandwidth */}
+                                <div className="lg:col-span-2 space-y-6">
+                                    {/* CPU Telemetry Chart */}
+                                    <div className="bg-surface border border-border rounded-md overflow-hidden">
+                                        <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+                                            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                                CPU &amp; Memory Telemetry
+                                            </h2>
+                                            <div className="flex items-center gap-4 text-[11px] font-medium text-muted-foreground">
+                                                <span className="inline-flex items-center gap-1.5">
+                                                    <span className="w-2 h-2 rounded-full bg-primary" />
+                                                    CPU ({currentCpu.toFixed(1)}%)
+                                                </span>
+                                                <span className="inline-flex items-center gap-1.5">
+                                                    <span className="w-2 h-2 rounded-full bg-status-pending" />
+                                                    RAM ({currentMem.toFixed(1)}%)
                                                 </span>
                                             </div>
-                                            <div className="p-5 grid grid-cols-2 gap-3">
-                                                <PowerBtn label="Start" icon={<Play />} active={!vfData.state?.running} loading={loadingAction === 'boot'} onClick={() => handlePower('boot')} />
-                                                <PowerBtn label="Restart" icon={<RotateCcw />} active={!!vfData.state?.running} loading={loadingAction === 'restart'} onClick={() => handlePower('restart')} />
-                                                <PowerBtn label="Stop" icon={<Square />} active={!!vfData.state?.running} loading={loadingAction === 'shutdown'} onClick={() => handlePower('shutdown')} danger />
-                                                <PowerBtn label="Kill" icon={<Power />} active={!!vfData.state?.running} loading={loadingAction === 'powerOff'} onClick={() => handlePower('powerOff')} danger />
+                                        </div>
+                                        <div className="p-5">
+                                            <div className="h-[260px] w-full">
+                                                <ResponsiveContainer width="100%" height="100%">
+                                                    <AreaChart data={cpuHistory.length ? cpuHistory : [{ time: "00:00:00", value: 0 }]}>
+                                                        <defs>
+                                                            <linearGradient id="vfCpuGrad" x1="0" y1="0" x2="0" y2="1">
+                                                                <stop offset="5%" stopColor="var(--accent-primary)" stopOpacity={0.18} />
+                                                                <stop offset="95%" stopColor="var(--accent-primary)" stopOpacity={0} />
+                                                            </linearGradient>
+                                                        </defs>
+                                                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border-default)" vertical={false} />
+                                                        <XAxis
+                                                            dataKey="time"
+                                                            stroke="var(--text-muted)"
+                                                            fontSize={10}
+                                                            tickLine={false}
+                                                            axisLine={false}
+                                                        />
+                                                        <YAxis
+                                                            domain={[0, 100]}
+                                                            stroke="var(--text-muted)"
+                                                            fontSize={10}
+                                                            tickFormatter={(val) => `${val}%`}
+                                                            tickLine={false}
+                                                            axisLine={false}
+                                                            width={36}
+                                                        />
+                                                        <RechartsTooltip
+                                                            contentStyle={{
+                                                                backgroundColor: "var(--bg-elevated)",
+                                                                border: "1px solid var(--border-strong)",
+                                                                borderRadius: "6px",
+                                                                fontSize: "12px",
+                                                                color: "var(--text-primary)",
+                                                            }}
+                                                            itemStyle={{ color: "var(--text-primary)", fontWeight: 600 }}
+                                                            labelStyle={{ color: "var(--text-muted)", marginBottom: "2px" }}
+                                                        />
+                                                        <Area
+                                                            type="monotone"
+                                                            dataKey="value"
+                                                            name="CPU"
+                                                            stroke="var(--accent-primary)"
+                                                            fillOpacity={1}
+                                                            fill="url(#vfCpuGrad)"
+                                                            strokeWidth={1.5}
+                                                        />
+                                                    </AreaChart>
+                                                </ResponsiveContainer>
                                             </div>
                                         </div>
+                                    </div>
 
-                                        {/* Quick Info */}
-                                        <div className={cardClass}>
-                                            <div className="p-5 border-b border-zinc-800/50 bg-zinc-900/20">
-                                                <h3 className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">System Information</h3>
+                                    {/* Network Transfer Card */}
+                                    <div className="bg-surface border border-border rounded-md p-5 space-y-4">
+                                        <div className="flex items-end justify-between gap-4">
+                                            <div>
+                                                <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                                                    Monthly Bandwidth Transfer
+                                                </p>
+                                                <div className="flex items-baseline gap-2 mt-1">
+                                                    <span className="text-2xl font-semibold font-mono tabular-nums text-foreground">
+                                                        {totalNet.toFixed(2)} GB
+                                                    </span>
+                                                    <span className="text-xs font-mono text-muted-foreground">
+                                                        / {allowance} GB
+                                                    </span>
+                                                </div>
                                             </div>
-                                            <div className="p-5 space-y-4">
-                                                <InfoRow label="Cores" value={initialVfData.state?.cpu_count || "2"} icon={<Cpu className="w-3.5 h-3.5" />} />
-                                                <InfoRow label="Memory" value={initialVfData.memory ? `${parseInt(initialVfData.memory)} MB` : "1024 MB"} icon={<MemoryStick className="w-3.5 h-3.5" />} />
-                                                <InfoRow label="Storage" value={initialVfData.storage?.[0]?.capacity || "25 GB"} icon={<HardDrive className="w-3.5 h-3.5" />} />
-                                                <InfoRow label="Network" value={`${allowance} GB / Month`} icon={<Wifi className="w-3.5 h-3.5" />} />
-                                            </div>
+                                            <span className="text-xs font-mono tabular-nums font-medium text-muted-foreground">
+                                                {netPercent.toFixed(1)}% Used
+                                            </span>
                                         </div>
 
-                                        {/* Quick Actions */}
-                                        <div className="space-y-3">
-                                            <button
-                                                onClick={() => window.open(`/api/vps/${serverId}/vnc`, '_blank')}
-                                                className="w-full flex items-center justify-between p-4 bg-zinc-900 border border-zinc-800 rounded-[6px] hover:bg-zinc-800 transition-all group"
+                                        <ResourceBar value={netPercent} />
+
+                                        <div className="grid grid-cols-2 gap-4 pt-3 border-t border-border">
+                                            <div className="flex items-center gap-3">
+                                                <div className="p-2 bg-status-running-bg rounded-sm text-status-running">
+                                                    <Download className="w-4 h-4" />
+                                                </div>
+                                                <div>
+                                                    <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                                                        Received
+                                                    </p>
+                                                    <p className="text-sm font-mono tabular-nums font-semibold text-foreground">
+                                                        {inbound.toFixed(2)} GB
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <div className="flex items-center gap-3">
+                                                <div className="p-2 bg-primary-soft rounded-sm text-primary">
+                                                    <Upload className="w-4 h-4" />
+                                                </div>
+                                                <div>
+                                                    <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                                                        Transmitted
+                                                    </p>
+                                                    <p className="text-sm font-mono tabular-nums font-semibold text-foreground">
+                                                        {outbound.toFixed(2)} GB
+                                                    </p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Right: Inset Spec Well & Quick Actions */}
+                                <div className="lg:col-span-1 space-y-6">
+                                    <div className="bg-surface border border-border rounded-md overflow-hidden">
+                                        <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+                                            <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                                Instance Specifications
+                                            </h2>
+                                            <Server className="w-4 h-4 text-subtle-foreground" />
+                                        </div>
+                                        <div className="p-4 space-y-3">
+                                            <div className="bg-surface-sunken border border-border rounded-sm p-3 font-mono text-xs space-y-2.5">
+                                                <SpecRow label="vCPU" value={`${initialVfData.state?.cpu_count || initialVfData.cpu || "2"} Cores`} />
+                                                <SpecRow label="Memory" value={initialVfData.memory ? `${parseInt(initialVfData.memory, 10)} MB` : "1024 MB"} />
+                                                <SpecRow label="NVMe Storage" value={initialVfData.storage?.[0]?.capacity || "25 GB"} />
+                                                <SpecRow label="Bandwidth" value={`${allowance} GB / mo`} />
+                                                <div className="border-t border-border my-2" />
+                                                <SpecRow label="IPv4" value={ip} />
+                                                <SpecRow label="Gateway" value={primaryNet?.gateway || "N/A"} />
+                                                <SpecRow label="Netmask" value={primaryNet?.netmask || "N/A"} />
+                                                <SpecRow label="Hostname" value={vfData.hostname || "N/A"} />
+                                            </div>
+
+                                            <Button
+                                                type="button"
+                                                variant="secondary"
+                                                size="md"
+                                                className="w-full justify-between"
+                                                onClick={() => window.open(`/api/vps/${serverId}/vnc`, "_blank")}
                                             >
-                                                <div className="flex items-center gap-3">
-                                                    <Terminal className="w-4 h-4 text-zinc-500 group-hover:text-blue-400" />
-                                                    <span className="text-xs font-bold text-zinc-300">VNC Console</span>
-                                                </div>
-                                                <ArrowRight className="w-3.5 h-3.5 text-zinc-700 group-hover:text-white group-hover:translate-x-1 transition-all" />
-                                            </button>
-                                        </div>
-                                    </div>
-
-                                    {/* Right Side: Analytics */}
-                                    <div className="lg:col-span-8 space-y-8">
-                                        {/* Main Chart Card */}
-                                        <div className={cardClass}>
-                                            <div className="p-5 border-b border-zinc-800/50 bg-zinc-900/20 flex justify-between items-center">
-                                                <h3 className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Performance Metrics</h3>
-                                                <div className="flex gap-4">
-                                                    <div className="flex items-center gap-1.5">
-                                                        <div className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                                                        <span className="text-[9px] font-bold text-zinc-500 uppercase">CPU</span>
-                                                    </div>
-                                                    <div className="flex items-center gap-1.5">
-                                                        <div className="w-1.5 h-1.5 rounded-full bg-purple-500" />
-                                                        <span className="text-[9px] font-bold text-zinc-500 uppercase">MEM</span>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div className="p-6">
-                                                <div className="h-[320px] w-full">
-                                                    <ResponsiveContainer width="100%" height="100%">
-                                                        <AreaChart data={cpuHistory}>
-                                                            <defs>
-                                                                <linearGradient id="cpuGrad" x1="0" y1="0" x2="0" y2="1">
-                                                                    <stop offset="5%" stopColor="var(--brand-primary)" stopOpacity={0.1} />
-                                                                    <stop offset="95%" stopColor="var(--brand-primary)" stopOpacity={0} />
-                                                                </linearGradient>
-                                                            </defs>
-                                                            <CartesianGrid strokeDasharray="3 3" stroke="#1f2937" vertical={false} />
-                                                            <XAxis dataKey="time" hide />
-                                                            <YAxis domain={[0, 100]} hide />
-                                                            <RechartsTooltip
-                                                                contentStyle={{ backgroundColor: 'var(--bg-canvas)', border: '1px solid var(--border-default)', borderRadius: '12px', fontSize: '10px' }}
-                                                                itemStyle={{ color: '#fff', fontWeight: 'bold' }}
-                                                            />
-                                                            <Area type="monotone" dataKey="value" stroke="var(--brand-primary)" fillOpacity={1} fill="url(#cpuGrad)" strokeWidth={2} />
-                                                        </AreaChart>
-                                                    </ResponsiveContainer>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        {/* Bandwidth Card */}
-                                        <div className={cardClass}>
-                                            <div className="p-6">
-                                                <div className="flex justify-between items-end mb-6">
-                                                    <div>
-                                                        <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Network Transfer</p>
-                                                        <div className="flex items-baseline gap-2 mt-2">
-                                                            <span className="text-3xl font-bold text-white tracking-tight">{totalNet.toFixed(1)}</span>
-                                                            <span className="text-xs font-bold text-zinc-600">/ {allowance} GB</span>
-                                                        </div>
-                                                    </div>
-                                                    <div className="text-right">
-                                                        <span className="text-xs font-bold text-zinc-400">{netPercent.toFixed(1)}% Used</span>
-                                                    </div>
-                                                </div>
-
-                                                <div className="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800">
-                                                    <motion.div
-                                                        initial={{ width: 0 }}
-                                                        animate={{ width: `${netPercent}%` }}
-                                                        transition={{ duration: 1, ease: "easeOut" }}
-                                                        className="h-full bg-blue-600 rounded-full"
-                                                    />
-                                                </div>
-
-                                                <div className="grid grid-cols-2 gap-8 mt-6 pt-6 border-t border-zinc-800/30">
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="p-2 bg-emerald-500/10 rounded-[4px]">
-                                                            <Download className="w-3.5 h-3.5 text-emerald-500" />
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest">Received</p>
-                                                            <p className="text-sm font-bold text-white">{inbound.toFixed(2)} GB</p>
-                                                        </div>
-                                                    </div>
-                                                    <div className="flex items-center gap-3">
-                                                        <div className="p-2 bg-blue-500/10 rounded-[4px]">
-                                                            <Upload className="w-3.5 h-3.5 text-blue-500" />
-                                                        </div>
-                                                        <div>
-                                                            <p className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest">Transmitted</p>
-                                                            <p className="text-sm font-bold text-white">{outbound.toFixed(2)} GB</p>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
+                                                <span className="inline-flex items-center gap-2">
+                                                    <Terminal className="w-4 h-4 text-primary" />
+                                                    Launch VNC Console
+                                                </span>
+                                                <ArrowRight className="w-3.5 h-3.5 text-muted-foreground" />
+                                            </Button>
                                         </div>
                                     </div>
                                 </div>
-                            </motion.div>
-                        )}
+                            </div>
+                        </div>
+                    )}
 
-                        {activeTab === 'network' && (
-                            <motion.div
-                                key="network"
-                                variants={containerVariants}
-                                initial="hidden"
-                                animate="visible"
-                                exit="hidden"
-                                className="space-y-10"
-                            >
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                                    <SecurityStat icon={<Wifi className="w-6 h-6" />} label="Bandwidth Tier" value="Unmetered" color="blue" />
-                                    <SecurityStat icon={<Globe className="w-6 h-6" />} label="IP Allocation" value="Static" color="indigo" />
-                                    <SecurityStat icon={<Zap className="w-6 h-6" />} label="Port Speed" value="10 Gbps" color="emerald" />
-                                    <SecurityStat icon={<ArrowRight className="w-6 h-6" />} label="BGP Sessions" value="Enabled" color="zinc" />
+                    {activeTab === "network" && (
+                        <div className="space-y-6">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <StatTile icon={<Wifi className="w-4 h-4 text-primary" />} label="Bandwidth Tier" value="Unmetered" />
+                                <StatTile icon={<Globe className="w-4 h-4 text-primary" />} label="IP Allocation" value="Static" />
+                                <StatTile icon={<Zap className="w-4 h-4 text-status-running" />} label="Port Speed" value="10 Gbps" />
+                                <StatTile icon={<ArrowRight className="w-4 h-4 text-muted-foreground" />} label="BGP Sessions" value="Enabled" />
+                            </div>
+
+                            <div className="bg-surface border border-border rounded-md overflow-hidden">
+                                <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+                                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                        Asset Configuration &amp; PTR
+                                    </h3>
+                                    <Button type="button" variant="secondary" size="sm">
+                                        <Plus className="w-3.5 h-3.5" />
+                                        Add IPv4 Asset
+                                    </Button>
                                 </div>
+                                <div className="p-5 space-y-4">
+                                    {(vfData.network?.primary?.ipv4 || []).map((net: any, i: number) => (
+                                        <div
+                                            key={i}
+                                            className="flex flex-col lg:flex-row lg:items-center gap-6 p-5 bg-surface-sunken border border-border rounded-sm"
+                                        >
+                                            <div className="flex-1 space-y-3">
+                                                <p className="text-[11px] font-medium uppercase tracking-wider text-subtle-foreground">
+                                                    Primary Infrastructure Address
+                                                </p>
+                                                <h4 className="text-2xl font-semibold font-mono text-foreground tracking-tight">
+                                                    {net.address}
+                                                </h4>
+                                                <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2 pt-1">
+                                                    <div className="flex-1 space-y-1">
+                                                        <label className="text-[11px] font-medium text-muted-foreground">
+                                                            PTR / Reverse DNS
+                                                        </label>
+                                                        <input
+                                                            type="text"
+                                                            placeholder="ptr.vps-node.cloud"
+                                                            className="w-full h-9 bg-surface border border-border rounded-sm px-3 text-xs font-mono text-foreground placeholder:text-subtle-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                                        />
+                                                    </div>
+                                                    <Button type="button" variant="secondary" size="md">
+                                                        Update PTR
+                                                    </Button>
+                                                </div>
+                                            </div>
 
-                                <motion.div variants={itemVariants} className={cardClass}>
-                                    <div className="p-10 border-b border-zinc-900/50 bg-zinc-900/10 flex justify-between items-center">
-                                        <h3 className="text-sm font-semibold text-white uppercase tracking-[0.2em]">Asset Configuration & PTR</h3>
-                                        <button className="flex items-center gap-2 px-6 py-2.5 bg-zinc-900 border border-zinc-800 rounded-[6px] text-[10px] font-semibold text-zinc-400 uppercase tracking-widest hover:text-white transition-all">
-                                            <Plus className="w-4 h-4" /> Add IPv4 Asset
-                                        </button>
-                                    </div>
-                                    <div className="p-10 space-y-8">
-                                        {vfData.network?.primary?.ipv4.map((net: any, i: number) => (
-                                            <div key={i} className="group flex flex-col lg:flex-row items-center gap-12 p-10 bg-zinc-900/20 border border-zinc-800/50 rounded-[6px] transition-all duration-500 hover:bg-zinc-900/40">
-                                                <div className="flex-1 space-y-4">
-                                                    <p className={subTextClass}>Primary Infrastructure Address</p>
-                                                    <h4 className="text-4xl font-semibold font-mono text-white tracking-tighter group-hover:text-blue-500 transition-colors flex items-center gap-4">
-                                                        {net.address}
-                                                    </h4>
-                                                    <div className="flex items-center gap-4 pt-4">
-                                                        <div className="flex-1">
-                                                            <p className="text-[8px] font-semibold text-zinc-600 uppercase tracking-widest mb-2">PTR / Reverse DNS</p>
-                                                            <input
-                                                                type="text"
-                                                                placeholder="ptr.vps-node.cloud"
-                                                                className="w-full bg-[var(--bg-surface)] border border-zinc-800 rounded-[6px] h-12 px-5 text-xs font-semibold text-zinc-400 focus:outline-none focus:border-blue-500 transition-all"
-                                                            />
-                                                        </div>
-                                                        <button className="h-12 px-6 bg-zinc-800 text-white rounded-[6px] text-[10px] font-semibold uppercase tracking-widest hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-all">
-                                                            Update PTR
-                                                        </button>
-                                                    </div>
+                                            <div className="h-px w-full lg:h-24 lg:w-px bg-border" />
+
+                                            <div className="grid grid-cols-2 gap-6 font-mono text-xs min-w-[240px]">
+                                                <div>
+                                                    <p className="text-[11px] text-subtle-foreground uppercase">Gateway</p>
+                                                    <p className="text-foreground font-medium mt-0.5">{net.gateway || "N/A"}</p>
                                                 </div>
-                                                <div className="h-px w-full lg:h-32 lg:w-px bg-zinc-800/50" />
-                                                <div className="grid grid-cols-2 gap-12">
-                                                    <div className="space-y-4">
-                                                        <div>
-                                                            <p className={subTextClass}>Gateway</p>
-                                                            <p className="text-lg font-mono font-semibold text-zinc-400">{net.gateway || "N/A"}</p>
-                                                        </div>
-                                                        <div>
-                                                            <p className={subTextClass}>Broadcast</p>
-                                                            <p className="text-lg font-mono font-semibold text-zinc-400">192.168.1.255</p>
-                                                        </div>
-                                                    </div>
-                                                    <div className="space-y-4">
-                                                        <div>
-                                                            <p className={subTextClass}>Subnet Mask</p>
-                                                            <p className="text-lg font-mono font-semibold text-zinc-400">{net.netmask || "N/A"}</p>
-                                                        </div>
-                                                        <div>
-                                                            <p className={subTextClass}>Type</p>
-                                                            <p className="text-lg font-mono font-semibold text-emerald-500">Unfiltered</p>
-                                                        </div>
-                                                    </div>
+                                                <div>
+                                                    <p className="text-[11px] text-subtle-foreground uppercase">Subnet Mask</p>
+                                                    <p className="text-foreground font-medium mt-0.5">{net.netmask || "N/A"}</p>
                                                 </div>
+                                                <div>
+                                                    <p className="text-[11px] text-subtle-foreground uppercase">Broadcast</p>
+                                                    <p className="text-foreground font-medium mt-0.5">192.168.1.255</p>
+                                                </div>
+                                                <div>
+                                                    <p className="text-[11px] text-subtle-foreground uppercase">Filtering</p>
+                                                    <p className="text-status-running font-medium mt-0.5">Unfiltered</p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                <div className="bg-surface border border-border rounded-md p-5 space-y-3">
+                                    <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                        Nameserver Configuration
+                                    </h4>
+                                    <div className="space-y-2">
+                                        {[
+                                            { label: "DNS Primary", ip: "1.1.1.1" },
+                                            { label: "DNS Secondary", ip: "8.8.8.8" },
+                                        ].map((dns, idx) => (
+                                            <div
+                                                key={idx}
+                                                className="flex items-center justify-between px-3.5 py-2.5 bg-surface-sunken border border-border rounded-sm"
+                                            >
+                                                <span className="text-xs font-medium text-muted-foreground">{dns.label}</span>
+                                                <span className="text-xs font-mono font-semibold text-foreground">{dns.ip}</span>
                                             </div>
                                         ))}
                                     </div>
-                                </motion.div>
-
-                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-                                    <motion.div variants={itemVariants} className={cn(cardClass, "p-10")}>
-                                        <h4 className="text-sm font-semibold text-white uppercase tracking-widest mb-8">Nameserver Configuration</h4>
-                                        <div className="space-y-6">
-                                            {[
-                                                { label: 'DNS Primary', ip: '1.1.1.1' },
-                                                { label: 'DNS Secondary', ip: '8.8.8.8' }
-                                            ].map((dns: any, idx: number) => (
-                                                <div key={idx} className="flex items-center justify-between p-6 bg-[var(--bg-surface)] border border-zinc-900 rounded-[6px]">
-                                                    <span className="text-[10px] font-semibold text-zinc-500 uppercase tracking-widest">{dns.label}</span>
-                                                    <span className="text-sm font-mono font-semibold text-white">{dns.ip}</span>
-                                                </div>
-                                            ))}
-                                        </div>
-                                    </motion.div>
-
-                                    <motion.div variants={itemVariants} className={cn(cardClass, "p-10 bg-blue-600/5 border-blue-500/20")}>
-                                        <h4 className="text-sm font-semibold text-white uppercase tracking-widest mb-4">Traffic Optimization</h4>
-                                        <p className="text-xs text-zinc-500 font-medium leading-relaxed mb-8">
-                                            Your instance is currently prioritized on our low-latency BGP routing table. High-bandwidth assets are automatically load-balanced across multiple 40G uplinks.
-                                        </p>
-                                        <div className="flex items-center gap-4">
-                                            <div className="flex-1 h-2 bg-zinc-900 rounded-full overflow-hidden">
-                                                <div className="h-full bg-blue-500 w-[15%]" />
-                                            </div>
-                                            <span className="text-[10px] font-semibold text-zinc-600 uppercase tracking-widest">Network Load: 15%</span>
-                                        </div>
-                                    </motion.div>
-                                </div>
-                            </motion.div>
-                        )}
-
-                        {activeTab === 'storage' && (
-                            <motion.div
-                                key="storage"
-                                variants={containerVariants}
-                                initial="hidden"
-                                animate="visible"
-                                exit="hidden"
-                                className="space-y-10"
-                            >
-                                <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-                                    <motion.div variants={itemVariants} className="lg:col-span-2 space-y-10">
-                                        <div className={cardClass}>
-                                            <div className="p-10 border-b border-zinc-900/50 bg-zinc-900/10 flex items-center justify-between">
-                                                <h3 className="text-sm font-semibold text-white uppercase tracking-[0.2em]">Infrastructure Storage Nodes</h3>
-                                                <button className="flex items-center gap-2 px-6 py-2.5 bg-zinc-900 border border-zinc-800 rounded-[6px] text-[10px] font-semibold text-zinc-400 uppercase tracking-widest hover:text-white transition-all">
-                                                    <Plus className="w-4 h-4" /> Expansion Slot
-                                                </button>
-                                            </div>
-                                            <div className="p-10 space-y-8">
-                                                {vfData.storage?.map((disk: any, i: number) => (
-                                                    <div key={i} className="bg-zinc-900/20 border border-zinc-800/50 rounded-[6px] p-10 space-y-8 hover:border-zinc-700 transition-all duration-500">
-                                                        <div className="flex flex-col md:flex-row items-center gap-10">
-                                                            <div className="w-20 h-20 bg-white rounded-[6px] flex items-center justify-center  shrink-0">
-                                                                <HardDrive className="w-10 h-10 text-black" />
-                                                            </div>
-                                                            <div className="flex-1 space-y-4 text-center md:text-left">
-                                                                <div className="flex items-center justify-center md:justify-start gap-4">
-                                                                    <h4 className="text-2xl font-semibold text-white uppercase tracking-tighter">Enterprise NVMe Array {i + 1}</h4>
-                                                                    {disk.primary && <span className="px-3 py-1 bg-blue-600 text-white text-[8px] font-semibold uppercase rounded-full tracking-widest">BOOT NODE</span>}
-                                                                </div>
-                                                                <div className="flex items-center justify-center md:justify-start gap-12">
-                                                                    <div>
-                                                                        <p className={subTextClass}>Total Capacity</p>
-                                                                        <p className="text-xl font-semibold text-white font-mono">{disk.capacity}</p>
-                                                                    </div>
-                                                                    <div>
-                                                                        <p className={subTextClass}>Read Throughput</p>
-                                                                        <p className="text-xl font-semibold text-zinc-400">7.2 GB/s</p>
-                                                                    </div>
-                                                                    <div>
-                                                                        <p className={subTextClass}>Disk IOPS</p>
-                                                                        <p className="text-xl font-semibold text-emerald-500">1.2M+</p>
-                                                                    </div>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                        <div className="pt-8 border-t border-zinc-800/50 grid grid-cols-1 md:grid-cols-2 gap-8">
-                                                            <div className="space-y-4">
-                                                                <div className="flex justify-between text-[10px] font-semibold uppercase tracking-widest">
-                                                                    <span className="text-zinc-600">Storage Endurance (TBW)</span>
-                                                                    <span className="text-white">99.8% Remaining</span>
-                                                                </div>
-                                                                <div className="h-2 w-full bg-zinc-950 rounded-full overflow-hidden">
-                                                                    <div className="h-full bg-emerald-500 w-[100%]" />
-                                                                </div>
-                                                            </div>
-                                                            <div className="flex gap-4">
-                                                                <button className="flex-1 h-12 bg-zinc-900 border border-zinc-800 text-[10px] font-semibold text-white uppercase tracking-widest rounded-[6px] hover:bg-zinc-800 transition-all">
-                                                                    Resize Disk
-                                                                </button>
-                                                                <button className="flex-1 h-12 bg-zinc-900 border border-zinc-800 text-[10px] font-semibold text-zinc-500 uppercase tracking-widest rounded-[6px] hover:text-red-500 transition-all">
-                                                                    Eject / Wipe
-                                                                </button>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    </motion.div>
-
-                                    <motion.div variants={itemVariants} className="space-y-10">
-                                        <div className={cn(cardClass, "p-10")}>
-                                            <div className="flex items-center gap-4 mb-8">
-                                                <div className="w-10 h-10 bg-indigo-600/10 rounded-[6px] flex items-center justify-center text-indigo-500">
-                                                    <History className="w-5 h-5" />
-                                                </div>
-                                                <h4 className="text-sm font-semibold text-white uppercase tracking-widest">Snapshot Automation</h4>
-                                            </div>
-                                            <div className="space-y-6 mb-10">
-                                                {[
-                                                    { label: 'Weekly Backup', status: 'Enabled', date: '2 days ago' },
-                                                    { label: 'State Snapshot', status: 'Ready', date: '6 hours ago' }
-                                                ].map((snap: any, idx: number) => (
-                                                    <div key={idx} className="p-5 bg-[var(--bg-surface)] border border-zinc-900 rounded-[6px] flex justify-between items-center">
-                                                        <div>
-                                                            <p className="text-[10px] font-semibold text-white uppercase tracking-widest">{snap.label}</p>
-                                                            <p className="text-[8px] font-bold text-zinc-600 uppercase mt-1">{snap.date}</p>
-                                                        </div>
-                                                        <span className="px-2 py-1 bg-emerald-500/10 text-emerald-500 text-[8px] font-semibold uppercase rounded-md border border-emerald-500/20">{snap.status}</span>
-                                                    </div>
-                                                ))}
-                                            </div>
-                                            <button className="w-full h-14 bg-[var(--brand-primary)] text-white rounded-[6px] font-semibold text-[10px] uppercase tracking-[0.2em] hover:scale-105 active:scale-95 transition-all ">
-                                                Create Instant Recovery Point
-                                            </button>
-                                        </div>
-
-                                        <div className={cn(cardClass, "p-10 border-indigo-500/20 bg-indigo-600/5")}>
-                                            <div className="flex items-center gap-4 mb-6">
-                                                <Disc className="w-5 h-5 text-indigo-500" />
-                                                <h4 className="text-sm font-semibold text-white uppercase tracking-widest">ISO / OS Registry</h4>
-                                            </div>
-                                            <div className="space-y-3">
-                                                {['Ubuntu 24.04 LTS', 'Windows Server 2022', 'AlmaLinux 9', 'Custom ISO...'].map(os => (
-                                                    <div key={os} className="flex items-center justify-between p-4 bg-[var(--bg-surface)] border border-zinc-800 rounded-[6px] group hover:border-indigo-500 transition-all cursor-pointer">
-                                                        <span className="text-[10px] font-semibold text-zinc-500 group-hover:text-white uppercase tracking-widest">{os}</span>
-                                                        <Plus className="w-4 h-4 text-zinc-800 group-hover:text-indigo-500 transition-all" />
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    </motion.div>
-                                </div>
-                            </motion.div>
-                        )}
-
-                        {activeTab === 'security' && (
-                            <motion.div
-                                key="security"
-                                variants={containerVariants}
-                                initial="hidden"
-                                animate="visible"
-                                exit="hidden"
-                                className="space-y-10"
-                            >
-                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                                    <SecurityStat icon={<ShieldCheck className="w-6 h-6" />} label="Firewall Status" value="Active" color="emerald" />
-                                    <SecurityStat icon={<Lock className="w-6 h-6" />} label="Encryption" value="AES-256" color="blue" />
-                                    <SecurityStat icon={<ShieldAlert className="w-6 h-6" />} label="DDoS Filtering" value="Advanced" color="indigo" />
-                                    <SecurityStat icon={<Info className="w-6 h-6" />} label="Last Login" value="2m ago" color="zinc" />
                                 </div>
 
-                                <div className={cardClass}>
-                                    <div className="p-10 border-b border-zinc-900/50 bg-zinc-900/10">
-                                        <h3 className="text-sm font-semibold text-white uppercase tracking-[0.2em]">Security Access & Credentials</h3>
-                                    </div>
-                                    <div className="p-10 grid grid-cols-1 md:grid-cols-2 gap-10">
-                                        <div className="bg-zinc-900/20 border border-zinc-800/50 p-10 rounded-[6px] space-y-6">
-                                            <div className="w-14 h-14 bg-amber-500/10 border border-amber-500/20 rounded-[6px] flex items-center justify-center text-amber-500">
-                                                <Key className="w-7 h-7" />
-                                            </div>
-                                            <div>
-                                                <h4 className="text-xl font-semibold text-white tracking-tighter uppercase">Root Credential Reset</h4>
-                                                <p className="text-xs text-zinc-500 mt-3 font-medium leading-relaxed">
-                                                    Generating a new root password will immediately synchronize it with the server instance. This action is irreversible.
-                                                </p>
-                                            </div>
-                                            <button
-                                                onClick={() => setResetModalOpen(true)}
-                                                className="w-full h-14 bg-[var(--brand-primary)] text-white rounded-[6px] font-semibold text-[10px] uppercase tracking-widest hover:scale-105 active:scale-95 transition-all "
-                                            >
-                                                Generate New Credentials
-                                            </button>
+                                <div className="bg-surface border border-border rounded-md p-5 space-y-4">
+                                    <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                        Traffic Optimization
+                                    </h4>
+                                    <p className="text-xs text-muted-foreground leading-relaxed">
+                                        Your instance is prioritized on our low-latency BGP routing table. High-bandwidth assets are load-balanced across 40G uplinks.
+                                    </p>
+                                    <div className="space-y-1.5">
+                                        <div className="flex justify-between text-xs">
+                                            <span className="text-muted-foreground">Network Load</span>
+                                            <span className="font-mono tabular-nums text-foreground">15%</span>
                                         </div>
-
-                                        <div className="bg-zinc-900/20 border border-zinc-800/50 p-10 rounded-[6px] space-y-6">
-                                            <div className="w-14 h-14 bg-blue-600/10 border border-blue-600/20 rounded-[6px] flex items-center justify-center text-blue-500">
-                                                <Shield className="w-7 h-7" />
-                                            </div>
-                                            <div>
-                                                <h4 className="text-xl font-semibold text-white tracking-tighter uppercase">Traffic Mitigation</h4>
-                                                <p className="text-xs text-zinc-500 mt-3 font-medium leading-relaxed">
-                                                    Our automated DDoS protection layer is currently filtering your ingress traffic at the edge. No manual action is required.
-                                                </p>
-                                            </div>
-                                            <div className="flex items-center gap-3 p-4 bg-[var(--bg-surface)] border border-zinc-800 rounded-[6px]">
-                                                <div className="w-2 h-2 rounded-full bg-emerald-500 " />
-                                                <span className="text-[10px] font-semibold text-zinc-400 uppercase tracking-widest">Mitigation Engine: Optimal</span>
-                                            </div>
-                                        </div>
+                                        <ResourceBar value={15} />
                                     </div>
                                 </div>
-                            </motion.div>
-                        )}
-
-                        {activeTab === 'settings' && (
-                            <motion.div
-                                key="settings"
-                                variants={containerVariants}
-                                initial="hidden"
-                                animate="visible"
-                                exit="hidden"
-                                className={cardClass}
-                            >
-                                <div className="p-10 border-b border-zinc-900/50 bg-zinc-900/10">
-                                    <h3 className="text-sm font-semibold text-white uppercase tracking-[0.2em]">Server Configuration</h3>
-                                </div>
-                                <div className="p-12 space-y-12 max-w-3xl">
-                                    <div className="space-y-6">
-                                        <label className={subTextClass}>Identity Label</label>
-                                        <div className="relative group">
-                                            <Server className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-700 group-focus-within:text-white transition-colors" />
-                                            <input
-                                                type="text"
-                                                value={newServerName}
-                                                onChange={(e) => setNewServerName(e.target.value)}
-                                                className="w-full h-16 bg-[var(--bg-surface)] border border-zinc-800 rounded-[6px] pl-16 pr-8 text-white font-semibold text-lg focus:outline-none focus:border-white/50 transition-all"
-                                                placeholder="Instance Name"
-                                            />
-                                        </div>
-                                        <p className="text-[10px] text-zinc-600 font-bold uppercase tracking-widest">This is the display name used across your control panel dashboard.</p>
-                                    </div>
-
-                                    <div className="space-y-6">
-                                        <label className={subTextClass}>Infrastructure Hostname</label>
-                                        <div className="relative group">
-                                            <Globe className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-zinc-700 group-focus-within:text-white transition-colors" />
-                                            <input
-                                                type="text"
-                                                value={newHostname}
-                                                onChange={(e) => setNewHostname(e.target.value)}
-                                                className="w-full h-16 bg-[var(--bg-surface)] border border-zinc-800 rounded-[6px] pl-16 pr-8 text-white font-semibold text-lg focus:outline-none focus:border-white/50 transition-all"
-                                                placeholder="node.example.com"
-                                            />
-                                        </div>
-                                        <p className="text-[10px] text-zinc-600 font-bold uppercase tracking-widest">Internal OS hostname for identity recognition (requires reboot to apply fully).</p>
-                                    </div>
-
-                                    <div className="pt-8 flex gap-6">
-                                        <button
-                                            onClick={handleUpdateSettings}
-                                            disabled={loadingAction === "settings"}
-                                            className="h-16 px-12 bg-[var(--brand-primary)] text-white rounded-[6px] font-semibold text-xs uppercase tracking-widest hover:scale-105 active:scale-95 transition-all  flex items-center gap-3 disabled:opacity-50"
-                                        >
-                                            <Save className="w-5 h-5" />
-                                            {loadingAction === "settings" ? "Synchronizing..." : "Save Modifications"}
-                                        </button>
-                                        <button className="h-16 px-12 bg-zinc-900 border border-zinc-800 text-zinc-500 rounded-[6px] font-semibold text-xs uppercase tracking-widest hover:text-white transition-all">
-                                            Discard Changes
-                                        </button>
-                                    </div>
-                                </div>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
-                </main>
-
-                {/* Modals & Overlays */}
-                <AnimatePresence>
-                    {resetModalOpen && (
-                        <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
-                            <motion.div
-                                initial={{ opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                exit={{ opacity: 0 }}
-                                onClick={() => setResetModalOpen(false)}
-                                className="absolute inset-0 bg-[rgba(11,15,23,0.72)] "
-                            />
-                            <motion.div
-                                initial={{ opacity: 0, scale: 0.9, y: 20 }}
-                                animate={{ opacity: 1, scale: 1, y: 0 }}
-                                exit={{ opacity: 0, scale: 0.9, y: 20 }}
-                                className="bg-zinc-950 w-full max-w-md rounded-[6px] border border-zinc-800 p-10  relative overflow-hidden"
-                            >
-                                <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-transparent via-blue-600 to-transparent" />
-
-                                <div className="flex justify-between items-center mb-10">
-                                    <h3 className="text-2xl font-semibold text-white tracking-tighter uppercase">Security Protocol</h3>
-                                    <button onClick={() => { setResetModalOpen(false); setNewPassword(""); }} className="w-10 h-10 flex items-center justify-center bg-zinc-900/50 hover:bg-zinc-800 rounded-full transition-colors">
-                                        <X className="w-5 h-5 text-zinc-500" />
-                                    </button>
-                                </div>
-
-                                {!newPassword ? (
-                                    <div className="space-y-10">
-                                        <div className="bg-blue-600/5 border border-blue-600/20 p-8 rounded-[6px] flex gap-6">
-                                            <AlertCircle className="w-8 h-8 text-blue-500 shrink-0" />
-                                            <p className="text-sm font-bold text-blue-200/60 leading-relaxed uppercase tracking-tighter">
-                                                Authorization requested for root credential regeneration. This will initiate an internal system sync and potential service interrupt.
-                                            </p>
-                                        </div>
-                                        <button
-                                            onClick={handleResetPass}
-                                            disabled={!!loadingAction}
-                                            className="w-full bg-[var(--brand-primary)] text-white h-16 rounded-[6px] font-semibold text-xs uppercase tracking-[0.2em] hover:scale-[1.02] active:scale-95 transition-all  disabled:opacity-50"
-                                        >
-                                            {loadingAction === 'reset' ? "Syncing Authority..." : "Execute Regeneration"}
-                                        </button>
-                                    </div>
-                                ) : (
-                                    <div className="space-y-10 animate-in fade-in slide-in-from-bottom-4 duration-500">
-                                        <div className="bg-[var(--bg-surface)] border border-zinc-800 p-10 rounded-[6px] text-center  relative overflow-hidden">
-                                            <div className="absolute inset-0 bg-blue-600/5 animate-pulse" />
-                                            <p className="text-[10px] font-semibold text-zinc-600 uppercase tracking-widest mb-6 relative z-10">New Root Asset Key</p>
-                                            <p className="text-4xl font-semibold font-mono text-white tracking-tighter select-all relative z-10">{newPassword}</p>
-                                        </div>
-                                        <p className="text-center text-[10px] font-semibold text-zinc-600 uppercase tracking-[0.3em] leading-loose">
-                                            Encryption Key is volatile.<br />Save it before terminating this session.
-                                        </p>
-                                        <button
-                                            onClick={() => { setResetModalOpen(false); setNewPassword(""); }}
-                                            className="w-full bg-zinc-900 text-white h-16 rounded-[6px] text-[10px] font-semibold uppercase tracking-widest hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] transition-all"
-                                        >
-                                            Confirm Storage
-                                        </button>
-                                    </div>
-                                )}
-                            </motion.div>
+                            </div>
                         </div>
                     )}
-                </AnimatePresence>
+
+                    {activeTab === "storage" && (
+                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <div className="lg:col-span-2 bg-surface border border-border rounded-md overflow-hidden">
+                                <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+                                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                        Infrastructure Storage Nodes
+                                    </h3>
+                                    <Button type="button" variant="secondary" size="sm">
+                                        <Plus className="w-3.5 h-3.5" />
+                                        Expansion Slot
+                                    </Button>
+                                </div>
+                                <div className="p-5 space-y-4">
+                                    {(vfData.storage || []).map((disk: any, i: number) => (
+                                        <div
+                                            key={i}
+                                            className="bg-surface-sunken border border-border rounded-sm p-5 space-y-4"
+                                        >
+                                            <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+                                                <div className="w-11 h-11 bg-surface border border-border rounded-sm flex items-center justify-center text-primary shrink-0">
+                                                    <HardDrive className="w-5 h-5" />
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <div className="flex items-center gap-2.5">
+                                                        <h4 className="text-sm font-semibold text-foreground">
+                                                            Enterprise NVMe Array {i + 1}
+                                                        </h4>
+                                                        {disk.primary && <Badge variant="primary">BOOT NODE</Badge>}
+                                                    </div>
+                                                    <div className="flex flex-wrap gap-6 mt-2 text-xs">
+                                                        <div>
+                                                            <span className="text-subtle-foreground">Capacity: </span>
+                                                            <span className="font-mono font-semibold text-foreground">{disk.capacity}</span>
+                                                        </div>
+                                                        <div>
+                                                            <span className="text-subtle-foreground">Read: </span>
+                                                            <span className="font-mono text-muted-foreground">7.2 GB/s</span>
+                                                        </div>
+                                                        <div>
+                                                            <span className="text-subtle-foreground">IOPS: </span>
+                                                            <span className="font-mono text-status-running">1.2M+</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div className="pt-4 border-t border-border grid grid-cols-1 md:grid-cols-2 gap-4 items-center">
+                                                <div className="space-y-1.5">
+                                                    <div className="flex justify-between text-xs">
+                                                        <span className="text-muted-foreground">Storage Endurance (TBW)</span>
+                                                        <span className="font-mono tabular-nums text-foreground">99.8%</span>
+                                                    </div>
+                                                    <ResourceBar value={99.8} color="running" />
+                                                </div>
+                                                <div className="flex gap-2 justify-end">
+                                                    <Button type="button" variant="secondary" size="sm">
+                                                        Resize Disk
+                                                    </Button>
+                                                    <Button type="button" variant="danger" size="sm">
+                                                        Eject / Wipe
+                                                    </Button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="space-y-6">
+                                <div className="bg-surface border border-border rounded-md p-5 space-y-4">
+                                    <div className="flex items-center gap-2.5">
+                                        <History className="w-4 h-4 text-primary" />
+                                        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                            Snapshot Automation
+                                        </h4>
+                                    </div>
+                                    <div className="space-y-2">
+                                        {[
+                                            { label: "Weekly Backup", status: "Enabled", date: "2 days ago" },
+                                            { label: "State Snapshot", status: "Ready", date: "6 hours ago" },
+                                        ].map((snap, idx) => (
+                                            <div
+                                                key={idx}
+                                                className="p-3 bg-surface-sunken border border-border rounded-sm flex justify-between items-center"
+                                            >
+                                                <div>
+                                                    <p className="text-xs font-medium text-foreground">{snap.label}</p>
+                                                    <p className="text-[11px] text-subtle-foreground mt-0.5">{snap.date}</p>
+                                                </div>
+                                                <StatusBadge label={snap.status} tone="running" />
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <Button type="button" variant="primary" size="md" className="w-full">
+                                        Create Instant Recovery Point
+                                    </Button>
+                                </div>
+
+                                <div className="bg-surface border border-border rounded-md p-5 space-y-3">
+                                    <div className="flex items-center gap-2.5">
+                                        <Disc className="w-4 h-4 text-primary" />
+                                        <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                            ISO / OS Registry
+                                        </h4>
+                                    </div>
+                                    <div className="space-y-2">
+                                        {["Ubuntu 24.04 LTS", "Windows Server 2022", "AlmaLinux 9", "Custom ISO..."].map((os) => (
+                                            <button
+                                                key={os}
+                                                type="button"
+                                                className="w-full flex items-center justify-between p-3 bg-surface-sunken border border-border rounded-sm hover:bg-surface-hover hover:border-border-strong transition-colors text-left"
+                                            >
+                                                <span className="text-xs font-medium text-foreground">{os}</span>
+                                                <Plus className="w-3.5 h-3.5 text-muted-foreground" />
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === "security" && (
+                        <div className="space-y-6">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                                <StatTile icon={<ShieldCheck className="w-4 h-4 text-status-running" />} label="Firewall Status" value="Active" />
+                                <StatTile icon={<Lock className="w-4 h-4 text-primary" />} label="Encryption" value="AES-256" />
+                                <StatTile icon={<ShieldAlert className="w-4 h-4 text-primary" />} label="DDoS Filtering" value="Advanced" />
+                                <StatTile icon={<Info className="w-4 h-4 text-muted-foreground" />} label="Last Login" value="2m ago" />
+                            </div>
+
+                            <div className="bg-surface border border-border rounded-md overflow-hidden">
+                                <div className="px-5 py-3.5 border-b border-border">
+                                    <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                        Security Access &amp; Credentials
+                                    </h3>
+                                </div>
+                                <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-5">
+                                    <div className="bg-surface-sunken border border-border p-5 rounded-sm space-y-4">
+                                        <div className="w-10 h-10 bg-status-pending-bg border border-status-pending/25 rounded-sm flex items-center justify-center text-status-pending">
+                                            <Key className="w-5 h-5" />
+                                        </div>
+                                        <div>
+                                            <h4 className="text-sm font-semibold text-foreground">Root Credential Reset</h4>
+                                            <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                                                Generating a new root password will immediately synchronize it with the server instance. This action is irreversible.
+                                            </p>
+                                        </div>
+                                        <Button
+                                            type="button"
+                                            variant="primary"
+                                            size="md"
+                                            onClick={() => setResetModalOpen(true)}
+                                        >
+                                            Generate New Credentials
+                                        </Button>
+                                    </div>
+
+                                    <div className="bg-surface-sunken border border-border p-5 rounded-sm space-y-4">
+                                        <div className="w-10 h-10 bg-primary-soft border border-primary/20 rounded-sm flex items-center justify-center text-primary">
+                                            <Shield className="w-5 h-5" />
+                                        </div>
+                                        <div>
+                                            <h4 className="text-sm font-semibold text-foreground">Traffic Mitigation</h4>
+                                            <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
+                                                Our automated DDoS protection layer filters ingress traffic at the edge. No manual action is required.
+                                            </p>
+                                        </div>
+                                        <div className="flex items-center gap-2.5 px-3 py-2 bg-surface border border-border rounded-sm">
+                                            <StatusDot tone="running" />
+                                            <span className="text-xs font-medium text-foreground">
+                                                Mitigation Engine: Optimal
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {activeTab === "settings" && (
+                        <div className="bg-surface border border-border rounded-md overflow-hidden">
+                            <div className="px-5 py-3.5 border-b border-border">
+                                <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                    Server Configuration
+                                </h3>
+                            </div>
+                            <div className="p-6 space-y-6 max-w-2xl">
+                                <div className="space-y-1.5">
+                                    <label className="text-xs font-medium text-muted-foreground">Identity Label</label>
+                                    <div className="relative">
+                                        <Server className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-subtle-foreground" />
+                                        <input
+                                            type="text"
+                                            value={newServerName}
+                                            onChange={(e) => setNewServerName(e.target.value)}
+                                            className="w-full h-9 bg-surface-sunken border border-border rounded-sm pl-9 pr-3 text-sm text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                            placeholder="Instance Name"
+                                        />
+                                    </div>
+                                    <p className="text-xs text-subtle-foreground">
+                                        Display name used across your control panel dashboard.
+                                    </p>
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <label className="text-xs font-medium text-muted-foreground">Infrastructure Hostname</label>
+                                    <div className="relative">
+                                        <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-subtle-foreground" />
+                                        <input
+                                            type="text"
+                                            value={newHostname}
+                                            onChange={(e) => setNewHostname(e.target.value)}
+                                            className="w-full h-9 bg-surface-sunken border border-border rounded-sm pl-9 pr-3 text-sm font-mono text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                            placeholder="node.example.com"
+                                        />
+                                    </div>
+                                    <p className="text-xs text-subtle-foreground">
+                                        Internal OS hostname for identity recognition (requires reboot to apply fully).
+                                    </p>
+                                </div>
+
+                                <div className="pt-2 flex items-center gap-3">
+                                    <Button
+                                        type="button"
+                                        variant="primary"
+                                        size="md"
+                                        onClick={handleUpdateSettings}
+                                        disabled={loadingAction === "settings"}
+                                        loading={loadingAction === "settings"}
+                                    >
+                                        <Save className="w-4 h-4" />
+                                        {loadingAction === "settings" ? "Synchronizing..." : "Save Modifications"}
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="secondary"
+                                        size="md"
+                                        onClick={() => {
+                                            setNewServerName(initialVfData.name || "");
+                                            setNewHostname(initialVfData.hostname || "");
+                                        }}
+                                    >
+                                        Discard Changes
+                                    </Button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </main>
+
+                {/* Power Confirmation Modal */}
+                <ConfirmDialog
+                    open={confirmPowerAction !== null}
+                    title={confirmPowerAction === "powerOff" ? "Force Stop Instance?" : "Stop Instance?"}
+                    description={
+                        confirmPowerAction === "powerOff"
+                            ? "Force stopping immediately cuts virtual power and may cause unsaved data loss or filesystem corruption."
+                            : "Gracefully shuts down the operating system. Active connections will be terminated."
+                    }
+                    confirmLabel={confirmPowerAction === "powerOff" ? "Force Stop" : "Stop Instance"}
+                    danger
+                    loading={loadingAction === "shutdown" || loadingAction === "powerOff"}
+                    onConfirm={() => {
+                        if (confirmPowerAction) handlePower(confirmPowerAction);
+                    }}
+                    onCancel={() => setConfirmPowerAction(null)}
+                />
+
+                {/* Root Password Reset Modal */}
+                {resetModalOpen && (
+                    <div
+                        className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]"
+                        role="dialog"
+                        aria-modal="true"
+                    >
+                        <div className="bg-surface-elevated border border-border-strong rounded-lg shadow-lg w-full max-w-md overflow-hidden">
+                            <div className="px-5 py-4 border-b border-border flex items-center justify-between">
+                                <h3 className="text-sm font-semibold text-foreground">Root Credential Reset</h3>
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setResetModalOpen(false);
+                                        setNewPassword("");
+                                    }}
+                                    className="p-1 rounded-sm text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors"
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </div>
+
+                            <div className="p-5">
+                                {!newPassword ? (
+                                    <div className="space-y-4">
+                                        <div className="bg-status-pending-bg border border-status-pending/25 p-3.5 rounded-sm flex gap-3">
+                                            <AlertCircle className="w-4 h-4 text-status-pending shrink-0 mt-0.5" />
+                                            <p className="text-xs text-foreground leading-relaxed">
+                                                Authorization requested for root credential regeneration. This will initiate an internal system sync and may briefly interrupt active SSH sessions.
+                                            </p>
+                                        </div>
+                                        <div className="flex justify-end gap-2">
+                                            <Button
+                                                type="button"
+                                                variant="secondary"
+                                                size="md"
+                                                onClick={() => setResetModalOpen(false)}
+                                            >
+                                                Cancel
+                                            </Button>
+                                            <Button
+                                                type="button"
+                                                variant="primary"
+                                                size="md"
+                                                onClick={handleResetPass}
+                                                disabled={!!loadingAction}
+                                                loading={loadingAction === "reset"}
+                                            >
+                                                {loadingAction === "reset" ? "Syncing..." : "Execute Regeneration"}
+                                            </Button>
+                                        </div>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-4">
+                                        <div className="bg-surface-sunken border border-border p-4 rounded-sm text-center">
+                                            <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider mb-2">
+                                                New Root Password
+                                            </p>
+                                            <p className="text-2xl font-semibold font-mono text-foreground select-all">
+                                                {newPassword}
+                                            </p>
+                                        </div>
+                                        <p className="text-xs text-muted-foreground text-center">
+                                            This credential is shown once. Save it securely before closing this dialog.
+                                        </p>
+                                        <Button
+                                            type="button"
+                                            variant="primary"
+                                            size="md"
+                                            className="w-full"
+                                            onClick={() => {
+                                                setResetModalOpen(false);
+                                                setNewPassword("");
+                                            }}
+                                        >
+                                            Done
+                                        </Button>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                )}
             </div>
         </div>
-    )
+    );
 }
 
-            // --- Sub-components ---
+// --- Sub-components ---
 
-            function StatusBadge({status, running}: {status ?: string, running ?: boolean}) {
+function SpecRow({ label, value }: { label: string; value: string | number }) {
     return (
-            <div className={cn(
-                "flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wider transition-all",
-                running
-                    ? "bg-emerald-500/5 border-emerald-500/20 text-emerald-500"
-                    : "bg-red-500/5 border-red-500/20 text-red-500"
-            )}>
-                <div className={cn("w-1.5 h-1.5 rounded-full", running ? "bg-emerald-500" : "bg-red-500")} />
-                {running ? "Online" : "Offline"}
-            </div>
-            )
-}
-
-interface PowerBtnProps {
-    label: string;
-    icon: React.ReactNode;
-    onClick?: () => void;
-    disabled?: boolean;
-    loading?: boolean;
-    active?: boolean;
-    danger?: boolean;
-}
-
-function PowerBtn({label, icon, onClick, disabled, loading, active, danger}: PowerBtnProps) {
-    return (
-        <button
-            onClick={onClick}
-            disabled={disabled || loading || !active}
-            className={cn(
-                "flex-1 h-11 rounded-[6px] flex items-center justify-center gap-2.5 font-bold text-[11px] uppercase tracking-wider transition-all duration-300 border",
-                loading && "bg-zinc-950/80 border-zinc-900 text-zinc-500",
-                !active && !loading && "bg-zinc-950/20 border-zinc-900/40 text-zinc-800 cursor-not-allowed opacity-40",
-                active && !loading && !danger && "bg-[var(--brand-primary)] text-white border-white hover:bg-[var(--brand-primary-hover)] hover:scale-[1.02] active:scale-[0.98]  ",
-                active && !loading && danger && "bg-zinc-900/50 text-zinc-400 border-zinc-800/80  hover:bg-red-500/10 hover:text-red-400 hover:border-red-500/30 hover:scale-[1.02] active:scale-[0.98]"
-            )}
-        >
-            {loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <div className="w-3.5 h-3.5">{icon}</div>}
-            <span className="hidden sm:inline">{label}</span>
-        </button>
-    )
-}
-
-interface InfoRowProps {
-    label: string;
-    value: string | number;
-    icon: React.ReactNode;
-}
-
-function InfoRow({label, value, icon}: InfoRowProps) {
-    return (
-        <div className="flex items-center justify-between py-1">
-            <div className="flex items-center gap-2.5">
-                <div className="text-zinc-600">{icon}</div>
-                <span className="text-[11px] font-medium text-zinc-500 uppercase tracking-wider">{label}</span>
-            </div>
-            <span className="text-xs font-bold text-zinc-200">{value}</span>
+        <div className="flex items-center justify-between gap-3">
+            <span className="text-muted-foreground">{label}</span>
+            <span className="text-foreground font-medium truncate">{value}</span>
         </div>
-    )
+    );
 }
 
-interface MetricCardProps {
+function StatTile({ icon, label, value }: { icon: React.ReactNode; label: string; value: string | number }) {
+    return (
+        <div className="bg-surface border border-border rounded-md p-4 flex items-center gap-3.5">
+            <div className="w-9 h-9 rounded-sm bg-surface-sunken border border-border flex items-center justify-center shrink-0">
+                {icon}
+            </div>
+            <div>
+                <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">{label}</p>
+                <p className="text-sm font-semibold text-foreground mt-0.5">{value}</p>
+            </div>
+        </div>
+    );
+}
+
+function MetricCard({
+    label,
+    value,
+    unit,
+    icon,
+    trend,
+    color,
+}: {
     label: string;
     value: string | number;
     unit: string;
     icon: React.ReactNode;
     trend: Array<{ time?: string; value: number }>;
     color: string;
-}
-
-function MetricCard({label, value, unit, icon, trend, color}: MetricCardProps) {
-    const glowClasses: Record<string, string> = {
-        'var(--brand-primary)': 'hover:border-blue-500/40',
-        '#a855f7': 'hover:border-purple-500/40',
-        'var(--status-success)': 'hover:border-emerald-500/40',
-        '#f43f5e': 'hover:border-rose-500/40',
-    };
-
-    const activeGlow = glowClasses[color] || 'hover:border-zinc-700/80';
-
+}) {
     return (
-        <div className={cn(
-            "bg-[var(--bg-canvas)]/80  border border-zinc-800/60 rounded-[6px] p-5 relative overflow-hidden group transition-all duration-500 hover:scale-[1.02]",
-            activeGlow
-        )}>
-            <div className="flex justify-between items-start mb-4">
-                <div className="p-2 bg-zinc-950/60 border border-zinc-800/85 rounded-[4px] text-zinc-500 group-hover:text-white transition-all duration-300">
-                    {icon}
-                </div>
-                <div className="text-right">
-                    <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">{label}</p>
-                    <p className="text-xl font-bold text-white tracking-tight mt-0.5">{value}<span className="text-[10px] text-zinc-600 ml-1 font-bold">{unit}</span></p>
-                </div>
-            </div>
-            <div className="h-10 w-full opacity-20 group-hover:opacity-60 transition-all duration-500">
-                <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={trend}>
-                        <Area type="monotone" dataKey="value" stroke={color} strokeWidth={2} fill={color} fillOpacity={0.15} animationDuration={1200} />
-                    </AreaChart>
-                </ResponsiveContainer>
-            </div>
-        </div>
-    )
-}
-
-interface SimpleMetricCardProps {
-    label: string;
-    value: string | number;
-    unit: string;
-    icon: React.ReactNode;
-    color: 'emerald' | 'blue';
-}
-
-function SimpleMetricCard({label, value, unit, icon, color}: SimpleMetricCardProps) {
-    const iconColors = {
-        emerald: "text-emerald-400 bg-emerald-500/5 border-emerald-500/20 group-hover:bg-emerald-500/10 group-hover:border-emerald-500/40",
-        blue: "text-blue-400 bg-blue-500/5 border-blue-500/20 group-hover:bg-blue-500/10 group-hover:border-blue-500/40"
-    };
-
-    const glowClasses = {
-        emerald: "hover:border-emerald-500/40",
-        blue: "hover:border-blue-500/40"
-    };
-
-    return (
-        <div className={cn(
-            "bg-[var(--bg-canvas)]/80  border border-zinc-800/60 rounded-[6px] p-5 relative overflow-hidden group transition-all duration-500 hover:scale-[1.02]",
-            glowClasses[color]
-        )}>
-            <div className="flex items-center gap-3 mb-4">
-                <div className={cn("w-8 h-8 rounded-[4px] flex items-center justify-center border transition-all duration-300", iconColors[color])}>
-                    {icon}
-                </div>
-                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">{label}</p>
-            </div>
-            <p className="text-xl font-bold text-white tracking-tight">{value}<span className="text-[10px] text-zinc-600 ml-1 font-bold">{unit}</span></p>
-        </div>
-    )
-}
-
-interface SecurityStatProps {
-    icon: React.ReactNode;
-    label: string;
-    value: string | number;
-    color: 'emerald' | 'blue' | 'indigo' | 'zinc';
-}
-
-function SecurityStat({icon, label, value, color}: SecurityStatProps) {
-    const iconColors = {
-        emerald: "text-emerald-400 bg-emerald-500/5 border-emerald-500/20 group-hover:bg-emerald-500/10 group-hover:border-emerald-500/40",
-        blue: "text-blue-400 bg-blue-500/5 border-blue-500/20 group-hover:bg-blue-500/10 group-hover:border-blue-500/40",
-        indigo: "text-indigo-400 bg-indigo-500/5 border-indigo-500/20 group-hover:bg-indigo-500/10 group-hover:border-indigo-500/40",
-        zinc: "text-zinc-400 bg-zinc-900/50 border-zinc-800/50 group-hover:bg-zinc-850 group-hover:border-zinc-700"
-    };
-
-    const glowClasses = {
-        emerald: "hover:border-emerald-500/40",
-        blue: "hover:border-blue-500/40",
-        indigo: "hover:border-indigo-500/40",
-        zinc: "hover:border-zinc-700/80"
-    };
-
-    return (
-        <div className={cn(
-            "bg-[var(--bg-canvas)]/80  border border-zinc-800/60 rounded-[6px] p-5 flex items-center gap-4 group transition-all duration-500 hover:scale-[1.02]",
-            glowClasses[color]
-        )}>
-            <div className={cn("w-10 h-10 rounded-[6px] flex items-center justify-center border transition-all duration-300", iconColors[color])}>
+        <div className="bg-surface border border-border rounded-md p-4 flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">{label}</span>
                 {icon}
             </div>
-            <div>
-                <p className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">{label}</p>
-                <p className="text-sm font-bold text-white tracking-tight mt-0.5">{value}</p>
+            <div className="flex items-baseline gap-1">
+                <span className="text-2xl font-semibold tabular-nums text-foreground">{value}</span>
+                <span className="text-xs text-muted-foreground font-mono">{unit}</span>
             </div>
-        </div>
-    )
-}
-
-interface ChartWidgetProps {
-    title: string;
-    data: Array<{ time: string; value: number }>;
-    color: string;
-    suffix: string;
-}
-
-function ChartWidget({title, data, color, suffix}: ChartWidgetProps) {
-    return (
-        <motion.div variants={itemVariants} className="bg-[var(--bg-canvas)]/80  border border-zinc-800/60 rounded-[6px] p-8 hover:border-zinc-700/80 transition-all duration-500  ">
-            <div className="flex items-center justify-between mb-8">
-                <h3 className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">{title}</h3>
-                <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2 px-3 py-1 bg-zinc-900/50 border border-zinc-800/50 rounded-full">
-                        <div className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: color }} />
-                        <span className="text-[8px] font-bold text-zinc-400 uppercase tracking-wider">Real-time Data</span>
-                    </div>
-                </div>
-            </div>
-            <div className="h-[250px] w-full">
+            <div className="h-9 w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={data.length ? data : [{ time: '', value: 0 }]}>
-                        <defs>
-                            <linearGradient id={`g-${title}`} x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor={color} stopOpacity={0.3} />
-                                <stop offset="95%" stopColor={color} stopOpacity={0} />
-                            </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#18181b" vertical={false} />
-                        <XAxis dataKey="time" hide />
-                        <YAxis
-                            stroke="#3f3f46"
-                            fontSize={10}
-                            fontWeight="bold"
-                            tickFormatter={(val) => `${val}${suffix}`}
-                            tickLine={false}
-                            axisLine={false}
-                            domain={[0, 100]}
-                        />
-                        <RechartsTooltip
-                            contentStyle={{ backgroundColor: 'var(--bg-canvas)', borderColor: 'var(--border-default)', borderRadius: '12px', fontSize: '11px', border: '1px solid var(--border-default)', padding: '10px' }}
-                            itemStyle={{ color: '#fff' }}
-                            cursor={{ stroke: '#52525b', strokeWidth: 1 }}
-                        />
+                    <AreaChart data={trend.length ? trend : [{ value: 0 }]}>
                         <Area
                             type="monotone"
                             dataKey="value"
                             stroke={color}
-                            strokeWidth={3}
-                            fill={`url(#g-${title})`}
-                            animationDuration={1500}
+                            strokeWidth={1.5}
+                            fill={color}
+                            fillOpacity={0.12}
+                            isAnimationActive={false}
                         />
                     </AreaChart>
                 </ResponsiveContainer>
             </div>
-        </motion.div>
-    )
+        </div>
+    );
+}
+
+function SimpleMetricCard({
+    label,
+    value,
+    unit,
+    icon,
+}: {
+    label: string;
+    value: string | number;
+    unit: string;
+    icon: React.ReactNode;
+}) {
+    return (
+        <div className="bg-surface border border-border rounded-md p-4 flex flex-col justify-between gap-3">
+            <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-muted-foreground">{label}</span>
+                {icon}
+            </div>
+            <div className="flex items-baseline gap-1">
+                <span className="text-2xl font-semibold tabular-nums text-foreground">{value}</span>
+                <span className="text-xs text-muted-foreground font-mono">{unit}</span>
+            </div>
+            <div className="h-9 flex items-end">
+                <span className="text-[11px] font-mono text-subtle-foreground">Cumulative counter</span>
+            </div>
+        </div>
+    );
 }

@@ -1,15 +1,10 @@
 "use client";
 
 import { forwardRef, type ButtonHTMLAttributes } from "react";
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { cn } from "@/app/components/ui/cn";
 
-export function cn(...inputs: ClassValue[]) {
-    return twMerge(clsx(inputs));
-}
-
-type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "outline" | "success";
-type ButtonSize = "sm" | "md" | "lg" | "icon";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "outline" | "success";
+export type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     variant?: ButtonVariant;
@@ -19,24 +14,24 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
     primary:
-        "bg-[var(--brand-primary)] text-[var(--brand-on-primary)] border border-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] hover:border-[var(--brand-primary-hover)] active:bg-[var(--brand-primary-press)]",
+        "bg-primary text-primary-foreground border border-primary hover:bg-primary-hover hover:border-primary-hover",
     secondary:
-        "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-strong)] hover:bg-[var(--bg-hover)]",
+        "bg-surface text-foreground border border-border-strong hover:bg-surface-hover",
     outline:
-        "bg-transparent text-[var(--text-primary)] border border-[var(--border-strong)] hover:bg-[var(--bg-hover)]",
+        "bg-transparent text-foreground border border-border-strong hover:bg-surface-hover",
     ghost:
-        "bg-transparent text-[var(--text-secondary)] border border-transparent hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]",
+        "bg-transparent text-muted-foreground border border-transparent hover:bg-surface-hover hover:text-foreground",
     danger:
-        "bg-[var(--danger-tint)] text-[var(--status-danger)] border border-[var(--status-danger)] hover:bg-[var(--status-danger)] hover:text-white",
+        "bg-status-stopped-bg text-status-stopped border border-status-stopped/30 hover:bg-status-stopped hover:text-white hover:border-status-stopped",
     success:
-        "bg-[var(--success-tint)] text-[var(--status-success)] border border-[var(--status-success)] hover:bg-[var(--status-success)] hover:text-white",
+        "bg-status-running-bg text-status-running border border-status-running/30 hover:bg-status-running hover:text-white hover:border-status-running",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-    sm: "h-[30px] px-2.5 text-[12px] gap-1.5",
-    md: "h-9 px-4 text-[13px] gap-2",
-    lg: "h-[42px] px-5 text-[14px] gap-2",
-    icon: "h-9 w-9",
+    sm: "h-[30px] px-2.5 text-xs gap-1.5",
+    md: "h-9 px-3.5 text-[13px] gap-2",
+    lg: "h-10 px-5 text-sm gap-2",
+    icon: "h-8 w-8",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -46,8 +41,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
                 ref={ref}
                 disabled={disabled || loading}
                 className={cn(
-                    "inline-flex select-none items-center justify-center rounded-[4px] font-medium leading-none transition-colors duration-150",
-                    "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-primary)]",
+                    "inline-flex select-none items-center justify-center rounded-sm font-medium leading-none transition-colors duration-150",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
                     "disabled:pointer-events-none disabled:opacity-50",
                     variantClasses[variant],
                     sizeClasses[size],

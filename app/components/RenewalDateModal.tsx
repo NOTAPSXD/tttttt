@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import axios from "axios";
-import { Calendar, X, Loader2, Check, AlertCircle } from "lucide-react";
+import { Calendar, X, Loader2, AlertCircle } from "lucide-react";
+import { Button } from "@/app/components/ui/button";
 
 interface RenewalDateModalProps {
     serverId: string;
@@ -53,38 +54,43 @@ export default function RenewalDateModal({
     const daysUntil = getDaysUntilRenewal();
 
     return (
-        <div className="fixed inset-0 bg-[rgba(11,15,23,0.72)]  z-50 flex items-center justify-center p-4">
-            <div className="bg-[var(--bg-canvas)] w-full max-w-md rounded-[6px] border border-zinc-800  animate-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+            <div className="bg-surface-elevated w-full max-w-md rounded-lg border border-border-strong shadow-lg overflow-hidden">
                 {/* Modal Header */}
-                <div className="p-5 border-b border-zinc-800 flex justify-between items-center">
+                <div className="px-5 py-4 border-b border-border flex justify-between items-center">
                     <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 border border-zinc-800 flex items-center justify-center">
-                            <Calendar className="w-5 h-5 text-white" />
+                        <div className="w-9 h-9 rounded-sm bg-surface-sunken border border-border flex items-center justify-center text-primary">
+                            <Calendar className="w-4 h-4" />
                         </div>
                         <div>
-                            <h3 className="text-lg font-bold text-white">Set Renewal Date</h3>
-                            <p className="text-xs text-zinc-500 mt-0.5">{serverName}</p>
+                            <h3 className="text-sm font-semibold text-foreground">Set Renewal Date</h3>
+                            <p className="text-xs text-muted-foreground mt-0.5">{serverName}</p>
                         </div>
                     </div>
-                    <button onClick={onClose} className="text-zinc-500 hover:text-white transition-colors">
-                        <X className="w-5 h-5" />
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="p-1 rounded-sm text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors"
+                    >
+                        <X className="w-4 h-4" />
                     </button>
                 </div>
 
                 {/* Modal Body */}
-                <div className="p-5 space-y-5">
-                    <div className="space-y-2">
-                        <label className="text-xs font-bold text-zinc-500 uppercase">Renewal Date</label>
+                <div className="p-5 space-y-4">
+                    <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-muted-foreground">Renewal Date</label>
                         <input
                             type="date"
                             value={renewalDate}
                             onChange={(e) => setRenewalDate(e.target.value)}
-                            className="w-full bg-zinc-950 border border-zinc-800 rounded-[4px] px-3 py-2.5 text-white text-sm focus:border-white focus:outline-none"
+                            className="w-full h-9 bg-surface-sunken border border-border rounded-sm px-3 text-foreground text-xs focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"
                         />
                         {renewalDate && (
                             <button
+                                type="button"
                                 onClick={() => setRenewalDate('')}
-                                className="text-xs text-zinc-500 hover:text-white transition-colors"
+                                className="text-xs text-muted-foreground hover:text-foreground transition-colors"
                             >
                                 Clear date
                             </button>
@@ -93,25 +99,15 @@ export default function RenewalDateModal({
 
                     {/* Days Until Renewal */}
                     {daysUntil !== null && (
-                        <div className={`p-3 rounded-[4px] border flex items-start gap-3 ${daysUntil < 0
-                                ? 'bg-red-950/20 border-red-900/50'
+                        <div className={`p-3 rounded-sm border flex items-start gap-2.5 ${daysUntil < 0
+                                ? 'bg-status-stopped-bg border-status-stopped/25 text-status-stopped'
                                 : daysUntil <= 7
-                                    ? 'bg-yellow-950/20 border-yellow-900/50'
-                                    : 'bg-emerald-950/20 border-emerald-900/50'
+                                    ? 'bg-status-pending-bg border-status-pending/25 text-status-pending'
+                                    : 'bg-status-running-bg border-status-running/25 text-status-running'
                             }`}>
-                            <AlertCircle className={`w-4 h-4 mt-0.5 ${daysUntil < 0
-                                    ? 'text-red-400'
-                                    : daysUntil <= 7
-                                        ? 'text-yellow-400'
-                                        : 'text-emerald-400'
-                                }`} />
+                            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
                             <div>
-                                <p className={`text-sm font-medium ${daysUntil < 0
-                                        ? 'text-red-200'
-                                        : daysUntil <= 7
-                                            ? 'text-yellow-200'
-                                            : 'text-emerald-200'
-                                    }`}>
+                                <p className="text-xs font-semibold tabular-nums">
                                     {daysUntil < 0
                                         ? `Expired ${Math.abs(daysUntil)} days ago`
                                         : daysUntil === 0
@@ -121,7 +117,7 @@ export default function RenewalDateModal({
                                                 : `${daysUntil} days until renewal`
                                     }
                                 </p>
-                                <p className="text-xs text-zinc-500 mt-0.5">
+                                <p className="text-[11px] text-muted-foreground mt-0.5">
                                     {new Date(renewalDate).toLocaleDateString('en-US', {
                                         weekday: 'long',
                                         year: 'numeric',
@@ -135,29 +131,33 @@ export default function RenewalDateModal({
 
                     {/* Error Message */}
                     {error && (
-                        <div className="p-3 rounded-[4px] bg-red-950/20 border border-red-900/50 flex items-start gap-3">
-                            <AlertCircle className="w-4 h-4 text-red-400 mt-0.5" />
-                            <p className="text-sm text-red-200">{error}</p>
+                        <div className="p-3 rounded-sm bg-status-stopped-bg border border-status-stopped/25 flex items-start gap-2.5 text-status-stopped">
+                            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+                            <p className="text-xs">{error}</p>
                         </div>
                     )}
                 </div>
 
                 {/* Modal Footer */}
-                <div className="p-4 border-t border-zinc-800 bg-zinc-900/30 flex justify-end gap-3 rounded-b-xl">
-                    <button
+                <div className="px-5 py-3.5 border-t border-border bg-surface-sunken flex justify-end gap-2">
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
                         onClick={onClose}
-                        className="px-4 py-2 rounded-[4px] text-xs font-bold text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
                     >
                         Cancel
-                    </button>
-                    <button
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="primary"
+                        size="sm"
                         onClick={handleSave}
                         disabled={loading}
-                        className="px-6 py-2 rounded-[4px] bg-white hover:bg-[var(--brand-primary-hover)] text-black text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                     >
-                        {loading && <Loader2 className="w-3 h-3 animate-spin" />}
+                        {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                         Save Changes
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>

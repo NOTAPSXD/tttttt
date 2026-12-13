@@ -3,8 +3,10 @@
 import { useState } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
-import { Plus, Loader2, Cloud, CheckCircle, AlertCircle } from "lucide-react";
+import { Plus, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { Badge } from "@/app/components/ui/badge";
+import { Button } from "@/app/components/ui/button";
 
 export default function VmImporter() {
     const [svs, setSvs] = useState("");
@@ -38,23 +40,21 @@ export default function VmImporter() {
     };
 
     return (
-        <div className="bg-[var(--bg-canvas)] border border-zinc-800 rounded-[6px] p-5 hover:border-zinc-700 transition-colors">
+        <div className="bg-surface border border-border rounded-md p-4 hover:border-border-strong transition-colors">
             <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-[4px] bg-blue-950/40 border border-blue-900/50 flex items-center justify-center text-blue-400">
+                    <div className="w-8 h-8 rounded-sm bg-primary-soft border border-primary/20 flex items-center justify-center text-primary">
                         <Plus className="w-4 h-4" />
                     </div>
                     <div>
-                        <h4 className="text-sm font-bold text-white">Import Cluster B VPS</h4>
-                        <p className="text-xs text-zinc-400">Fetch an instance by ID from the secondary cluster and register it</p>
+                        <h4 className="text-sm font-semibold text-foreground">Import Cluster B VPS</h4>
+                        <p className="text-xs text-muted-foreground">Fetch an instance by ID from the secondary cluster and register it</p>
                     </div>
                 </div>
-                <span className="text-[11px] font-mono text-zinc-500 bg-zinc-900 px-2.5 py-1 rounded border border-zinc-800">
-                    SVS Auto-Fetch
-                </span>
+                <Badge variant="default" className="font-mono">SVS Auto-Fetch</Badge>
             </div>
 
-            <form onSubmit={handleImport} className="flex flex-col sm:flex-row gap-3 mt-4">
+            <form onSubmit={handleImport} className="flex flex-col sm:flex-row gap-2.5 mt-3">
                 <div className="relative flex-1">
                     <input
                         type="text"
@@ -62,26 +62,28 @@ export default function VmImporter() {
                         onChange={(e) => setSvs(e.target.value)}
                         placeholder="Enter Server SVS ID (e.g. 2534)"
                         disabled={loading}
-                        className="w-full bg-zinc-900/80 border border-zinc-800 text-white placeholder-zinc-500 text-sm rounded-[4px] px-3.5 py-2.5 focus:outline-none focus:border-blue-500 font-mono transition-colors"
+                        className="w-full h-9 bg-surface-sunken border border-border text-foreground placeholder:text-subtle-foreground text-xs rounded-sm px-3 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 font-mono transition-colors"
                     />
                 </div>
-                <button
+                <Button
                     type="submit"
+                    variant="primary"
+                    size="md"
                     disabled={loading || !svs.trim()}
-                    className="bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white text-sm font-semibold px-5 py-2.5 rounded-[4px] flex items-center justify-center gap-2 transition-all shrink-0 cursor-pointer  active:scale-98"
+                    className="shrink-0"
                 >
                     {loading ? (
                         <>
-                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
                             Importing...
                         </>
                     ) : (
                         <>
-                            <Plus className="w-4 h-4" />
+                            <Plus className="w-3.5 h-3.5" />
                             Import to Platform
                         </>
                     )}
-                </button>
+                </Button>
             </form>
         </div>
     );

@@ -40,14 +40,7 @@ export default function ForgotPasswordPage() {
         <div>
             <Link
                 href="/login"
-                className="mb-8 inline-flex items-center gap-1.5 text-[13px] font-medium transition-colors duration-150"
-                style={{ color: "var(--auth-muted)" }}
-                onMouseEnter={(e) =>
-                    ((e.target as HTMLElement).style.color = "var(--auth-text)")
-                }
-                onMouseLeave={(e) =>
-                    ((e.target as HTMLElement).style.color = "var(--auth-muted)")
-                }
+                className="mb-6 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
             >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                 Back to sign in
@@ -56,35 +49,21 @@ export default function ForgotPasswordPage() {
             {status === "sent" ? (
                 /* ── Success state ── */
                 <div>
-                    <div
-                        className="mb-6 flex h-10 w-10 items-center justify-center rounded-[4px]"
-                        style={{
-                            background: "rgba(52,211,153,0.10)",
-                            border: "1px solid var(--auth-border)",
-                        }}
-                    >
-                        <MailCheck
-                            className="h-5 w-5"
-                            style={{ color: "var(--auth-success)" }}
-                            aria-hidden="true"
-                        />
+                    <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-sm border border-status-running/20 bg-status-running-bg text-status-running">
+                        <MailCheck className="h-5 w-5" aria-hidden="true" />
                     </div>
 
-                    <h1
-                        className="text-[1.65rem] font-bold tracking-tight leading-tight mb-1.5"
-                        style={{ color: "var(--auth-text)" }}
-                    >
+                    <h1 className="text-xl font-semibold tracking-tight text-foreground">
                         Check your inbox
                     </h1>
-                    <p className="mb-8 text-[14px]" style={{ color: "var(--auth-muted)" }}>
-                        If <span style={{ color: "var(--auth-text)" }}>{email}</span> is
+                    <p className="mt-1 mb-6 text-sm text-muted-foreground">
+                        If <span className="font-medium text-foreground">{email}</span> is
                         registered, a reset link is on its way. Check your spam folder too.
                     </p>
 
                     <Link
                         href="/login"
-                        className="auth-btn flex items-center justify-center no-underline"
-                        style={{ textDecoration: "none" }}
+                        className="inline-flex h-9 w-full items-center justify-center rounded-sm bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                     >
                         Return to sign in
                     </Link>
@@ -92,14 +71,11 @@ export default function ForgotPasswordPage() {
             ) : (
                 /* ── Form state ── */
                 <>
-                    <div className="mb-8">
-                        <h1
-                            className="text-[1.65rem] font-bold tracking-tight leading-tight mb-1.5"
-                            style={{ color: "var(--auth-text)" }}
-                        >
+                    <div className="mb-6">
+                        <h1 className="text-xl font-semibold tracking-tight text-foreground">
                             Reset password
                         </h1>
-                        <p className="text-[14px]" style={{ color: "var(--auth-muted)" }}>
+                        <p className="mt-1 text-sm text-muted-foreground">
                             Enter your email and we&apos;ll send a reset link.
                         </p>
                     </div>

@@ -2,13 +2,27 @@ import { cn } from "@/app/components/ui/cn";
 
 export function BrandMark({ className }: { className?: string }) {
     return (
-        <img
-            src="/brand/logo-mark.svg"
-            alt=""
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
             aria-hidden="true"
-            className={cn("h-5 w-5 shrink-0", className)}
-            draggable={false}
-        />
+            className={cn("h-5 w-5 shrink-0 text-primary", className)}
+        >
+            <path
+                d="M12 2.75L20 7.25V16.75L12 21.25L4 16.75V7.25L12 2.75Z"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinejoin="round"
+            />
+            <path
+                d="M12 21.25V12M12 12L20 7.25M12 12L4 7.25"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+            />
+            <circle cx="12" cy="12" r="2" fill="currentColor" />
+        </svg>
     );
 }
 
@@ -21,9 +35,11 @@ export function BrandWordmark({
 }) {
     return (
         <span className={cn("inline-flex items-center gap-2.5", className)}>
-            <BrandMark className={markClassName} />
-            <span className="text-[13px] font-semibold tracking-[-0.01em] text-[var(--text-primary)]">
-                CrateHost<span className="text-[var(--brand-primary)]">.in</span>
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-primary-soft text-primary ring-1 ring-inset ring-primary/20">
+                <BrandMark className={cn("h-4 w-4", markClassName)} />
+            </span>
+            <span className="text-[14px] font-semibold tracking-tight text-foreground">
+                CrateHost<span className="text-primary">.in</span>
             </span>
         </span>
     );

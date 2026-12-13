@@ -1,10 +1,11 @@
 import { connectDB, User, Server } from "@/lib/db";
 import { getAdapter } from "@/lib/providers";
 import { isAdmin, normalizeRole } from "@/lib/permissions";
-import { Cloud, Server as ServerIcon, Cpu, Database, HardDrive, ArrowLeft, Zap, Shield, CheckCircle2, Globe, ExternalLink } from "lucide-react";
+import { Cloud, Cpu, Database, ArrowLeft, Zap, Globe } from "lucide-react";
 import Link from "next/link";
 import ServerAssigner from "@/app/components/ServerAssigner";
 import VmImporter from "@/app/components/VmImporter";
+import { Badge, StatusBadge } from "@/app/components/ui/badge";
 
 export default async function Vm2Page() {
     await connectDB();
@@ -84,47 +85,45 @@ export default async function Vm2Page() {
     const serializedUsers = users;
     const serializedCombinedServers = JSON.parse(JSON.stringify(combinedServers));
 
-    const cardBaseClass = "bg-[var(--bg-canvas)] border border-zinc-800 p-5 rounded-[6px] transition-all duration-300 hover:border-zinc-700";
+    const cardBaseClass = "bg-surface border border-border p-4 rounded-md transition-colors hover:border-border-strong";
 
     return (
-        <div className="space-y-8 animate-slide-up pb-16 w-full">
+        <div className="space-y-6 pb-16 w-full">
             {/* Breadcrumb & Header */}
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div>
                     <div className="flex items-center gap-2 mb-2">
                         <Link
                             href="/admin"
-                            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-white transition-colors"
+                            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
                         >
                             <ArrowLeft className="w-3.5 h-3.5" /> Back to Overview
                         </Link>
-                        <span className="text-zinc-600">•</span>
-                        <span className="text-xs font-mono text-purple-400 font-semibold px-2 py-0.5 rounded bg-purple-950/40 border border-purple-900/50">
-                            CLUSTER VM2
-                        </span>
+                        <span className="text-subtle-foreground">•</span>
+                        <Badge variant="default" className="font-mono">CLUSTER VM2</Badge>
                     </div>
-                    <h2 className="text-3xl md:text-4xl font-bold text-white tracking-tight flex items-center gap-3">
-                        <Cloud className="w-8 h-8 text-purple-400" />
+                    <h2 className="text-2xl font-semibold text-foreground tracking-tight flex items-center gap-2.5">
+                        <Cloud className="w-6 h-6 text-primary" />
                         Cluster B — Secondary
                     </h2>
-                    <p className="text-zinc-400 mt-1.5 text-sm md:text-base">
+                    <p className="text-muted-foreground mt-1 text-sm">
                         Secondary virtualization cluster, instance orchestration, and client assignments.
                     </p>
                 </div>
 
-                <div className="flex items-center gap-3 w-full md:w-auto">
+                <div className="flex items-center gap-2.5 w-full md:w-auto">
                     <a
                         href="/admin/cluster-b"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-white px-4 py-2.5 rounded-[4px] text-sm font-semibold transition-all flex items-center justify-center gap-2"
+                        className="bg-surface hover:bg-surface-hover border border-border-strong text-foreground px-3.5 py-2 rounded-sm text-xs font-medium transition-colors flex items-center justify-center gap-2"
                     >
-                        <Globe className="w-4 h-4 text-purple-400" />
-                        <span className="text-xs text-zinc-500">Internal cluster</span>
+                        <Globe className="w-3.5 h-3.5 text-primary" />
+                        <span className="text-muted-foreground">Internal cluster</span>
                     </a>
                     <Link
                         href="/admin/cluster-a"
-                        className="bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-white px-4 py-2.5 rounded-[4px] text-sm font-semibold transition-all flex items-center justify-center gap-2"
+                        className="bg-surface hover:bg-surface-hover border border-border-strong text-foreground px-3.5 py-2 rounded-sm text-xs font-medium transition-colors flex items-center justify-center gap-2"
                     >
                         Switch to Cluster A &rarr;
                     </Link>
@@ -135,67 +134,63 @@ export default async function Vm2Page() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className={cardBaseClass}>
                     <div className="flex items-center justify-between mb-3">
-                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 text-purple-400">
-                            <Cloud className="w-5 h-5" />
-                        </div>
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-purple-950/40 border border-purple-900/60 text-purple-400">
-                            Cluster B
-                        </span>
+                        <span className="text-xs font-medium text-muted-foreground">Cluster B VPS Total</span>
+                        <Cloud className="w-4 h-4 text-subtle-foreground" />
                     </div>
-                    <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Cluster B VPS Total</p>
-                    <h3 className="text-3xl font-bold text-white mt-1">{totalServersCount}</h3>
-                    <div className="mt-3 flex items-center gap-2 text-xs text-zinc-400 border-t border-zinc-800/60 pt-3">
-                        <span className="text-purple-400 font-semibold">{assignedServersCount} Assigned</span>
-                        <span className="text-zinc-600">•</span>
+                    <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-2xl font-semibold text-foreground tabular-nums">{totalServersCount}</h3>
+                        <Badge variant="primary">Cluster B</Badge>
+                    </div>
+                    <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground border-t border-border pt-2.5 tabular-nums">
+                        <span className="text-primary font-medium">{assignedServersCount} Assigned</span>
+                        <span className="text-subtle-foreground">•</span>
                         <span>{unassignedServersCount} Available</span>
                     </div>
                 </div>
 
                 <div className={cardBaseClass}>
                     <div className="flex items-center justify-between mb-3">
-                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 text-emerald-400">
-                            <Zap className="w-5 h-5" />
-                        </div>
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-emerald-950/40 border border-emerald-900/60 text-emerald-400">
-                            Connected
-                        </span>
+                        <span className="text-xs font-medium text-muted-foreground">API Connection</span>
+                        <Zap className="w-4 h-4 text-subtle-foreground" />
                     </div>
-                    <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">API Connection</p>
-                    <h3 className="text-2xl font-bold text-emerald-400 mt-1">Operational</h3>
-                    <div className="mt-3 flex items-center gap-2 text-xs text-zinc-400 border-t border-zinc-800/60 pt-3">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                        <span>Cluster B</span>
+                    <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-xl font-semibold text-status-running">Operational</h3>
+                        <StatusBadge label="Connected" tone="running" pulse />
+                    </div>
+                    <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground border-t border-border pt-2.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-status-running" />
+                        <span>Cluster B ({runningServersCount} running)</span>
                     </div>
                 </div>
 
                 <div className={cardBaseClass}>
                     <div className="flex items-center justify-between mb-3">
-                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 text-amber-400">
-                            <Cpu className="w-5 h-5" />
-                        </div>
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400">
-                            Compute
-                        </span>
+                        <span className="text-xs font-medium text-muted-foreground">Virtual Cores</span>
+                        <Cpu className="w-4 h-4 text-subtle-foreground" />
                     </div>
-                    <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Virtual Cores</p>
-                    <h3 className="text-3xl font-bold text-white mt-1">{totalCpu} <span className="text-sm font-normal text-zinc-500">Cores</span></h3>
-                    <div className="mt-3 flex items-center gap-2 text-xs text-zinc-500 border-t border-zinc-800/60 pt-3">
+                    <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-2xl font-semibold text-foreground tabular-nums">
+                            {totalCpu} <span className="text-xs font-normal text-subtle-foreground">Cores</span>
+                        </h3>
+                        <Badge variant="default">Compute</Badge>
+                    </div>
+                    <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground border-t border-border pt-2.5">
                         <span>KVM Dedicated Slices</span>
                     </div>
                 </div>
 
                 <div className={cardBaseClass}>
                     <div className="flex items-center justify-between mb-3">
-                        <div className="w-10 h-10 rounded-[4px] bg-zinc-900 flex items-center justify-center border border-zinc-800 text-blue-400">
-                            <Database className="w-5 h-5" />
-                        </div>
-                        <span className="text-xs font-bold px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-zinc-400">
-                            Memory
-                        </span>
+                        <span className="text-xs font-medium text-muted-foreground">Allocated RAM</span>
+                        <Database className="w-4 h-4 text-subtle-foreground" />
                     </div>
-                    <p className="text-xs text-zinc-500 font-semibold uppercase tracking-wider">Allocated RAM</p>
-                    <h3 className="text-3xl font-bold text-white mt-1">{(totalRam / 1024).toFixed(1)} <span className="text-sm font-normal text-zinc-500">GB</span></h3>
-                    <div className="mt-3 flex items-center gap-2 text-xs text-zinc-500 border-t border-zinc-800/60 pt-3">
+                    <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-2xl font-semibold text-foreground tabular-nums">
+                            {(totalRam / 1024).toFixed(1)} <span className="text-xs font-normal text-subtle-foreground">GB</span>
+                        </h3>
+                        <Badge variant="default">Memory</Badge>
+                    </div>
+                    <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground border-t border-border pt-2.5">
                         <span>Cluster B Hypervisors</span>
                     </div>
                 </div>
@@ -208,23 +203,21 @@ export default async function Vm2Page() {
             <div className="space-y-4">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                     <div>
-                        <h3 className="text-xl font-bold text-white flex items-center gap-2.5">
-                            <Cloud className="w-5 h-5 text-purple-400" />
+                        <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
+                            <Cloud className="w-4 h-4 text-primary" />
                             Cluster B Server Inventory
                         </h3>
-                        <p className="text-xs text-zinc-400 mt-1">
+                        <p className="text-xs text-muted-foreground mt-0.5">
                             Assign and manage Cluster B VPS instances for platform users.
                         </p>
                     </div>
-                    <div className="flex gap-2 text-xs font-mono">
-                        <div className="px-3 py-1.5 rounded-[4px] bg-zinc-900 border border-zinc-800 text-purple-400 font-semibold flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-purple-400" />
+                    <div className="flex gap-2 text-xs font-mono tabular-nums">
+                        <Badge variant="primary" className="py-1 px-2.5">
                             {assignedServersCount} ASSIGNED
-                        </div>
-                        <div className="px-3 py-1.5 rounded-[4px] bg-zinc-900 border border-zinc-800 text-zinc-400 font-semibold flex items-center gap-1.5">
-                            <span className="w-1.5 h-1.5 rounded-full bg-zinc-500" />
+                        </Badge>
+                        <Badge variant="default" className="py-1 px-2.5">
                             {unassignedServersCount} AVAILABLE
-                        </div>
+                        </Badge>
                     </div>
                 </div>
 

@@ -8,6 +8,7 @@ import { redirect, notFound } from "next/navigation";
 import ServerControl from "@/app/components/ServerControl";
 import { Shield, ChevronLeft } from "lucide-react";
 import Link from "next/link";
+import { StatusBadge } from "@/app/components/ui/badge";
 
 export default async function AdminVPSDetailPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
@@ -49,7 +50,11 @@ export default async function AdminVPSDetailPage({ params }: { params: Promise<{
         }
     } catch (e) {
         console.error(e);
-        return <div className="p-10 text-red-500 font-bold bg-red-500/10 rounded-[6px] border border-red-500/20">Database Synchronization Error</div>;
+        return (
+            <div className="max-w-3xl mx-auto my-8 p-5 rounded-md bg-status-stopped-bg border border-status-stopped/30 text-status-stopped text-sm font-medium">
+                Database Synchronization Error
+            </div>
+        );
     }
 
     if (!server) notFound();
@@ -74,14 +79,25 @@ export default async function AdminVPSDetailPage({ params }: { params: Promise<{
 
     if (!vfDetails) {
         return (
-            <div className="p-20 text-center space-y-6">
-                <div className="w-20 h-20 bg-red-500/10 border border-red-500/20 rounded-[6px] flex items-center justify-center mx-auto text-red-500">
-                    <Shield className="w-10 h-10" />
+            <div className="max-w-xl mx-auto py-16 px-4 text-center space-y-5">
+                <div className="w-14 h-14 bg-status-stopped-bg border border-status-stopped/25 rounded-full flex items-center justify-center mx-auto text-status-stopped">
+                    <Shield className="w-6 h-6" />
                 </div>
-                <h1 className="text-4xl font-semibold text-white tracking-tighter uppercase">Infrastructure Error</h1>
-                <p className="text-zinc-500 max-w-md mx-auto font-medium">Could not establish a secure connection to the virtualization API for server asset <b>{server.providerServerId}</b>.</p>
-                <Link href="/admin" className="inline-flex items-center gap-2 px-8 py-3 bg-[var(--brand-primary)] text-white rounded-[6px] font-semibold text-xs uppercase tracking-widest hover:scale-105 transition-all">
-                    <ChevronLeft className="w-4 h-4" /> Return to Command Center
+                <div className="space-y-2">
+                    <h1 className="text-xl font-semibold text-foreground tracking-tight">
+                        Infrastructure Error
+                    </h1>
+                    <p className="text-sm text-muted-foreground">
+                        Could not establish a connection to the virtualization API for server asset{" "}
+                        <span className="font-mono font-semibold text-foreground">{server.providerServerId}</span>.
+                    </p>
+                </div>
+                <Link
+                    href="/admin"
+                    className="inline-flex items-center gap-2 h-9 px-4 bg-primary text-primary-foreground rounded-sm font-medium text-xs hover:bg-primary-hover transition-colors"
+                >
+                    <ChevronLeft className="w-4 h-4" />
+                    Return to Command Center
                 </Link>
             </div>
         );
@@ -90,21 +106,35 @@ export default async function AdminVPSDetailPage({ params }: { params: Promise<{
     const initialData = { ...vfDetails, name: server.name };
 
     return (
-        <div className="space-y-10">
-            {/* Admin Header Overlay */}
-            <div className="flex items-center justify-between p-6 bg-amber-500/10 border border-amber-500/20 rounded-[6px] ">
-                <div className="flex items-center gap-6">
-                    <div className="w-12 h-12 bg-amber-500 rounded-[6px] flex items-center justify-center text-black ">
-                        <Shield className="w-6 h-6" />
+        <div className="space-y-4">
+            {/* Admin Context Banner */}
+            <div className="max-w-[1400px] mx-auto px-4 lg:px-6 pt-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 bg-surface border border-border rounded-md">
+                    <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-sm bg-status-pending-bg border border-status-pending/25 flex items-center justify-center text-status-pending shrink-0">
+                            <Shield className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                            <div className="flex items-center gap-2">
+                                <span className="text-xs font-semibold text-foreground">
+                                    Administrative Control Active
+                                </span>
+                                <StatusBadge label="Admin Override" tone="pending" />
+                            </div>
+                            <p className="text-xs text-muted-foreground truncate mt-0.5">
+                                Managing asset for:{" "}
+                                <span className="font-mono text-foreground">{server.userEmail || "Unassigned"}</span>
+                            </p>
+                        </div>
                     </div>
-                    <div>
-                        <h2 className="text-sm font-semibold text-amber-500 uppercase tracking-widest">Administrative Control Active</h2>
-                        <p className="text-[10px] text-amber-500/60 font-semibold uppercase tracking-widest mt-1">Managing asset for: {server.userEmail || "Unassigned"}</p>
-                    </div>
+                    <Link
+                        href="/admin"
+                        className="inline-flex items-center justify-center gap-1.5 h-8 px-3 bg-surface-sunken border border-border-strong text-foreground rounded-sm text-xs font-medium hover:bg-surface-hover transition-colors shrink-0"
+                    >
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                        Exit Admin View
+                    </Link>
                 </div>
-                <Link href="/admin" className="px-6 py-2 bg-[var(--bg-surface)] border border-amber-500/30 text-amber-500 rounded-[6px] text-[10px] font-semibold uppercase tracking-widest hover:bg-amber-500 hover:text-black transition-all">
-                    Exit Admin View
-                </Link>
             </div>
 
             <ServerControl initialVfData={initialData} serverId={server.id} />

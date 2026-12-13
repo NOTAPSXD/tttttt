@@ -5,12 +5,15 @@ import axios from "axios";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-    Search, Server, User, Globe, Check, Loader2, UserPlus, Link2,
-    X, MoreHorizontal, Filter, AlertCircle, ChevronRight, Calendar, Activity,
-    Shield, Mail, Copy, CheckCheck
+    Search, Server, Globe, Check, Loader2, UserPlus,
+    X, Filter, ChevronRight, Calendar, Activity,
+    Mail, Copy
 } from "lucide-react";
 import { toast } from "sonner";
 import RenewalDateModal from "./RenewalDateModal";
+import { StatusBadge, Badge } from "@/app/components/ui/badge";
+import { Button } from "@/app/components/ui/button";
+import { EmptyState } from "@/app/components/ui/primitives";
 
 // --- Types ---
 interface ServerProps {
@@ -187,44 +190,46 @@ export default function ServerAssigner({
     };
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-5">
             {/* Toolbar */}
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-[var(--bg-canvas)] border border-[var(--border-default)] p-4 rounded-[6px]">
-                <div className="flex gap-1 p-1 bg-zinc-900 rounded-[4px] border border-zinc-800">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 bg-surface border border-border p-3.5 rounded-md">
+                <div className="flex gap-1 p-1 bg-surface-sunken rounded-sm border border-border">
                     <button
+                        type="button"
                         onClick={() => setViewMode('UNASSIGNED')}
-                        className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-2 ${viewMode === 'UNASSIGNED'
-                            ? 'bg-zinc-800 text-white '
-                            : 'text-zinc-500 hover:text-zinc-300'
+                        className={`px-3.5 py-1.5 rounded-sm text-xs font-medium transition-colors flex items-center gap-2 ${viewMode === 'UNASSIGNED'
+                            ? 'bg-surface text-foreground border border-border-strong'
+                            : 'text-muted-foreground hover:text-foreground border border-transparent'
                             }`}
                     >
                         Unassigned
-                        <span className="bg-zinc-950 px-1.5 py-0.5 rounded text-[10px] text-zinc-400 border border-zinc-800">
+                        <span className="bg-surface-sunken px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums text-muted-foreground border border-border">
                             {servers.filter(s => !s.assignedTo).length}
                         </span>
                     </button>
                     <button
+                        type="button"
                         onClick={() => setViewMode('ASSIGNED')}
-                        className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all flex items-center gap-2 ${viewMode === 'ASSIGNED'
-                            ? 'bg-zinc-800 text-white '
-                            : 'text-zinc-500 hover:text-zinc-300'
+                        className={`px-3.5 py-1.5 rounded-sm text-xs font-medium transition-colors flex items-center gap-2 ${viewMode === 'ASSIGNED'
+                            ? 'bg-surface text-foreground border border-border-strong'
+                            : 'text-muted-foreground hover:text-foreground border border-transparent'
                             }`}
                     >
                         Assigned
-                        <span className="bg-zinc-950 px-1.5 py-0.5 rounded text-[10px] text-zinc-400 border border-zinc-800">
+                        <span className="bg-surface-sunken px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums text-muted-foreground border border-border">
                             {servers.filter(s => s.assignedTo).length}
                         </span>
                     </button>
                 </div>
 
                 <div className="relative w-full md:w-80 group">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500 group-focus-within:text-white transition-colors" />
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-subtle-foreground group-focus-within:text-primary transition-colors" />
                     <input
                         type="text"
                         placeholder="Search by name, IP, or user..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="w-full bg-zinc-950 border border-zinc-800 rounded-[4px] pl-10 pr-4 py-2 text-sm text-white focus:outline-none focus:border-zinc-600 transition-colors placeholder:text-zinc-600"
+                        className="w-full h-9 bg-surface-sunken border border-border rounded-sm pl-9 pr-3 text-xs text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors placeholder:text-subtle-foreground"
                     />
                 </div>
             </div>
@@ -234,24 +239,24 @@ export default function ServerAssigner({
                 {filteredServers.map((server) => {
                     const primaryIp = server.network?.primary?.ipv4?.[0]?.address;
                     return (
-                        <div key={server.id} className="bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[6px] overflow-hidden hover:border-zinc-700 transition-all group flex flex-col">
+                        <div key={server.id} className="bg-surface border border-border rounded-md overflow-hidden hover:border-border-strong transition-colors group flex flex-col">
 
                             {/* Card Header */}
-                            <div className="p-5 flex-1">
-                                <div className="flex justify-between items-start mb-4">
-                                    <div className="flex items-center gap-3 min-w-0">
-                                        <div className={`w-10 h-10 rounded-[4px] flex items-center justify-center shrink-0 border ${server.assignedTo
-                                            ? "bg-zinc-900 border-zinc-800 text-white"
-                                            : "bg-zinc-900 border-zinc-800 text-zinc-500"
+                            <div className="p-4 flex-1">
+                                <div className="flex justify-between items-start gap-2 mb-3.5">
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                        <div className={`w-9 h-9 rounded-sm flex items-center justify-center shrink-0 border ${server.assignedTo
+                                            ? "bg-primary-soft border-primary/20 text-primary"
+                                            : "bg-surface-sunken border-border text-muted-foreground"
                                             }`}>
-                                            <Server className="w-5 h-5" />
+                                            <Server className="w-4 h-4" />
                                         </div>
                                         <div className="min-w-0">
-                                            <h3 className="font-bold text-white text-sm truncate">{server.name}</h3>
+                                            <h3 className="font-semibold text-foreground text-sm truncate">{server.name}</h3>
                                             <button
                                                 type="button"
                                                 onClick={() => copyToClipboard(server.id, "Server ID")}
-                                                className="text-[11px] text-zinc-500 hover:text-zinc-300 font-mono flex items-center gap-1 transition-colors text-left"
+                                                className="text-[11px] text-subtle-foreground hover:text-foreground font-mono flex items-center gap-1 transition-colors text-left"
                                                 title="Click to copy server ID"
                                             >
                                                 <span>ID: {server.id.length > 16 ? `${server.id.substring(0, 14)}...` : server.id}</span>
@@ -259,38 +264,34 @@ export default function ServerAssigner({
                                             </button>
                                         </div>
                                     </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${server.state?.running
-                                            ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
-                                            : "bg-zinc-800 text-zinc-400 border border-zinc-700"
-                                            }`}>
-                                            <span className={`w-1.5 h-1.5 rounded-full ${server.state?.running ? "bg-emerald-500 animate-pulse" : "bg-zinc-600"}`} />
-                                            {server.state?.running ? "Running" : "Offline"}
-                                        </span>
-                                    </div>
+                                    <StatusBadge
+                                        label={server.state?.running ? "Running" : "Offline"}
+                                        tone={server.state?.running ? "running" : "stopped"}
+                                        pulse={Boolean(server.state?.running)}
+                                    />
                                 </div>
 
                                 {/* Specs / IP */}
-                                <div className="grid grid-cols-2 gap-2 mb-4">
+                                <div className="grid grid-cols-2 gap-2 mb-3.5">
                                     <button
                                         type="button"
                                         disabled={!primaryIp}
                                         onClick={() => primaryIp && copyToClipboard(primaryIp, "IP Address")}
-                                        className="bg-zinc-900/50 hover:bg-zinc-900 border border-zinc-800/50 rounded px-2 py-1.5 flex items-center justify-between text-left transition-colors group/ip"
+                                        className="bg-surface-sunken hover:bg-surface-hover border border-border rounded-sm px-2.5 py-1.5 flex items-center justify-between text-left transition-colors group/ip disabled:opacity-60"
                                     >
                                         <div className="flex items-center gap-1.5 min-w-0">
-                                            <Globe className="w-3 h-3 text-zinc-500 shrink-0" />
-                                            <span className="text-xs text-zinc-300 font-mono truncate">
+                                            <Globe className="w-3 h-3 text-subtle-foreground shrink-0" />
+                                            <span className="text-xs text-foreground font-mono truncate">
                                                 {primaryIp || "No IP"}
                                             </span>
                                         </div>
                                         {primaryIp && (
-                                            <Copy className="w-3 h-3 text-zinc-600 group-hover/ip:text-zinc-300 opacity-0 group-hover/ip:opacity-100 transition-opacity shrink-0 ml-1" />
+                                            <Copy className="w-3 h-3 text-subtle-foreground group-hover/ip:text-foreground opacity-0 group-hover/ip:opacity-100 transition-opacity shrink-0 ml-1" />
                                         )}
                                     </button>
-                                    <div className="bg-zinc-900/50 border border-zinc-800/50 rounded px-2 py-1.5 flex items-center gap-2">
-                                        <span className="text-[10px] uppercase font-bold text-zinc-500">CPU</span>
-                                        <span className="text-xs text-zinc-300 font-mono truncate">
+                                    <div className="bg-surface-sunken border border-border rounded-sm px-2.5 py-1.5 flex items-center gap-2">
+                                        <span className="text-[10px] uppercase font-medium text-subtle-foreground">CPU</span>
+                                        <span className="text-xs text-foreground font-mono truncate tabular-nums">
                                             {server.cpu || "N/A"}
                                         </span>
                                     </div>
@@ -299,14 +300,14 @@ export default function ServerAssigner({
                                 {/* Assignment Status */}
                                 {server.assignedTo ? (
                                     <>
-                                        <div className="mt-2 pt-3 border-t border-zinc-800 flex items-center justify-between gap-3">
-                                            <div className="flex items-center gap-3 min-w-0">
-                                                <div className="w-8 h-8 rounded-[4px] bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 text-xs font-bold shrink-0">
+                                        <div className="mt-2 pt-3 border-t border-border flex items-center justify-between gap-2.5">
+                                            <div className="flex items-center gap-2.5 min-w-0">
+                                                <div className="w-8 h-8 rounded-sm bg-primary-soft border border-primary/20 flex items-center justify-center text-primary text-xs font-semibold shrink-0">
                                                     {(server.assignedTo.name?.[0] || server.assignedTo.email?.[0] || "U").toUpperCase()}
                                                 </div>
                                                 <div className="overflow-hidden min-w-0">
-                                                    <p className="text-sm font-medium text-white truncate">{server.assignedTo.name || "Client"}</p>
-                                                    <p className="text-xs text-zinc-400 font-mono truncate">{server.assignedTo.email}</p>
+                                                    <p className="text-xs font-semibold text-foreground truncate">{server.assignedTo.name || "Client"}</p>
+                                                    <p className="text-[11px] text-muted-foreground font-mono truncate">{server.assignedTo.email}</p>
                                                 </div>
                                             </div>
                                             <button
@@ -315,7 +316,7 @@ export default function ServerAssigner({
                                                     setRenewalServer(server);
                                                     setIsRenewalModalOpen(true);
                                                 }}
-                                                className="p-1.5 rounded-[4px] border border-zinc-800 hover:border-zinc-700 bg-zinc-900/50 text-zinc-400 hover:text-zinc-200 transition-colors shrink-0"
+                                                className="p-1.5 rounded-sm border border-border hover:border-border-strong bg-surface-sunken text-muted-foreground hover:text-foreground transition-colors shrink-0"
                                                 title="Set / Edit Renewal Date"
                                             >
                                                 <Calendar className="w-3.5 h-3.5" />
@@ -334,11 +335,11 @@ export default function ServerAssigner({
                                                         setRenewalServer(server);
                                                         setIsRenewalModalOpen(true);
                                                     }}
-                                                    className={`mt-2 px-2.5 py-1.5 rounded-md border text-xs font-medium flex items-center justify-between cursor-pointer transition-colors ${diffDays < 0
-                                                        ? 'bg-red-950/20 border-red-900/50 text-red-400 hover:bg-red-950/40'
+                                                    className={`mt-2.5 px-2.5 py-1.5 rounded-sm border text-xs font-medium flex items-center justify-between cursor-pointer transition-colors tabular-nums ${diffDays < 0
+                                                        ? 'bg-status-stopped-bg border-status-stopped/25 text-status-stopped'
                                                         : diffDays <= 7
-                                                            ? 'bg-yellow-950/20 border-yellow-900/50 text-yellow-400 hover:bg-yellow-950/40'
-                                                            : 'bg-emerald-950/20 border-emerald-900/50 text-emerald-400 hover:bg-emerald-950/40'
+                                                            ? 'bg-status-pending-bg border-status-pending/25 text-status-pending'
+                                                            : 'bg-status-running-bg border-status-running/25 text-status-running'
                                                         }`}
                                                 >
                                                     <div className="flex items-center gap-1.5">
@@ -352,58 +353,64 @@ export default function ServerAssigner({
                                                             }
                                                         </span>
                                                     </div>
-                                                    <span className="text-[10px] opacity-70 underline">Edit</span>
+                                                    <span className="text-[10px] opacity-80 underline">Edit</span>
                                                 </div>
                                             );
                                         })()}
                                     </>
                                 ) : (
-                                    <div className="mt-2 pt-3 border-t border-zinc-800 flex items-center gap-2 text-zinc-500">
-                                        <div className="w-8 h-8 rounded border border-dashed border-zinc-700 flex items-center justify-center shrink-0">
-                                            <UserPlus className="w-4 h-4 text-zinc-400" />
+                                    <div className="mt-2 pt-3 border-t border-border flex items-center gap-2.5 text-muted-foreground">
+                                        <div className="w-8 h-8 rounded-sm border border-dashed border-border-strong bg-surface-sunken flex items-center justify-center shrink-0">
+                                            <UserPlus className="w-3.5 h-3.5 text-muted-foreground" />
                                         </div>
                                         <div>
-                                            <p className="text-xs font-medium text-zinc-400">Available Server</p>
-                                            <p className="text-[11px] text-zinc-600">Unassigned • Ready to link</p>
+                                            <p className="text-xs font-medium text-foreground">Available Server</p>
+                                            <p className="text-[11px] text-subtle-foreground">Unassigned • Ready to link</p>
                                         </div>
                                     </div>
                                 )}
                             </div>
 
                             {/* Actions Footer */}
-                            <div className="bg-zinc-900/30 border-t border-zinc-800 p-3">
+                            <div className="bg-surface-sunken border-t border-border p-3">
                                 {server.assignedTo ? (
                                     <div className="flex gap-2">
                                         <Link
                                             href={`/admin/vps/${server.localId || server.id}`}
-                                            className="flex-1 py-2 rounded-[4px] bg-white hover:bg-[var(--brand-primary-hover)] text-black text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                                            className="flex-1 h-8 rounded-sm bg-surface hover:bg-surface-hover border border-border-strong text-foreground text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
                                         >
-                                            <Activity className="w-3 h-3" />
+                                            <Activity className="w-3.5 h-3.5" />
                                             Manage
                                         </Link>
-                                        <button
+                                        <Button
+                                            type="button"
+                                            variant="danger"
+                                            size="sm"
                                             onClick={() => handleUnassign(server)}
                                             disabled={loading}
-                                            className="flex-1 py-2 rounded-[4px] bg-red-950/20 hover:bg-red-950/40 border border-red-900/30 hover:border-red-900/50 text-red-400 text-xs font-medium transition-colors"
+                                            className="flex-1 h-8"
                                         >
                                             Unassign
-                                        </button>
+                                        </Button>
                                     </div>
                                 ) : (
                                     <div className="flex gap-2">
                                         <Link
                                             href={`/admin/vps/${server.localId || server.id}`}
-                                            className="flex-1 py-2 rounded-[4px] bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                                            className="flex-1 h-8 rounded-sm bg-surface hover:bg-surface-hover border border-border-strong text-foreground text-xs font-medium transition-colors flex items-center justify-center gap-1.5"
                                         >
-                                            <Activity className="w-3 h-3" />
+                                            <Activity className="w-3.5 h-3.5" />
                                             Manage
                                         </Link>
-                                        <button
+                                        <Button
+                                            type="button"
+                                            variant="primary"
+                                            size="sm"
                                             onClick={() => openAssignModal(server)}
-                                            className="flex-[2] py-2 rounded-[4px] bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 "
+                                            className="flex-[2] h-8"
                                         >
-                                            Assign Client <ChevronRight className="w-3 h-3" />
-                                        </button>
+                                            Assign Client <ChevronRight className="w-3.5 h-3.5" />
+                                        </Button>
                                     </div>
                                 )}
                             </div>
@@ -414,37 +421,36 @@ export default function ServerAssigner({
 
             {/* Empty State */}
             {filteredServers.length === 0 && (
-                <div className="text-center py-24 bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[6px] border-dashed">
-                    <div className="w-12 h-12 rounded-[4px] bg-zinc-900 flex items-center justify-center mx-auto mb-3 border border-zinc-800">
-                        <Filter className="w-6 h-6 text-zinc-500" />
-                    </div>
-                    <p className="text-zinc-300 font-medium">No servers match your criteria.</p>
-                    <p className="text-sm text-zinc-500 mt-1">Try adjusting filters or search terms.</p>
-                </div>
+                <EmptyState
+                    icon={<Filter className="w-5 h-5" />}
+                    title="No servers match your criteria"
+                    description="Try adjusting your view filter or search terms."
+                />
             )}
 
             {/* Assign Modal */}
             {isModalOpen && selectedServer && (
-                <div className="fixed inset-0 bg-[rgba(11,15,23,0.72)]  z-50 flex items-center justify-center p-4">
-                    <div className="bg-[var(--bg-canvas)] w-full max-w-lg rounded-[6px] border border-zinc-800  animate-in zoom-in-95 duration-200 overflow-hidden flex flex-col max-h-[90vh]">
+                <div className="fixed inset-0 bg-black/50 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+                    <div className="bg-surface-elevated w-full max-w-lg rounded-lg border border-border-strong shadow-lg overflow-hidden flex flex-col max-h-[90vh]">
                         {/* Modal Header */}
-                        <div className="p-5 border-b border-zinc-800 flex justify-between items-start bg-zinc-900/40">
+                        <div className="px-5 py-4 border-b border-border flex justify-between items-start">
                             <div>
-                                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                                    <UserPlus className="w-4 h-4 text-blue-400" />
+                                <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                                    <UserPlus className="w-4 h-4 text-primary" />
                                     Assign Server to Client
                                 </h3>
-                                <p className="text-xs text-zinc-400 mt-1">
-                                    <span className="font-semibold text-zinc-200">{selectedServer.name}</span>
-                                    <span className="mx-1.5 text-zinc-600">•</span>
-                                    <span className="font-mono text-zinc-500">{selectedServer.id}</span>
+                                <p className="text-xs text-muted-foreground mt-1">
+                                    <span className="font-medium text-foreground">{selectedServer.name}</span>
+                                    <span className="mx-1.5 text-subtle-foreground">•</span>
+                                    <span className="font-mono text-subtle-foreground">{selectedServer.id}</span>
                                 </p>
                             </div>
                             <button
+                                type="button"
                                 onClick={closeAssignModal}
-                                className="p-1 rounded-[4px] text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
+                                className="p-1 rounded-sm text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors"
                             >
-                                <X className="w-5 h-5" />
+                                <X className="w-4 h-4" />
                             </button>
                         </div>
 
@@ -452,56 +458,55 @@ export default function ServerAssigner({
                         <div className="p-5 space-y-4 overflow-y-auto flex-1">
                             {/* Selected Client Preview Card */}
                             {selectedUser ? (
-                                <div className="p-3.5 rounded-[6px] border border-blue-500/40 bg-blue-950/20 flex items-center justify-between">
+                                <div className="p-3.5 rounded-md border border-primary/30 bg-primary-soft flex items-center justify-between">
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <div className="w-10 h-10 rounded-full bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-300 font-bold text-sm shrink-0">
+                                        <div className="w-9 h-9 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center text-primary font-semibold text-xs shrink-0">
                                             {(selectedUser.name?.[0] || selectedUser.email?.[0] || "U").toUpperCase()}
                                         </div>
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2">
-                                                <p className="text-sm font-semibold text-white truncate">{selectedUser.name || "User"}</p>
-                                                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono uppercase bg-blue-500/10 text-blue-400 border border-blue-500/30">
-                                                    {selectedUser.role}
-                                                </span>
+                                                <p className="text-sm font-semibold text-foreground truncate">{selectedUser.name || "User"}</p>
+                                                <Badge variant="primary" className="font-mono uppercase">{selectedUser.role}</Badge>
                                             </div>
-                                            <p className="text-xs text-zinc-400 font-mono truncate">{selectedUser.email}</p>
+                                            <p className="text-xs text-muted-foreground font-mono truncate">{selectedUser.email}</p>
                                         </div>
                                     </div>
-                                    <button
+                                    <Button
                                         type="button"
+                                        variant="secondary"
+                                        size="sm"
                                         onClick={() => setSelectedUserId("")}
-                                        className="text-xs text-zinc-400 hover:text-white px-2.5 py-1 rounded bg-zinc-800 hover:bg-zinc-700 transition-colors shrink-0"
                                     >
                                         Change
-                                    </button>
+                                    </Button>
                                 </div>
                             ) : (
                                 <div className="space-y-2">
                                     <div className="flex items-center justify-between">
-                                        <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
+                                        <label className="text-xs font-medium text-muted-foreground">
                                             Select Client Account
                                         </label>
-                                        <span className="text-[11px] text-zinc-500 font-medium">
+                                        <span className="text-[11px] text-subtle-foreground font-medium tabular-nums">
                                             {filteredUsers.length} available
                                         </span>
                                     </div>
 
                                     {/* Client Search Bar */}
                                     <div className="relative">
-                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+                                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-subtle-foreground" />
                                         <input
                                             type="text"
                                             value={userSearch}
                                             onChange={(e) => setUserSearch(e.target.value)}
                                             placeholder="Search by name, email, or role..."
                                             autoFocus
-                                            className="w-full bg-zinc-950 border border-zinc-800 rounded-[4px] pl-9 pr-8 py-2.5 text-sm text-white focus:outline-none focus:border-blue-500 placeholder:text-zinc-600 transition-colors"
+                                            className="w-full h-9 bg-surface-sunken border border-border rounded-sm pl-9 pr-8 text-xs text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 placeholder:text-subtle-foreground transition-colors"
                                         />
                                         {userSearch && (
                                             <button
                                                 type="button"
                                                 onClick={() => setUserSearch("")}
-                                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-white p-0.5"
+                                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-0.5"
                                             >
                                                 <X className="w-3.5 h-3.5" />
                                             </button>
@@ -509,48 +514,46 @@ export default function ServerAssigner({
                                     </div>
 
                                     {/* User Scroll List */}
-                                    <div className="max-h-56 overflow-y-auto space-y-1.5 border border-zinc-800/80 rounded-[4px] p-1.5 bg-zinc-950/50">
+                                    <div className="max-h-56 overflow-y-auto space-y-1 border border-border rounded-sm p-1.5 bg-surface-sunken">
                                         {filteredUsers.length === 0 ? (
-                                            <div className="p-6 text-center text-xs text-zinc-500">
+                                            <div className="p-6 text-center text-xs text-muted-foreground">
                                                 No users found matching &quot;{userSearch}&quot;
                                             </div>
                                         ) : (
                                             filteredUsers.map((u) => {
                                                 const isSelected = selectedUserId === u.id;
-                                                const roleColor =
-                                                    u.role?.toUpperCase() === "ADMIN"
-                                                        ? "bg-purple-500/10 text-purple-400 border-purple-500/30"
+                                                const roleVariant =
+                                                    u.role?.toUpperCase() === "ADMIN" || u.role?.toUpperCase() === "SUPER_ADMIN"
+                                                        ? "primary"
                                                         : u.role?.toUpperCase() === "SUPPORT"
-                                                            ? "bg-amber-500/10 text-amber-400 border-amber-500/30"
-                                                            : "bg-zinc-800 text-zinc-400 border-zinc-700";
+                                                            ? "pending"
+                                                            : "default";
 
                                                 return (
                                                     <div
                                                         key={u.id}
                                                         onClick={() => setSelectedUserId(u.id)}
-                                                        className={`p-2.5 rounded-[4px] cursor-pointer flex items-center justify-between transition-colors ${isSelected
-                                                            ? "bg-blue-600/15 border border-blue-500/40 text-white"
-                                                            : "hover:bg-zinc-900 border border-transparent text-zinc-300"
+                                                        className={`p-2.5 rounded-sm cursor-pointer flex items-center justify-between transition-colors ${isSelected
+                                                            ? "bg-primary-soft border border-primary/30 text-foreground"
+                                                            : "hover:bg-surface-hover border border-transparent text-foreground"
                                                             }`}
                                                     >
-                                                        <div className="flex items-center gap-3 min-w-0">
-                                                            <div className="w-8 h-8 rounded-full bg-zinc-800 border border-zinc-700 flex items-center justify-center text-zinc-300 text-xs font-bold shrink-0">
+                                                        <div className="flex items-center gap-2.5 min-w-0">
+                                                            <div className="w-7 h-7 rounded-full bg-surface border border-border flex items-center justify-center text-muted-foreground text-xs font-semibold shrink-0">
                                                                 {(u.name?.[0] || u.email?.[0] || "U").toUpperCase()}
                                                             </div>
                                                             <div className="min-w-0 text-left">
-                                                                <p className="text-xs font-semibold text-white truncate">
+                                                                <p className="text-xs font-semibold text-foreground truncate">
                                                                     {u.name || "Unnamed User"}
                                                                 </p>
-                                                                <p className="text-[11px] text-zinc-400 font-mono truncate">
+                                                                <p className="text-[11px] text-muted-foreground font-mono truncate">
                                                                     {u.email}
                                                                 </p>
                                                             </div>
                                                         </div>
                                                         <div className="flex items-center gap-2 shrink-0">
-                                                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono uppercase border ${roleColor}`}>
-                                                                {u.role}
-                                                            </span>
-                                                            {isSelected && <Check className="w-4 h-4 text-blue-400" />}
+                                                            <Badge variant={roleVariant} className="font-mono uppercase">{u.role}</Badge>
+                                                            {isSelected && <Check className="w-4 h-4 text-primary" />}
                                                         </div>
                                                     </div>
                                                 );
@@ -563,21 +566,21 @@ export default function ServerAssigner({
                             {/* Email Notification Option */}
                             <div
                                 onClick={() => setNotifyUser(!notifyUser)}
-                                className={`flex items-start gap-3 p-3.5 rounded-[6px] border cursor-pointer transition-colors ${notifyUser
-                                    ? "bg-blue-950/20 border-blue-900/50"
-                                    : "bg-zinc-900/50 border-zinc-800"
+                                className={`flex items-start gap-3 p-3.5 rounded-md border cursor-pointer transition-colors ${notifyUser
+                                    ? "bg-primary-soft border-primary/30"
+                                    : "bg-surface-sunken border-border"
                                     }`}
                             >
-                                <div className={`w-4 h-4 mt-0.5 rounded border flex items-center justify-center transition-colors ${notifyUser ? "bg-blue-600 border-blue-600" : "border-zinc-600"
+                                <div className={`w-4 h-4 mt-0.5 rounded-sm border flex items-center justify-center transition-colors ${notifyUser ? "bg-primary border-primary text-primary-foreground" : "border-border-strong bg-surface"
                                     }`}>
-                                    {notifyUser && <Check className="w-3 h-3 text-white" />}
+                                    {notifyUser && <Check className="w-3 h-3" />}
                                 </div>
                                 <div>
-                                    <p className={`text-xs font-semibold flex items-center gap-1.5 ${notifyUser ? "text-blue-200" : "text-zinc-400"}`}>
-                                        <Mail className="w-3.5 h-3.5" />
+                                    <p className={`text-xs font-semibold flex items-center gap-1.5 ${notifyUser ? "text-foreground" : "text-muted-foreground"}`}>
+                                        <Mail className="w-3.5 h-3.5 text-primary" />
                                         Send Email Notification
                                     </p>
-                                    <p className="text-[11px] text-zinc-500 mt-0.5">
+                                    <p className="text-[11px] text-muted-foreground mt-0.5">
                                         Client will receive a branded CrateHost.in onboarding email with dashboard link.
                                     </p>
                                 </div>
@@ -585,21 +588,25 @@ export default function ServerAssigner({
                         </div>
 
                         {/* Modal Footer */}
-                        <div className="p-4 border-t border-zinc-800 bg-zinc-900/30 flex justify-end gap-3">
-                            <button
+                        <div className="px-5 py-3.5 border-t border-border bg-surface-sunken flex justify-end gap-2">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
                                 onClick={closeAssignModal}
-                                className="px-4 py-2 rounded-[4px] text-xs font-bold text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors"
                             >
                                 Cancel
-                            </button>
-                            <button
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="primary"
+                                size="sm"
                                 onClick={handleAssign}
                                 disabled={!selectedUserId || loading}
-                                className="px-5 py-2 rounded-[4px] bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 "
                             >
-                                {loading && <Loader2 className="w-3 h-3 animate-spin" />}
+                                {loading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                                 Confirm Assignment
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 </div>

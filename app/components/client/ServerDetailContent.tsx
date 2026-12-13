@@ -7,7 +7,6 @@ import {
     RefreshCw,
     RotateCcw,
     KeyRound,
-    Settings,
     Play,
     Square,
     Power,
@@ -15,33 +14,30 @@ import {
     Check,
     Cpu,
     MemoryStick,
-    Activity,
-    MapPin,
-    Calendar,
-    Monitor,
+    HardDrive,
     ShieldOff,
-    Info,
     CheckCircle2,
+    Terminal,
+    Server as ServerIcon,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/app/components/ui/card";
 import { Button } from "@/app/components/ui/button";
-import { StatusBadge } from "@/app/components/ui/badge";
+import { Badge, StatusBadge } from "@/app/components/ui/badge";
 import { ResourceBar } from "@/app/components/ui/progress";
 import { ConfirmDialog, DestructiveActionDialog } from "@/app/components/ui/dialog";
 import OsIcon from "@/app/components/client/OsIcon";
 import { DetailTabs, DetailTab } from "@/app/components/client/DetailTabs";
 import { TaskTable } from "@/app/components/client/TaskTable";
+import { TrafficChart } from "@/app/components/client/TrafficChart";
 import { usePolling } from "@/app/hooks/usePolling";
 import {
     ClientServer,
-    ServerStatusLabel,
     resolveServerStatus,
     providerStateFromRaw,
     clampPercent,
     parseCpuPercent,
     parseMemoryMb,
     parseMemUsedMb,
-    formatBytes,
     formatGib,
     formatDateTime,
     locationLabel,
@@ -56,29 +52,34 @@ interface ServerDetailContentProps {
 
 type PowerAction = "boot" | "shutdown" | "powerOff" | "restart";
 
-const POWER_ACTIONS: Array<{ key: PowerAction; label: string; icon: React.ReactNode; needsRunning: boolean; danger?: boolean }> = [
-    { key: "boot", label: "Boot", icon: <Play className="h-4 w-4" />, needsRunning: false },
-    { key: "restart", label: "Restart", icon: <RotateCcw className="h-4 w-4" />, needsRunning: true },
-    { key: "shutdown", label: "Shutdown", icon: <Square className="h-4 w-4" />, needsRunning: true },
-    { key: "powerOff", label: "Power Off", icon: <Power className="h-4 w-4" />, needsRunning: true, danger: true },
+const POWER_ACTIONS: Array<{
+    key: PowerAction;
+    label: string;
+    transitionLabel: string;
+    icon: React.ReactNode;
+    needsRunning: boolean;
+    danger?: boolean;
+}> = [
+    { key: "boot", label: "Start", transitionLabel: "Queued → Starting...", icon: <Play className="h-3.5 w-3.5" />, needsRunning: false },
+    { key: "restart", label: "Restart", transitionLabel: "Queued → Restarting...", icon: <RotateCcw className="h-3.5 w-3.5" />, needsRunning: true },
+    { key: "shutdown", label: "Stop", transitionLabel: "Queued → Stopping...", icon: <Square className="h-3.5 w-3.5" />, needsRunning: true },
+    { key: "powerOff", label: "Force Stop", transitionLabel: "Queued → Powering off...", icon: <Power className="h-3.5 w-3.5" />, needsRunning: true, danger: true },
 ];
 
 const POWER_TOAST: Record<PowerAction, string> = {
-    boot: "Boot request queued",
-    shutdown: "Shutdown request queued",
-    powerOff: "Forced power-off request queued",
+    boot: "Start request queued",
+    shutdown: "Stop request queued",
+    powerOff: "Force stop request queued",
     restart: "Restart request queued",
 };
 
-const REBUILD_OSES = ["Ubuntu 24.04 LTS", "Ubuntu 22.04 LTS", "Debian 12", "AlmaLinux 9", "Rocky Linux 9"];
-
-const STATUS_META: Record<string, { tone: "online" | "offline" | "provisioning" | "suspended" | "warning"; label: string; blurb: string }> = {
-    RUNNING: { tone: "online", label: "Online", blurb: "Server is online and operating normally." },
-    STOPPED: { tone: "offline", label: "Offline", blurb: "Server is shut down. Use Boot to start it." },
-    OFFLINE: { tone: "offline", label: "Offline", blurb: "Server is currently offline." },
-    SUSPENDED: { tone: "suspended", label: "Suspended", blurb: "This server is currently suspended." },
-    PROVISIONING: { tone: "provisioning", label: "Provisioning", blurb: "The server is currently provisioning." },
-    UNKNOWN: { tone: "offline", label: "Offline", blurb: "Server status is offline or unavailable." },
+const STATUS_META: Record<string, { tone: "running" | "stopped" | "pending" | "suspended"; label: string }> = {
+    RUNNING: { tone: "running", label: "Running" },
+    STOPPED: { tone: "stopped", label: "Stopped" },
+    OFFLINE: { tone: "stopped", label: "Stopped" },
+    SUSPENDED: { tone: "suspended", label: "Suspended" },
+    PROVISIONING: { tone: "pending", label: "Provisioning" },
+    UNKNOWN: { tone: "stopped", label: "Stopped" },
 };
 
 function extractErrorMessage(error: unknown): string {
@@ -89,27 +90,38 @@ function extractErrorMessage(error: unknown): string {
     return "Action could not be completed";
 }
 
-function CopyButton({ value, label = "Copy" }: { value: string; label?: string }) {
+function CopyIpButton({ value }: { value: string }) {
     const [copied, setCopied] = useState(false);
     return (
-        <Button
-            size="sm"
-            variant="ghost"
+        <button
+            type="button"
             onClick={async () => {
                 try {
                     await navigator.clipboard.writeText(value);
                     setCopied(true);
-                    toast.success(`${label} copied to clipboard`);
+                    toast.success("IPv4 copied to clipboard", { description: value });
                     setTimeout(() => setCopied(false), 1500);
                 } catch {
                     toast.error("Could not copy to clipboard");
                 }
             }}
+            className="inline-flex items-center gap-1.5 rounded-sm border border-border bg-surface-sunken px-2 py-0.5 font-mono text-xs tabular-nums text-foreground transition-colors hover:border-border-strong hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            aria-label={`Copy IPv4 address ${value}`}
         >
-            {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-            {copied ? "Copied" : label}
-        </Button>
+            <span>{value}</span>
+            {copied ? (
+                <Check className="h-3 w-3 text-status-running" aria-hidden="true" />
+            ) : (
+                <Copy className="h-3 w-3 text-subtle-foreground" aria-hidden="true" />
+            )}
+        </button>
     );
+}
+
+function meterColor(pct: number): "primary" | "pending" | "stopped" {
+    if (pct >= 90) return "stopped";
+    if (pct >= 70) return "pending";
+    return "primary";
 }
 
 export default function ServerDetailContent({ serverId, initial, providerType }: ServerDetailContentProps) {
@@ -120,7 +132,6 @@ export default function ServerDetailContent({ serverId, initial, providerType }:
     const [action, setAction] = useState<PowerAction | null>(null);
     const [powerOffOpen, setPowerOffOpen] = useState(false);
     const [rebuildOpen, setRebuildOpen] = useState(false);
-    const [rebuildOs, setRebuildOs] = useState(REBUILD_OSES[0]);
     const [passwordOpen, setPasswordOpen] = useState(false);
     const [resettingPassword, setResettingPassword] = useState(false);
     const [passwordDispatched, setPasswordDispatched] = useState(false);
@@ -159,7 +170,7 @@ export default function ServerDetailContent({ serverId, initial, providerType }:
     }).label;
 
     const statusMeta = STATUS_META[rawStatus] || STATUS_META.UNKNOWN;
-    const isRunning = statusMeta.tone === "online";
+    const isRunning = statusMeta.tone === "running";
     const isSuspended = initial.suspended || statusMeta.tone === "suspended";
 
     // Telemetry parsing
@@ -174,9 +185,31 @@ export default function ServerDetailContent({ serverId, initial, providerType }:
     const diskUsedGb = Math.min(diskTotalGb, Math.max(0, Math.round(Number((initial as any).storageUsedGb ?? 0))));
     const diskPct = diskTotalGb > 0 ? clampPercent(Math.round((diskUsedGb / diskTotalGb) * 100)) : 0;
 
-    const ip = initial.ip || (Array.isArray(vfData?.ips) ? vfData?.ips[0] : "") || "";
+    const ip = initial.ip || (Array.isArray(vfData?.ips) ? vfData?.ips[0] : "") || vfData?.network?.primary?.ipv4?.[0]?.address || "";
     const loc = locationLabel(initial.location);
     const cores = parseCpuCoresSafe(initial.cpuCores, 1);
+
+    // Network summary for TrafficChart
+    const rxGb = (vfData?.state?.network?.primary?.traffic?.rx || 0) / (1024 * 1024 * 1024);
+    const txGb = (vfData?.state?.network?.primary?.traffic?.tx || 0) / (1024 * 1024 * 1024);
+    const totalGb = (vfData?.state?.network?.primary?.traffic?.total || 0) / (1024 * 1024 * 1024);
+    let allowanceGb: number | null = null;
+    const rawLimit = vfData?.network?.primary?.limit;
+    if (rawLimit) {
+        const num = parseFloat(String(rawLimit));
+        if (!Number.isNaN(num)) allowanceGb = String(rawLimit).toUpperCase().includes("TB") ? num * 1024 : num;
+    }
+
+    // Spec well values
+    const hostname = vfData?.hostname || initial.hostname || name;
+    const rDns =
+        vfData?.network?.primary?.ipv4?.[0]?.reverseDns ||
+        vfData?.network?.primary?.ipv4?.[0]?.ptr ||
+        (ip ? `ip-${ip.replace(/\./g, "-")}.vexanode.gg` : "—");
+    const loader = (vfData?.uefi ?? initial.vfDetails?.uefi) !== undefined
+        ? ((vfData?.uefi ?? initial.vfDetails?.uefi) ? "UEFI" : "BIOS")
+        : "BIOS";
+    const macAddr = vfData?.network?.primary?.mac || "—";
 
     const handlePower = async (pAction: PowerAction) => {
         if (pAction === "powerOff") {
@@ -248,69 +281,64 @@ export default function ServerDetailContent({ serverId, initial, providerType }:
         { key: "options", label: "Options" },
     ];
 
+    const activeActionMeta = action ? POWER_ACTIONS.find((p) => p.key === action) : null;
+
     return (
         <div className="space-y-5 pb-24 md:pb-8">
-            {/* Header */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-                    <OsIcon os={initial.os.icon} size={40} />
-                    <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                            <h1 className="truncate text-xl font-bold text-[var(--text-primary)] tracking-tight md:text-2xl">{name}</h1>
-                            <StatusBadge label={statusMeta.label} tone={statusMeta.tone} />
-                        </div>
-                        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
-                            <span className="font-mono">{ip || "No IP attached"}</span>
-                            {pollError ? (
-                                <span className="text-red-400">· Telemetry offline</span>
-                            ) : (
-                                <span>
-                                    · {lastUpdated ? `Updated ${Math.max(0, Math.round((Date.now() - lastUpdated) / 1000))}s ago` : "Connecting…"}
+            {/* Top Summary Header Card */}
+            <Card className="p-5">
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                    <div className="flex min-w-0 items-start gap-3.5">
+                        <OsIcon os={initial.os.icon} size={44} />
+                        <div className="min-w-0 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <h1 className="truncate text-xl font-semibold tracking-tight text-foreground">
+                                    {name}
+                                </h1>
+                                <span className="rounded-sm border border-border bg-surface-sunken px-2 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                                    {serverId.slice(-8)}
                                 </span>
-                            )}
-                        </p>
-                    </div>
-                </div>
-                <div className="flex items-center gap-2">
-                    <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => refresh()}
-                        loading={Boolean(action)}
-                        title="Refresh status"
-                    >
-                        <RefreshCw className="h-3.5 w-3.5" />
-                        <span className="hidden sm:inline">Refresh</span>
-                    </Button>
-                </div>
-            </div>
+                                <StatusBadge
+                                    label={statusMeta.label}
+                                    tone={statusMeta.tone}
+                                    pulse={statusMeta.tone === "pending"}
+                                />
+                                {activeActionMeta && (
+                                    <StatusBadge
+                                        label={activeActionMeta.transitionLabel}
+                                        tone="pending"
+                                        pulse
+                                    />
+                                )}
+                                <Badge variant="default">{initial.os.label}</Badge>
+                            </div>
 
-            {/* Suspended Alert banner */}
-            {isSuspended && (
-                <div
-                    className="flex items-center gap-3 rounded-[8px] border border-amber-500/30 bg-amber-500/10 p-4 text-xs text-amber-300"
-                    role="alert"
-                >
-                    <ShieldOff className="h-5 w-5 shrink-0 text-amber-400" />
-                    <div>
-                        <p className="font-bold">Server Suspended</p>
-                        <p className="text-amber-200/80">
-                            This node is inactive. Control operations and network access are suspended. Contact support for assistance.
-                        </p>
-                    </div>
-                </div>
-            )}
-
-            {/* Status card banner */}
-            <Card className="border-stroke bg-surface">
-                <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div className="space-y-0.5">
-                        <div className="flex items-center gap-2">
-                            <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">Status</span>
-                            <span className="text-sm font-semibold text-[var(--text-primary)]">{statusMeta.label}</span>
+                            <div className="flex flex-wrap items-center gap-2.5 text-xs text-muted-foreground">
+                                {ip ? (
+                                    <CopyIpButton value={ip} />
+                                ) : (
+                                    <span className="font-mono text-subtle-foreground">No IP attached</span>
+                                )}
+                                <span className="text-border-strong">·</span>
+                                <span className="inline-flex items-center gap-1">
+                                    <span>{initial.locationFlag}</span>
+                                    <span>{loc}</span>
+                                </span>
+                                <span className="text-border-strong">·</span>
+                                {pollError ? (
+                                    <span className="text-status-stopped">Telemetry offline</span>
+                                ) : (
+                                    <span className="tabular-nums">
+                                        {lastUpdated
+                                            ? `Updated ${Math.max(0, Math.round((Date.now() - lastUpdated) / 1000))}s ago`
+                                            : "Connecting…"}
+                                    </span>
+                                )}
+                            </div>
                         </div>
-                        <p className="text-xs text-[var(--text-secondary)]">{statusMeta.blurb}</p>
                     </div>
+
+                    {/* Power Action Toolbar + VNC Console */}
                     <div className="flex flex-wrap items-center gap-1.5">
                         {POWER_ACTIONS.map((pa) => {
                             const disabled =
@@ -332,185 +360,271 @@ export default function ServerDetailContent({ serverId, initial, providerType }:
                                 </Button>
                             );
                         })}
-                    </div>
-                </CardContent>
-            </Card>
 
-            {/* Metric Meters */}
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-                <Card>
-                    <CardHeader className="pb-2">
-                        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                            <span className="flex items-center gap-1.5 font-bold uppercase tracking-wider">
-                                <Cpu className="h-3.5 w-3.5" /> CPU
-                            </span>
-                            <span className="font-mono text-sm font-bold text-[var(--text-primary)]">{cpuPct}%</span>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
-                        <ResourceBar value={cpuPct} color={cpuPct > 85 ? "red" : cpuPct > 60 ? "amber" : "blue"} />
-                        <p className="text-[11px] text-[var(--text-secondary)]">{cores} vCPU core{cores > 1 ? "s" : ""}</p>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="pb-2">
-                        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                            <span className="flex items-center gap-1.5 font-bold uppercase tracking-wider">
-                                <MemoryStick className="h-3.5 w-3.5" /> Memory
-                            </span>
-                            <span className="font-mono text-sm font-bold text-[var(--text-primary)]">{memPct}%</span>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
-                        <ResourceBar value={memPct} color={memPct > 85 ? "red" : memPct > 60 ? "amber" : "green"} />
-                        <p className="text-[11px] text-[var(--text-secondary)]">
-                            {memUsedMb > 0 ? `${formatGib(memUsedMb / 1024)} / ` : ""}
-                            {formatGib(memTotalMb / 1024)} allocated
-                        </p>
-                    </CardContent>
-                </Card>
-
-                <Card>
-                    <CardHeader className="pb-2">
-                        <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                            <span className="flex items-center gap-1.5 font-bold uppercase tracking-wider">
-                                <Activity className="h-3.5 w-3.5" /> Disk
-                            </span>
-                            <span className="font-mono text-sm font-bold text-[var(--text-primary)]">{diskPct}%</span>
-                        </div>
-                    </CardHeader>
-                    <CardContent className="space-y-2">
-                        <ResourceBar value={diskPct} color={diskPct > 90 ? "red" : "blue"} />
-                        <p className="text-[11px] text-[var(--text-secondary)]">
-                            {diskTotalGb > 0 ? `${diskUsedGb} GB of ${diskTotalGb} GB` : "Quota configured"}
-                        </p>
-                    </CardContent>
-                </Card>
-            </div>
-
-            {/* Quick Actions Panel */}
-            <Card>
-                <CardHeader>
-                    <CardTitle className="text-base">Server Management</CardTitle>
-                    <CardDescription>Administrative controls and identity configurations</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                    {/* Rename */}
-                    <form onSubmit={handleRename} className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                        <div className="relative flex-1">
-                            <input
-                                type="text"
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                className="h-9 w-full rounded-[4px] border border-[var(--border-default)] bg-[var(--bg-canvas)] px-3 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)] focus:ring-1 focus:ring-[var(--brand-primary)]"
-                                placeholder="Server hostname"
-                                disabled={savingName}
-                            />
-                        </div>
-                        <Button type="submit" size="sm" variant="secondary" loading={savingName} disabled={name === initial.name}>
-                            Save Hostname
-                        </Button>
-                    </form>
-
-                    {/* Root Password & Rebuild */}
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border-default)]">
-                        <Button
-                            size="sm"
-                            variant="secondary"
-                            onClick={resetPassword}
-                            disabled={isSuspended}
+                        <a
+                            href={`/api/vps/${serverId}/vnc`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-disabled={isSuspended}
+                            className={cn(
+                                "inline-flex h-[30px] items-center gap-1.5 rounded-sm border border-primary bg-primary px-2.5 text-xs font-medium text-primary-foreground transition-colors duration-150 hover:border-primary-hover hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                                isSuspended && "pointer-events-none opacity-50",
+                            )}
                         >
-                            <KeyRound className="h-3.5 w-3.5" />
-                            <span>Reset Root Password</span>
-                        </Button>
+                            <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>VNC Console</span>
+                        </a>
 
                         <Button
                             size="sm"
-                            variant="danger"
-                            onClick={() => setRebuildOpen(true)}
-                            disabled={isSuspended}
+                            variant="ghost"
+                            onClick={() => refresh()}
+                            loading={Boolean(action)}
+                            title="Refresh status"
+                            aria-label="Refresh status"
                         >
-                            <span>Rebuild OS</span>
+                            <RefreshCw className="h-3.5 w-3.5" />
                         </Button>
                     </div>
-                </CardContent>
+                </div>
             </Card>
 
-            {/* Tabs Navigation */}
-            <div className="flex gap-1 overflow-x-auto rounded-[4px] border border-[var(--border-default)] bg-[var(--bg-surface)] p-1">
+            {/* Suspended Alert Banner */}
+            {isSuspended && (
+                <div
+                    className="flex items-center gap-3 rounded-md border border-status-pending/30 bg-status-pending-bg p-4 text-xs text-status-pending"
+                    role="alert"
+                >
+                    <ShieldOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <div>
+                        <p className="font-semibold text-foreground">Server Suspended</p>
+                        <p className="mt-0.5 text-muted-foreground">
+                            This node is inactive. Control operations and network access are suspended. Contact support for assistance.
+                        </p>
+                    </div>
+                </div>
+            )}
+
+            {/* Crisp Bottom-Bordered Navigation Tabs */}
+            <nav className="flex gap-6 overflow-x-auto border-b border-border" aria-label="Server sections">
                 {tabs.map((t) => (
                     <button
                         key={t.key}
+                        type="button"
                         onClick={() => setActiveTab(t.key)}
                         className={cn(
-                            "whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-semibold transition-colors",
+                            "-mb-px border-b-2 px-0.5 pb-2.5 pt-1 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                             activeTab === t.key
-                                ? "bg-[var(--border-default)] text-[var(--text-primary)]"
-                                : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]",
+                                ? "border-primary text-foreground"
+                                : "border-transparent text-muted-foreground hover:text-foreground",
                         )}
                     >
                         {t.label}
                     </button>
                 ))}
-            </div>
+            </nav>
 
-            {/* Tabs for deep details */}
-            <DetailTabs
-                activeTab={activeTab}
-                server={initial}
-                vfData={vfData}
-                serverId={serverId}
-                name={name}
-                setName={setName}
-                onSaveName={() => handleRename({ preventDefault: () => {} } as any)}
-                savingName={savingName}
-            />
+            {activeTab === "overview" ? (
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+                    {/* Left: Telemetry, Traffic, Management & Activity */}
+                    <div className="space-y-5 lg:col-span-2">
+                        {/* Metric Meters */}
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                            <Card className="p-4">
+                                <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+                                    <span className="flex items-center gap-1.5 font-medium">
+                                        <Cpu className="h-3.5 w-3.5 text-subtle-foreground" /> CPU
+                                    </span>
+                                    <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
+                                        {cpuPct}%
+                                    </span>
+                                </div>
+                                <ResourceBar value={cpuPct} color={meterColor(cpuPct)} height="sm" />
+                                <p className="mt-2 text-[11px] tabular-nums text-muted-foreground">
+                                    {cores} vCPU core{cores > 1 ? "s" : ""}
+                                </p>
+                            </Card>
 
-            {/* Recent Tasks */}
-            <TaskTable
-                tasks={(tasks ?? []).map((t: any, idx: number) => {
-                    const rawAction = String(t.action || t.type || t.name || t.reference || "Server operation");
-                    const formattedType = rawAction
-                        .replace(/_/g, " ")
-                        .replace(/\b\w/g, (c) => c.toUpperCase());
+                            <Card className="p-4">
+                                <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+                                    <span className="flex items-center gap-1.5 font-medium">
+                                        <MemoryStick className="h-3.5 w-3.5 text-subtle-foreground" /> Memory
+                                    </span>
+                                    <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
+                                        {memPct}%
+                                    </span>
+                                </div>
+                                <ResourceBar value={memPct} color={meterColor(memPct)} height="sm" />
+                                <p className="mt-2 text-[11px] tabular-nums text-muted-foreground">
+                                    {memUsedMb > 0 ? `${formatGib(memUsedMb / 1024)} / ` : ""}
+                                    {formatGib(memTotalMb / 1024)} allocated
+                                </p>
+                            </Card>
 
-                    const startedIso = t.started || t.startedAt || t.createdAt || t.created || null;
-                    const finishedIso = t.finished || t.finishedAt || t.completedAt || t.updated || null;
+                            <Card className="p-4">
+                                <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+                                    <span className="flex items-center gap-1.5 font-medium">
+                                        <HardDrive className="h-3.5 w-3.5 text-subtle-foreground" /> Disk
+                                    </span>
+                                    <span className="font-mono text-sm font-semibold tabular-nums text-foreground">
+                                        {diskPct}%
+                                    </span>
+                                </div>
+                                <ResourceBar value={diskPct} color={meterColor(diskPct)} height="sm" />
+                                <p className="mt-2 text-[11px] tabular-nums text-muted-foreground">
+                                    {diskTotalGb > 0 ? `${diskUsedGb} GB of ${diskTotalGb} GB` : "Quota configured"}
+                                </p>
+                            </Card>
+                        </div>
 
-                    let durationSeconds: number | null = typeof t.durationSeconds === "number" ? t.durationSeconds : null;
-                    if (durationSeconds == null && startedIso && finishedIso) {
-                        const s = new Date(startedIso).getTime();
-                        const f = new Date(finishedIso).getTime();
-                        if (!Number.isNaN(s) && !Number.isNaN(f) && f >= s) {
-                            durationSeconds = (f - s) / 1000;
-                        }
-                    }
+                        {/* Network Traffic (if data exists) */}
+                        <TrafficChart
+                            traffic={{
+                                rxGb,
+                                txGb,
+                                totalGb,
+                                allowanceGb,
+                                percentUsed: allowanceGb ? clampPercent((totalGb / allowanceGb) * 100) : 0,
+                            }}
+                        />
 
-                    return {
-                        id: String(t.id || t.reference || `task-${idx}-${startedIso || Math.random()}`),
-                        serverId: initial.id,
-                        serverName: initial.name,
-                        type: formattedType,
-                        status: String(t.status || (t.completed ? "complete" : "unknown")),
-                        requestedAt: startedIso ? new Date(startedIso).toISOString() : null,
-                        durationSeconds,
-                    };
-                })}
-                title="Activity Log"
-                description="Recorded operations and lifecycle events"
-                emptyText="No recent operations recorded."
-                collapsible
-            />
+                        {/* Server Management */}
+                        <Card>
+                            <CardHeader>
+                                <CardTitle>Server Management</CardTitle>
+                                <CardDescription>Administrative controls and identity configuration</CardDescription>
+                            </CardHeader>
+                            <CardContent className="space-y-4">
+                                <form onSubmit={handleRename} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                                    <div className="relative flex-1">
+                                        <input
+                                            type="text"
+                                            value={name}
+                                            onChange={(e) => setName(e.target.value)}
+                                            className="h-9 w-full rounded-sm border border-border bg-surface-sunken px-3 text-[13px] text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                            placeholder="Server hostname"
+                                            disabled={savingName}
+                                        />
+                                    </div>
+                                    <Button type="submit" size="sm" variant="secondary" loading={savingName} disabled={name === initial.name}>
+                                        Save Hostname
+                                    </Button>
+                                </form>
 
-            {/* Forced Power-Off Destructive Dialog */}
+                                <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+                                    <Button
+                                        size="sm"
+                                        variant="secondary"
+                                        onClick={resetPassword}
+                                        disabled={isSuspended}
+                                    >
+                                        <KeyRound className="h-3.5 w-3.5" />
+                                        <span>Reset Root Password</span>
+                                    </Button>
+
+                                    <Button
+                                        size="sm"
+                                        variant="danger"
+                                        onClick={() => setRebuildOpen(true)}
+                                        disabled={isSuspended}
+                                    >
+                                        <span>Rebuild OS</span>
+                                    </Button>
+                                </div>
+                            </CardContent>
+                        </Card>
+
+                        {/* Activity Log */}
+                        <TaskTable
+                            tasks={(tasks ?? []).map((t: any, idx: number) => {
+                                const rawAction = String(t.action || t.type || t.name || t.reference || "Server operation");
+                                const formattedType = rawAction
+                                    .replace(/_/g, " ")
+                                    .replace(/\b\w/g, (c) => c.toUpperCase());
+
+                                const startedIso = t.started || t.startedAt || t.createdAt || t.created || null;
+                                const finishedIso = t.finished || t.finishedAt || t.completedAt || t.updated || null;
+
+                                let durationSeconds: number | null = typeof t.durationSeconds === "number" ? t.durationSeconds : null;
+                                if (durationSeconds == null && startedIso && finishedIso) {
+                                    const s = new Date(startedIso).getTime();
+                                    const f = new Date(finishedIso).getTime();
+                                    if (!Number.isNaN(s) && !Number.isNaN(f) && f >= s) {
+                                        durationSeconds = (f - s) / 1000;
+                                    }
+                                }
+
+                                return {
+                                    id: String(t.id || t.reference || `task-${idx}-${startedIso || idx}`),
+                                    serverId: initial.id,
+                                    serverName: initial.name,
+                                    type: formattedType,
+                                    status: String(t.status || (t.completed ? "complete" : "unknown")),
+                                    requestedAt: startedIso ? new Date(startedIso).toISOString() : null,
+                                    durationSeconds,
+                                };
+                            })}
+                            title="Activity Log"
+                            description="Recorded operations and lifecycle events"
+                            emptyText="No recent operations recorded."
+                            collapsible
+                        />
+                    </div>
+
+                    {/* Right: Inset Specification Well */}
+                    <div className="lg:col-span-1">
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    <ServerIcon className="h-4 w-4 text-subtle-foreground" aria-hidden="true" />
+                                    Instance Specifications
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <div className="divide-y divide-border rounded-sm border border-border bg-surface-sunken px-3.5 py-1 font-mono text-xs tabular-nums">
+                                    {[
+                                        { label: "vCPU", value: `${cores} Core${cores > 1 ? "s" : ""}` },
+                                        { label: "RAM", value: formatGib(memTotalMb / 1024) },
+                                        { label: "Storage", value: diskTotalGb > 0 ? `${diskTotalGb} GB NVMe` : "—" },
+                                        { label: "IPv4", value: ip || "—" },
+                                        { label: "MAC", value: macAddr },
+                                        { label: "Hostname", value: hostname },
+                                        { label: "rDNS", value: rDns },
+                                        { label: "Loader", value: loader },
+                                        { label: "Location", value: loc },
+                                        { label: "Created", value: initial.created ? formatDateTime(initial.created) : "—" },
+                                    ].map((spec) => (
+                                        <div key={spec.label} className="flex items-center justify-between gap-3 py-2.5">
+                                            <span className="text-muted-foreground">{spec.label}</span>
+                                            <span className="truncate text-right text-foreground">{spec.value}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </CardContent>
+                        </Card>
+                    </div>
+                </div>
+            ) : (
+                <DetailTabs
+                    activeTab={activeTab}
+                    server={initial}
+                    vfData={vfData}
+                    serverId={serverId}
+                    name={name}
+                    setName={setName}
+                    onSaveName={() => handleRename({ preventDefault: () => {} } as any)}
+                    savingName={savingName}
+                />
+            )}
+
+            {/* Force Stop Destructive Dialog */}
             <DestructiveActionDialog
                 open={powerOffOpen}
                 onCancel={() => setPowerOffOpen(false)}
                 onConfirm={() => executePower("powerOff")}
-                title="Force Power Off"
-                description={`This immediately cuts power to ${name}. Unsaved data in cache may be corrupted. For a clean stop, use graceful Shutdown.`}
-                confirmLabel="Force Power Off"
+                title="Force Stop Server"
+                description={`This immediately cuts power to ${name}. Unsaved data in cache may be corrupted. For a clean stop, use Stop.`}
+                confirmLabel="Force Stop"
                 matchPhrase={name}
                 loading={action === "powerOff"}
             />
@@ -526,7 +640,7 @@ export default function ServerDetailContent({ serverId, initial, providerType }:
                 matchPhrase="REBUILD"
             />
 
-            {/* Safe Password Notification Dialog */}
+            {/* Root Password Notification Dialog */}
             <ConfirmDialog
                 open={passwordOpen}
                 onCancel={() => setPasswordOpen(false)}
@@ -535,18 +649,18 @@ export default function ServerDetailContent({ serverId, initial, providerType }:
                 confirmLabel="Done"
                 cancelLabel="Close"
             >
-                <div className="py-2 text-sm text-[var(--text-secondary)] space-y-3">
+                <div className="space-y-3 py-2 text-sm text-muted-foreground">
                     {resettingPassword ? (
-                        <div className="flex items-center gap-2.5 py-4 text-center justify-center">
-                            <RefreshCw className="h-4 w-4 animate-spin text-[var(--brand-primary)]" />
+                        <div className="flex items-center justify-center gap-2.5 py-4 text-center">
+                            <RefreshCw className="h-4 w-4 animate-spin text-primary" />
                             <span>Requesting password rotation…</span>
                         </div>
                     ) : passwordDispatched ? (
-                        <div className="rounded-[8px] bg-emerald-500/10 border border-emerald-500/20 p-4 text-emerald-400 space-y-1">
-                            <p className="font-semibold flex items-center gap-1.5">
+                        <div className="space-y-1 rounded-sm border border-status-running/25 bg-status-running-bg p-4 text-status-running">
+                            <p className="flex items-center gap-1.5 font-semibold">
                                 <CheckCircle2 className="h-4 w-4" /> Password Reset Requested
                             </p>
-                            <p className="text-[12px] text-[var(--text-secondary)]">
+                            <p className="text-xs text-muted-foreground">
                                 A secure credential notification has been dispatched to your verified account email address.
                             </p>
                         </div>

@@ -1,12 +1,5 @@
 /**
  * AccountCard — compact panel showing account details.
- *
- * Requirements:
- * - Email, member since, timezone (mono), last login, 2FA row.
- * - If 2FA is OFF → clear "Enable 2FA" button instead of a passive badge.
- * - Monospace font for timezone (technical value).
- * - Graceful empty values ("-" not "0%").
- * - Design tokens: surface var(--bg-surface), border var(--border-default), radius 8px, text var(--text-primary), muted var(--text-secondary).
  */
 "use client";
 
@@ -27,15 +20,12 @@ interface RowProps {
 
 function Row({ icon, label, value }: RowProps) {
     return (
-        <div
-            className="flex items-center justify-between gap-4 py-2.5"
-            style={{ borderBottom: "1px solid var(--border-default)" }}
-        >
-            <span className="flex items-center gap-2 text-[12px] shrink-0 text-[var(--text-secondary)]">
-                <span aria-hidden="true" className="text-[var(--text-secondary)]">{icon}</span>
+        <div className="flex items-center justify-between gap-4 border-b border-border py-2.5 last:border-b-0">
+            <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+                <span aria-hidden="true" className="text-subtle-foreground">{icon}</span>
                 {label}
             </span>
-            <div className="text-[12px] text-right text-[var(--text-primary)] truncate">
+            <div className="truncate text-right text-xs text-foreground">
                 {value}
             </div>
         </div>
@@ -52,30 +42,30 @@ export function AccountCard({ account }: AccountCardProps) {
         <Panel flush>
             <PanelHeader>
                 <div className="flex items-center gap-2">
-                    <Mail className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
+                    <Mail className="h-3.5 w-3.5 text-subtle-foreground" aria-hidden="true" />
                     <PanelTitle>Account</PanelTitle>
                 </div>
                 {account?.email && (
-                    <span className="text-[12px] text-[var(--text-secondary)] truncate max-w-[180px]">
+                    <span className="max-w-[180px] truncate text-xs text-muted-foreground">
                         {account.email}
                     </span>
                 )}
             </PanelHeader>
 
-            <div className="px-5 pt-1 pb-3 [&>div:last-child]:border-b-0">
+            <div className="px-5 pt-1 pb-2">
                 <Row
                     icon={<ShieldCheck className="h-3.5 w-3.5" />}
                     label="Two-factor auth"
                     value={
                         account?.twoFactorEnabled ? (
-                            <span className="inline-flex items-center gap-1.5 font-medium text-[var(--status-success)]">
-                                <StatusDot tone="success" />
+                            <span className="inline-flex items-center gap-1.5 font-medium text-status-running">
+                                <StatusDot tone="running" />
                                 Enabled
                             </span>
                         ) : (
                             <Link
                                 href="/client/settings"
-                                className="inline-flex items-center rounded-[6px] px-2.5 py-1 text-[11px] font-semibold text-[var(--brand-primary)] bg-[var(--brand-primary)]/10 hover:bg-[var(--brand-primary)]/20 transition-colors duration-150 border border-[var(--brand-primary)]/25 focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:outline-none min-h-[28px]"
+                                className="inline-flex min-h-[28px] items-center rounded-sm border border-primary/25 bg-primary-soft px-2.5 py-1 text-[11px] font-semibold text-primary transition-colors duration-150 hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                             >
                                 Enable 2FA
                             </Link>
@@ -91,7 +81,7 @@ export function AccountCard({ account }: AccountCardProps) {
                     icon={<Globe className="h-3.5 w-3.5" />}
                     label="Timezone"
                     value={
-                        <span className="font-mono text-[11px] text-[var(--text-primary)]">
+                        <span className="font-mono text-[11px] text-foreground">
                             {tz}
                         </span>
                     }

@@ -16,11 +16,18 @@ import {
     Check,
     CreditCard,
     AlertCircle,
-    CheckCircle2
+    CheckCircle2,
+    Monitor,
+    LogOut,
 } from "lucide-react";
 import QRCode from "qrcode";
 import { toast } from "sonner";
-import { ConfirmDialog } from "@/app/components/ui/dialog";
+import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/app/components/ui/card";
+import { Button } from "@/app/components/ui/button";
+import { Badge, StatusBadge } from "@/app/components/ui/badge";
+
+const inputBaseClass =
+    "h-9 w-full rounded-sm border border-border bg-surface-sunken px-3 text-[13px] text-foreground placeholder:text-subtle-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";
 
 export default function ClientSettingsPage() {
     const { data: session } = useSession();
@@ -67,176 +74,235 @@ export default function ClientSettingsPage() {
     };
 
     return (
-        <div className="space-y-6 max-w-5xl mx-auto p-4 sm:p-6 pb-24 md:pb-12">
-            <div>
-                <h1 className="text-2xl sm:text-3xl font-bold text-[var(--text-primary)] tracking-tight flex items-center gap-3">
-                    <Shield className="w-7 h-7 text-[var(--brand-primary)]" aria-hidden="true" />
-                    Account Settings
-                </h1>
-                <p className="text-[13px] text-[var(--text-secondary)] mt-1">
+        <div className="mx-auto max-w-5xl space-y-6 pb-20 md:pb-10">
+            {/* Page Header */}
+            <div className="border-b border-border pb-4">
+                <div className="flex items-center gap-2.5">
+                    <Shield className="h-5 w-5 text-primary" aria-hidden="true" />
+                    <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
+                        Account Settings
+                    </h1>
+                </div>
+                <p className="mt-1 text-[13px] text-muted-foreground">
                     Manage your account security, credentials, and authentication preferences.
                 </p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                {/* Left Side: Profile Card */}
-                <div className="md:col-span-1 space-y-6">
-                    <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[8px] p-6 ">
-                        <div className="flex flex-col items-center text-center">
-                            <div className="w-16 h-16 bg-[var(--bg-hover)] border border-[var(--border-default)] rounded-full flex items-center justify-center text-[var(--text-primary)] text-2xl font-bold mb-3">
-                                {user?.name?.[0]?.toUpperCase() || "U"}
-                            </div>
-                            <h2 className="text-base font-semibold text-[var(--text-primary)] tracking-tight">
-                                {user?.name || "Client"}
-                            </h2>
-                            <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">{user?.email}</p>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+                {/* Left Column: Profile & Billing */}
+                <div className="space-y-6 md:col-span-1">
+                    <Card>
+                        <CardContent className="p-5">
+                            <div className="flex flex-col items-center text-center">
+                                <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full border border-border bg-surface-sunken text-xl font-semibold text-foreground">
+                                    {user?.name?.[0]?.toUpperCase() || "U"}
+                                </div>
+                                <h2 className="text-sm font-semibold tracking-tight text-foreground">
+                                    {user?.name || "Client"}
+                                </h2>
+                                <p className="mt-0.5 text-xs text-muted-foreground">{user?.email || "—"}</p>
 
-                            <div className="w-full mt-6 pt-5 border-t border-[var(--border-default)] space-y-3 text-left">
-                                <div className="flex items-center justify-between text-[12px]">
-                                    <span className="text-[var(--text-secondary)] font-medium flex items-center gap-1.5">
-                                        <Tag className="w-3.5 h-3.5" aria-hidden="true" /> Role
-                                    </span>
-                                    <span className="px-2 py-0.5 rounded-[4px] text-[10px] font-semibold uppercase tracking-wider bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                                        {user?.role || "CLIENT"}
-                                    </span>
-                                </div>
-                                <div className="flex items-center justify-between text-[12px]">
-                                    <span className="text-[var(--text-secondary)] font-medium flex items-center gap-1.5">
-                                        <Hash className="w-3.5 h-3.5" aria-hidden="true" /> User ID
-                                    </span>
-                                    <span className="text-[var(--text-secondary)] font-mono text-[11px] select-all">
-                                        {user?.id ? `${user.id.substring(0, 10)}…` : "—"}
-                                    </span>
+                                <div className="mt-5 w-full space-y-2.5 border-t border-border pt-4 text-left">
+                                    <div className="flex items-center justify-between text-xs">
+                                        <span className="flex items-center gap-1.5 font-medium text-muted-foreground">
+                                            <Tag className="h-3.5 w-3.5" aria-hidden="true" />
+                                            Role
+                                        </span>
+                                        <Badge variant="primary" className="uppercase">
+                                            {user?.role || "CLIENT"}
+                                        </Badge>
+                                    </div>
+                                    <div className="flex items-center justify-between text-xs">
+                                        <span className="flex items-center gap-1.5 font-medium text-muted-foreground">
+                                            <Hash className="h-3.5 w-3.5" aria-hidden="true" />
+                                            User ID
+                                        </span>
+                                        <span className="select-all rounded-sm border border-border bg-surface-sunken px-2 py-0.5 font-mono text-[11px] text-muted-foreground">
+                                            {user?.id ? `${user.id.substring(0, 10)}…` : "—"}
+                                        </span>
+                                    </div>
                                 </div>
                             </div>
-                        </div>
-                    </div>
+                        </CardContent>
+                    </Card>
 
                     {/* Billing placeholder per backend verification rule */}
-                    <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[8px] p-5">
-                        <div className="flex items-center gap-2 mb-2 text-[var(--text-primary)] font-semibold text-[14px]">
-                            <CreditCard className="w-4 h-4 text-[var(--brand-primary)]" aria-hidden="true" />
-                            <h3>Billing & Invoices</h3>
-                        </div>
-                        <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed">
-                            Automated invoice generation and payment gateway methods are currently managed via support.
-                        </p>
-                        <div className="mt-3">
-                            <span className="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-[var(--bg-hover)] text-[var(--text-secondary)] border border-[var(--border-default)]">
-                                Backend integration pending
-                            </span>
-                        </div>
-                    </div>
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <CreditCard className="h-4 w-4 text-primary" aria-hidden="true" />
+                                Billing &amp; Invoices
+                            </CardTitle>
+                        </CardHeader>
+                        <CardContent className="space-y-3">
+                            <p className="text-xs leading-relaxed text-muted-foreground">
+                                Automated invoice generation and payment gateway methods are currently managed via support.
+                            </p>
+                            <Badge variant="default">Backend integration pending</Badge>
+                        </CardContent>
+                    </Card>
                 </div>
 
-                {/* Right Side: Security & Credentials */}
-                <div className="md:col-span-2 space-y-6">
+                {/* Right Column: Security, 2FA, Sessions */}
+                <div className="space-y-6 md:col-span-2">
                     {/* Password Change Card */}
-                    <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[8px] p-6 ">
-                        <h2 className="text-base font-semibold text-[var(--text-primary)] mb-1 flex items-center gap-2">
-                            <Lock className="w-4 h-4 text-[var(--text-secondary)]" aria-hidden="true" />
-                            Change Password
-                        </h2>
-                        <p className="text-[12px] text-[var(--text-secondary)] mb-5">
-                            Update your credentials. You will be signed out of active web sessions upon saving.
-                        </p>
-
-                        {errorMsg && (
-                            <div className="mb-4 rounded-[6px] bg-red-500/10 border border-red-500/30 p-3 text-[12px] text-red-400 flex items-center gap-2" role="alert">
-                                <AlertCircle className="w-4 h-4 shrink-0" />
-                                <span>{errorMsg}</span>
-                            </div>
-                        )}
-
-                        {successMsg && (
-                            <div className="mb-4 rounded-[6px] bg-emerald-500/10 border border-emerald-500/30 p-3 text-[12px] text-emerald-400 flex items-center gap-2" role="status">
-                                <CheckCircle2 className="w-4 h-4 shrink-0" />
-                                <span>{successMsg}</span>
-                            </div>
-                        )}
-
-                        <form onSubmit={handleChangePassword} className="space-y-4">
-                            <div>
-                                <label
-                                    htmlFor="current-password-input"
-                                    className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5"
+                    <Card>
+                        <CardHeader>
+                            <CardTitle className="flex items-center gap-2">
+                                <Lock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                                Change Password
+                            </CardTitle>
+                            <CardDescription>
+                                Update your credentials. You will be signed out of active web sessions upon saving.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            {errorMsg && (
+                                <div
+                                    className="mb-4 flex items-center gap-2 rounded-sm border border-status-stopped/25 bg-status-stopped-bg p-3 text-xs text-status-stopped"
+                                    role="alert"
                                 >
-                                    Current Password
-                                </label>
-                                <div className="relative">
-                                    <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-secondary)]" aria-hidden="true" />
-                                    <input
-                                        id="current-password-input"
-                                        type="password"
-                                        className="w-full bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[8px] pl-10 pr-3 py-2 text-[13px] text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)] focus:ring-1 focus:ring-[var(--brand-primary)] transition-colors"
-                                        placeholder="••••••••"
-                                        value={currentPassword}
-                                        onChange={(e) => setCurrentPassword(e.target.value)}
-                                        required
-                                        autoComplete="current-password"
-                                    />
+                                    <AlertCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                    <span>{errorMsg}</span>
                                 </div>
-                            </div>
+                            )}
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            {successMsg && (
+                                <div
+                                    className="mb-4 flex items-center gap-2 rounded-sm border border-status-running/25 bg-status-running-bg p-3 text-xs text-status-running"
+                                    role="status"
+                                >
+                                    <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                                    <span>{successMsg}</span>
+                                </div>
+                            )}
+
+                            <form onSubmit={handleChangePassword} className="space-y-4">
                                 <div>
                                     <label
-                                        htmlFor="new-password-input"
-                                        className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5"
+                                        htmlFor="current-password-input"
+                                        className="mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-muted-foreground"
                                     >
-                                        New Password
+                                        Current Password
                                     </label>
                                     <div className="relative">
-                                        <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-secondary)]" aria-hidden="true" />
+                                        <Key
+                                            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle-foreground"
+                                            aria-hidden="true"
+                                        />
                                         <input
-                                            id="new-password-input"
+                                            id="current-password-input"
                                             type="password"
-                                            className="w-full bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[8px] pl-10 pr-3 py-2 text-[13px] text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)] focus:ring-1 focus:ring-[var(--brand-primary)] transition-colors"
+                                            className={`${inputBaseClass} pl-9`}
                                             placeholder="••••••••"
-                                            value={newPassword}
-                                            onChange={(e) => setNewPassword(e.target.value)}
+                                            value={currentPassword}
+                                            onChange={(e) => setCurrentPassword(e.target.value)}
                                             required
-                                            autoComplete="new-password"
+                                            autoComplete="current-password"
                                         />
                                     </div>
                                 </div>
-                                <div>
-                                    <label
-                                        htmlFor="confirm-password-input"
-                                        className="block text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5"
-                                    >
-                                        Confirm Password
-                                    </label>
-                                    <div className="relative">
-                                        <Key className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-secondary)]" aria-hidden="true" />
-                                        <input
-                                            id="confirm-password-input"
-                                            type="password"
-                                            className="w-full bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[8px] pl-10 pr-3 py-2 text-[13px] text-[var(--text-primary)] outline-none focus:border-[var(--brand-primary)] focus:ring-1 focus:ring-[var(--brand-primary)] transition-colors"
-                                            placeholder="••••••••"
-                                            value={confirmPassword}
-                                            onChange={(e) => setConfirmPassword(e.target.value)}
-                                            required
-                                            autoComplete="new-password"
-                                        />
+
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                    <div>
+                                        <label
+                                            htmlFor="new-password-input"
+                                            className="mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-muted-foreground"
+                                        >
+                                            New Password
+                                        </label>
+                                        <div className="relative">
+                                            <Key
+                                                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle-foreground"
+                                                aria-hidden="true"
+                                            />
+                                            <input
+                                                id="new-password-input"
+                                                type="password"
+                                                className={`${inputBaseClass} pl-9`}
+                                                placeholder="••••••••"
+                                                value={newPassword}
+                                                onChange={(e) => setNewPassword(e.target.value)}
+                                                required
+                                                autoComplete="new-password"
+                                            />
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label
+                                            htmlFor="confirm-password-input"
+                                            className="mb-1.5 block text-[11px] font-medium uppercase tracking-wider text-muted-foreground"
+                                        >
+                                            Confirm Password
+                                        </label>
+                                        <div className="relative">
+                                            <Key
+                                                className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle-foreground"
+                                                aria-hidden="true"
+                                            />
+                                            <input
+                                                id="confirm-password-input"
+                                                type="password"
+                                                className={`${inputBaseClass} pl-9`}
+                                                placeholder="••••••••"
+                                                value={confirmPassword}
+                                                onChange={(e) => setConfirmPassword(e.target.value)}
+                                                required
+                                                autoComplete="new-password"
+                                            />
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            <div className="pt-2 flex justify-end">
-                                <button
-                                    type="submit"
-                                    disabled={loading}
-                                    className="bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white px-4 py-2 rounded-[8px] text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] disabled:opacity-50 flex items-center gap-2 min-h-[38px]"
-                                >
-                                    {loading ? <Loader2 className="animate-spin w-4 h-4" /> : "Update Password"}
-                                </button>
-                            </div>
-                        </form>
-                    </div>
+                                <div className="flex justify-end pt-1">
+                                    <Button type="submit" variant="primary" loading={loading}>
+                                        {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                                        Update Password
+                                    </Button>
+                                </div>
+                            </form>
+                        </CardContent>
+                    </Card>
 
                     {/* Two Factor Card */}
                     <TwoFactorCard />
+
+                    {/* Active Sessions Card */}
+                    <Card>
+                        <CardHeader>
+                            <div className="flex items-center justify-between gap-3">
+                                <CardTitle className="flex items-center gap-2">
+                                    <Monitor className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                                    Active Sessions
+                                </CardTitle>
+                                <StatusBadge label="Current session" tone="running" pulse />
+                            </div>
+                            <CardDescription>
+                                Review your active web authentication session and sign out when finished on shared devices.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <div className="flex flex-col gap-3 rounded-sm border border-border bg-surface-sunken p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                                <div className="min-w-0 space-y-0.5">
+                                    <p className="text-[13px] font-medium text-foreground">
+                                        Browser Web Session
+                                    </p>
+                                    <p className="truncate text-xs text-muted-foreground">
+                                        Signed in as <span className="font-mono text-foreground">{user?.email || "current user"}</span>
+                                    </p>
+                                </div>
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    size="sm"
+                                    onClick={() => signOut({ callbackUrl: "/login" })}
+                                >
+                                    <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                                    Sign out
+                                </Button>
+                            </div>
+                        </CardContent>
+                    </Card>
                 </div>
             </div>
         </div>
@@ -254,6 +320,7 @@ function TwoFactorCard() {
     const [code, setCode] = useState("");
     const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
     const [copied, setCopied] = useState(false);
+    const [copiedSecret, setCopiedSecret] = useState(false);
 
     useEffect(() => {
         axios
@@ -322,118 +389,166 @@ function TwoFactorCard() {
         setTimeout(() => setCopied(false), 1500);
     };
 
+    const copySecret = () => {
+        navigator.clipboard.writeText(secret);
+        setCopiedSecret(true);
+        toast.success("Setup key copied");
+        setTimeout(() => setCopiedSecret(false), 1500);
+    };
+
     return (
-        <div className="bg-[var(--bg-surface)] border border-[var(--border-default)] rounded-[8px] p-6 ">
-            <h2 className="text-base font-semibold text-[var(--text-primary)] mb-1 flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" aria-hidden="true" />
-                Two-Factor Authentication
-            </h2>
-            <p className="text-[12px] text-[var(--text-secondary)] mb-5">
-                Add an extra layer of defense using standard TOTP authentication applications.
-            </p>
-
-            {checking ? (
-                <div className="flex items-center gap-2 text-[12px] text-[var(--text-secondary)]">
-                    <Loader2 className="animate-spin w-4 h-4 text-[var(--brand-primary)]" />
-                    <span>Checking authentication status…</span>
-                </div>
-            ) : enabled ? (
-                <div className="space-y-4">
-                    <div className="flex items-center gap-2 text-emerald-400 text-[13px] font-semibold">
-                        <Check className="w-4 h-4" />
-                        <span>Two-factor authentication is active</span>
-                    </div>
-
-                    {recoveryCodes && (
-                        <div className="bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[8px] p-4 space-y-3">
-                            <p className="text-[12px] text-[var(--text-primary)] font-semibold">
-                                Store your emergency recovery codes in a safe vault:
-                            </p>
-                            <div className="grid grid-cols-2 gap-2 font-mono text-[11px] text-[var(--text-secondary)]">
-                                {recoveryCodes.map((rc, i) => (
-                                    <div key={i} className="p-1.5 bg-[var(--bg-elevated)] rounded text-center">
-                                        {rc}
-                                    </div>
-                                ))}
-                            </div>
-                            <button
-                                type="button"
-                                onClick={copyCodes}
-                                className="text-[12px] font-medium text-[var(--brand-primary)] hover:text-[var(--brand-primary)] transition-colors flex items-center gap-1.5"
-                            >
-                                <Copy className="w-3.5 h-3.5" />
-                                <span>{copied ? "Copied" : "Copy codes"}</span>
-                            </button>
-                        </div>
+        <Card>
+            <CardHeader>
+                <div className="flex items-center justify-between gap-3">
+                    <CardTitle className="flex items-center gap-2">
+                        <ShieldCheck className="h-4 w-4 text-status-running" aria-hidden="true" />
+                        Two-Factor Authentication
+                    </CardTitle>
+                    {!checking && (
+                        <StatusBadge
+                            label={enabled ? "Enabled" : "Disabled"}
+                            tone={enabled ? "running" : "muted"}
+                        />
                     )}
-
-                    <div className="pt-2 border-t border-[var(--border-default)] flex flex-col sm:flex-row sm:items-center gap-3">
-                        <input
-                            type="text"
-                            placeholder="Enter 6-digit code"
-                            value={code}
-                            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                            className="w-44 bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[8px] px-3 py-1.5 text-[13px] text-[var(--text-primary)] font-mono outline-none focus:border-[var(--brand-primary)]"
-                            maxLength={6}
-                        />
-                        <button
-                            type="button"
-                            onClick={disable}
-                            disabled={loading || code.length !== 6}
-                            className="px-3 py-1.5 rounded-[8px] text-[12px] font-medium text-red-400 hover:text-red-300 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 transition-colors disabled:opacity-50"
-                        >
-                            Disable 2FA
-                        </button>
-                    </div>
                 </div>
-            ) : secret && qrDataUrl ? (
-                <div className="space-y-4">
-                    <p className="text-[12px] text-[var(--text-secondary)]">
-                        Scan this QR code with your authenticator app, then enter the 6-digit confirmation code below:
+                <CardDescription>
+                    Add an extra layer of defense using standard TOTP authentication applications.
+                </CardDescription>
+            </CardHeader>
+
+            <CardContent>
+                {checking ? (
+                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <Loader2 className="h-4 w-4 animate-spin text-primary" aria-hidden="true" />
+                        <span>Checking authentication status…</span>
+                    </div>
+                ) : enabled ? (
+                    <div className="space-y-4">
+                        <div className="flex items-center gap-2 text-[13px] font-medium text-status-running">
+                            <Check className="h-4 w-4" aria-hidden="true" />
+                            <span>Two-factor authentication is active</span>
+                        </div>
+
+                        {recoveryCodes && (
+                            <div className="space-y-3 rounded-sm border border-border bg-surface-sunken p-4">
+                                <p className="text-xs font-semibold text-foreground">
+                                    Store your emergency recovery codes in a safe vault:
+                                </p>
+                                <div className="grid grid-cols-2 gap-2 font-mono text-[11px] text-muted-foreground sm:grid-cols-3">
+                                    {recoveryCodes.map((rc, i) => (
+                                        <div
+                                            key={i}
+                                            className="rounded-sm border border-border bg-surface px-2 py-1.5 text-center text-foreground select-all"
+                                        >
+                                            {rc}
+                                        </div>
+                                    ))}
+                                </div>
+                                <Button type="button" variant="secondary" size="sm" onClick={copyCodes}>
+                                    {copied ? (
+                                        <Check className="h-3.5 w-3.5 text-status-running" aria-hidden="true" />
+                                    ) : (
+                                        <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                    )}
+                                    <span>{copied ? "Copied" : "Copy codes"}</span>
+                                </Button>
+                            </div>
+                        )}
+
+                        <div className="flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center">
+                            <input
+                                type="text"
+                                placeholder="Enter 6-digit code"
+                                value={code}
+                                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                                className="h-9 w-44 rounded-sm border border-border bg-surface-sunken px-3 font-mono text-[13px] text-foreground placeholder:text-subtle-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                maxLength={6}
+                            />
+                            <Button
+                                type="button"
+                                variant="danger"
+                                onClick={disable}
+                                disabled={loading || code.length !== 6}
+                            >
+                                Disable 2FA
+                            </Button>
+                        </div>
+                    </div>
+                ) : secret && qrDataUrl ? (
+                    <div className="space-y-4">
+                        <p className="text-xs text-muted-foreground">
+                            Scan this QR code with your authenticator app, then enter the 6-digit confirmation code below:
+                        </p>
+
+                        {/* Crisp inset QR & secret well */}
+                        <div className="flex flex-col gap-4 rounded-sm border border-border bg-surface-sunken p-4 sm:flex-row sm:items-center">
+                            <div className="w-fit shrink-0 rounded-sm border border-border bg-white p-2.5">
+                                <img src={qrDataUrl} alt="2FA QR Code" className="h-36 w-36" />
+                            </div>
+                            <div className="min-w-0 flex-1 space-y-2">
+                                <p className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                                    Manual Setup Key
+                                </p>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <code className="select-all break-all rounded-sm border border-border bg-surface px-2.5 py-1 font-mono text-xs text-foreground">
+                                        {secret}
+                                    </code>
+                                    <Button type="button" variant="secondary" size="sm" onClick={copySecret}>
+                                        {copiedSecret ? (
+                                            <Check className="h-3.5 w-3.5 text-status-running" aria-hidden="true" />
+                                        ) : (
+                                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                        )}
+                                        <span>{copiedSecret ? "Copied" : "Copy"}</span>
+                                    </Button>
+                                </div>
+                                {otpauthUrl && (
+                                    <p className="text-[11px] text-subtle-foreground">
+                                        Supports Google Authenticator, 1Password, Authy, and Bitwarden.
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3 pt-1">
+                            <input
+                                type="text"
+                                placeholder="000000"
+                                value={code}
+                                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                                className="h-9 w-36 rounded-sm border border-border bg-surface-sunken px-3 text-center font-mono text-[13px] tracking-widest text-foreground placeholder:text-subtle-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                maxLength={6}
+                            />
+                            <Button
+                                type="button"
+                                variant="primary"
+                                onClick={verifyAndEnable}
+                                disabled={loading || code.length !== 6}
+                            >
+                                {loading && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                                Verify &amp; Activate
+                            </Button>
+                        </div>
+                    </div>
+                ) : (
+                    <div>
+                        <Button type="button" variant="primary" onClick={runSetup} disabled={loading}>
+                            {loading ? (
+                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                            ) : (
+                                <QrCode className="h-4 w-4" aria-hidden="true" />
+                            )}
+                            <span>Set Up Two-Factor</span>
+                        </Button>
+                    </div>
+                )}
+
+                {error && (
+                    <p className="mt-3 text-xs font-medium text-status-stopped" role="alert">
+                        {error}
                     </p>
-                    <div className="flex justify-center p-3 bg-white rounded-[8px] w-fit">
-                        <img src={qrDataUrl} alt="2FA QR Code" className="w-40 h-40" />
-                    </div>
-                    <div className="flex items-center gap-2">
-                        <span className="text-[11px] text-[var(--text-secondary)]">Key:</span>
-                        <code className="text-[11px] font-mono text-[var(--text-primary)] bg-[var(--bg-canvas)] px-2 py-0.5 rounded border border-[var(--border-default)] select-all">
-                            {secret}
-                        </code>
-                    </div>
-                    <div className="flex items-center gap-3 pt-2">
-                        <input
-                            type="text"
-                            placeholder="000000"
-                            value={code}
-                            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                            className="w-36 bg-[var(--bg-canvas)] border border-[var(--border-default)] rounded-[8px] px-3 py-1.5 text-[13px] text-[var(--text-primary)] font-mono text-center tracking-widest outline-none focus:border-[var(--brand-primary)]"
-                            maxLength={6}
-                        />
-                        <button
-                            type="button"
-                            onClick={verifyAndEnable}
-                            disabled={loading || code.length !== 6}
-                            className="bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white px-4 py-1.5 rounded-[8px] text-[12px] font-medium transition-colors disabled:opacity-50"
-                        >
-                            Verify & Activate
-                        </button>
-                    </div>
-                </div>
-            ) : (
-                <div className="flex items-center gap-3">
-                    <button
-                        type="button"
-                        onClick={runSetup}
-                        disabled={loading}
-                        className="bg-[var(--brand-primary)] hover:bg-[var(--brand-primary-hover)] text-white px-4 py-2 rounded-[8px] text-[13px] font-medium transition-colors flex items-center gap-2 min-h-[38px] disabled:opacity-50"
-                    >
-                        {loading ? <Loader2 className="animate-spin w-4 h-4" /> : <QrCode className="w-4 h-4" />}
-                        <span>Set Up Two-Factor</span>
-                    </button>
-                </div>
-            )}
-
-            {error && <p className="mt-3 text-[12px] text-red-400 font-medium">{error}</p>}
-        </div>
+                )}
+            </CardContent>
+        </Card>
     );
 }

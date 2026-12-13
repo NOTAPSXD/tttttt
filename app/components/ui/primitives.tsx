@@ -1,43 +1,37 @@
 /**
- * Shared UI primitives: StatusDot, EmptyState, Panel, InlineErrorPanel, Table, LoadingState
- * Design tokens:
- *   bg var(--bg-canvas) · surface var(--bg-surface) · border var(--border-default) · text var(--text-primary)
- *   muted var(--text-secondary) · accent var(--brand-primary) · success var(--status-success) · danger var(--status-danger) · radius 8px
+ * Shared UI primitives: StatusDot, EmptyState, Panel, InlineErrorPanel, LoadingState
  */
 import React from "react";
-import { clsx, type ClassValue } from "clsx";
-import { twMerge } from "tailwind-merge";
 import { AlertCircle, RefreshCw, Loader2 } from "lucide-react";
+import { cn } from "@/app/components/ui/cn";
 import type { ServerTone } from "@/lib/clientserver";
 
-export function cn(...inputs: ClassValue[]) {
-    return twMerge(clsx(inputs));
-}
-
 // ── StatusDot ────────────────────────────────────────────────────────────────
-// Small colored indicator with full accessibility.
 const dotColor: Record<string, string> = {
-    success:      "bg-[var(--status-success)]",
-    danger:       "bg-[var(--status-danger)]",
-    warning:      "bg-[var(--status-warning)]",
-    info:         "bg-[var(--status-info)]",
-    muted:        "bg-[var(--text-secondary)]",
-    online:       "bg-[var(--status-success)]",
-    offline:      "bg-[var(--status-danger)]",
-    suspended:    "bg-[var(--status-warning)]",
-    provisioning: "bg-[var(--status-info)]",
+    success: "bg-status-running",
+    online: "bg-status-running",
+    running: "bg-status-running",
+    danger: "bg-status-stopped",
+    offline: "bg-status-stopped",
+    stopped: "bg-status-stopped",
+    warning: "bg-status-pending",
+    info: "bg-status-pending",
+    provisioning: "bg-status-pending",
+    pending: "bg-status-pending",
+    suspended: "bg-status-suspended",
+    muted: "bg-subtle-foreground",
 };
 
-interface StatusDotProps {
-    tone: ServerTone | "online" | "offline" | "suspended" | "provisioning";
-    /** Whether to add a subtle pulse ring (only for "live" states like Online) */
+export interface StatusDotProps {
+    tone: ServerTone | "online" | "offline" | "suspended" | "provisioning" | "running" | "stopped" | "pending";
+    /** Whether to add a subtle pulse ring (only for live/transitioning states) */
     pulse?: boolean;
     className?: string;
-    label?: string; // Optional accessible screen reader label if not paired with adjacent text
+    label?: string;
 }
 
 export function StatusDot({ tone, pulse = false, className, label }: StatusDotProps) {
-    const isLive = pulse && (tone === "success" || tone === "online");
+    const isLive = pulse && (tone === "success" || tone === "online" || tone === "running" || tone === "pending");
     const color = dotColor[tone] || dotColor.muted;
 
     return (
@@ -49,16 +43,15 @@ export function StatusDot({ tone, pulse = false, className, label }: StatusDotPr
             {isLive && (
                 <span
                     className={cn(
-                        "absolute inline-flex h-full w-full rounded-full opacity-60 motion-reduce:hidden",
+                        "absolute inline-flex h-full w-full animate-ping rounded-full opacity-60 motion-reduce:hidden",
                         color,
-                        "animate-ping"
                     )}
                     style={{ animationDuration: "2.5s" }}
                     aria-hidden="true"
                 />
             )}
             <span
-                className={cn("relative inline-flex h-2 w-2 rounded-full", color)}
+                className={cn("relative inline-flex h-1.5 w-1.5 rounded-full", color)}
                 aria-hidden="true"
             />
         </span>
@@ -66,8 +59,7 @@ export function StatusDot({ tone, pulse = false, className, label }: StatusDotPr
 }
 
 // ── EmptyState ───────────────────────────────────────────────────────────────
-// Clean empty state with icon, semibold title, description, and primary CTA.
-interface EmptyStateProps {
+export interface EmptyStateProps {
     icon: React.ReactNode;
     title: string;
     description?: string;
@@ -79,35 +71,33 @@ export function EmptyState({ icon, title, description, action, className }: Empt
     return (
         <div
             className={cn(
-                "flex flex-col items-center justify-center gap-3.5 rounded-[6px] bg-[var(--bg-surface)] p-8 md:p-12 text-center",
-                "border border-dashed border-[var(--border-default)]",
+                "flex flex-col items-center justify-center gap-3 rounded-md border border-dashed border-border bg-surface p-8 text-center md:p-10",
                 className,
             )}
         >
             <div
-                className="flex h-12 w-12 items-center justify-center rounded-[6px] bg-[var(--bg-canvas)] text-[var(--text-secondary)] border border-[var(--border-default)] transition-colors"
+                className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface-sunken text-muted-foreground"
                 aria-hidden="true"
             >
                 {icon}
             </div>
-            <div className="space-y-1 max-w-sm">
-                <h3 className="text-[15px] font-semibold tracking-tight text-[var(--text-primary)]">
+            <div className="max-w-sm space-y-1">
+                <h3 className="text-sm font-semibold tracking-tight text-foreground">
                     {title}
                 </h3>
                 {description && (
-                    <p className="text-[13px] leading-relaxed text-[var(--text-secondary)]">
+                    <p className="text-[13px] leading-relaxed text-muted-foreground">
                         {description}
                     </p>
                 )}
             </div>
-            {action && <div className="mt-2">{action}</div>}
+            {action && <div className="mt-1">{action}</div>}
         </div>
     );
 }
 
 // ── LoadingState ─────────────────────────────────────────────────────────────
-// Centered inline loading block with spinner and readable status message.
-interface LoadingStateProps {
+export interface LoadingStateProps {
     message?: string;
     className?: string;
 }
@@ -116,21 +106,20 @@ export function LoadingState({ message = "Loading data...", className }: Loading
     return (
         <div
             className={cn(
-                "flex flex-col items-center justify-center gap-3 rounded-[6px] bg-[var(--bg-surface)] p-10 text-center border border-[var(--border-default)]",
-                className
+                "flex flex-col items-center justify-center gap-3 rounded-md border border-border bg-surface p-10 text-center",
+                className,
             )}
             role="status"
             aria-live="polite"
         >
-            <Loader2 className="h-6 w-6 animate-spin text-[var(--brand-primary)]" aria-hidden="true" />
-            <p className="text-[13px] font-medium text-[var(--text-secondary)]">{message}</p>
+            <Loader2 className="h-5 w-5 animate-spin text-primary" aria-hidden="true" />
+            <p className="text-[13px] font-medium text-muted-foreground">{message}</p>
         </div>
     );
 }
 
 // ── Panel ────────────────────────────────────────────────────────────────────
-// Surface container adhering strictly to var(--bg-surface), var(--border-default) border, and 8px radius.
-interface PanelProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface PanelProps extends React.HTMLAttributes<HTMLDivElement> {
     flush?: boolean;
 }
 
@@ -138,7 +127,7 @@ export function Panel({ flush = false, className, children, ...props }: PanelPro
     return (
         <div
             className={cn(
-                "rounded-[6px] bg-[var(--bg-surface)] border border-[var(--border-default)] transition-colors duration-150",
+                "rounded-md border border-border bg-surface",
                 !flush && "p-5",
                 className,
             )}
@@ -152,7 +141,7 @@ export function Panel({ flush = false, className, children, ...props }: PanelPro
 export function PanelHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
     return (
         <div
-            className={cn("flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--border-default)]", className)}
+            className={cn("flex items-center justify-between gap-3 border-b border-border px-5 py-3.5", className)}
             {...props}
         />
     );
@@ -161,7 +150,7 @@ export function PanelHeader({ className, ...props }: React.HTMLAttributes<HTMLDi
 export function PanelTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
     return (
         <h3
-            className={cn("text-[13px] font-semibold text-[var(--text-primary)] tracking-tight", className)}
+            className={cn("text-sm font-semibold tracking-tight text-foreground", className)}
             {...props}
         />
     );
@@ -172,8 +161,7 @@ export function PanelBody({ className, ...props }: React.HTMLAttributes<HTMLDivE
 }
 
 // ── InlineErrorPanel ─────────────────────────────────────────────────────────
-// Inline retry state per panel instead of crashing or full-page blank errors.
-interface InlineErrorPanelProps {
+export interface InlineErrorPanelProps {
     message?: string;
     onRetry?: () => void;
     className?: string;
@@ -187,19 +175,20 @@ export function InlineErrorPanel({
     return (
         <div
             className={cn(
-                "flex items-center justify-between gap-3 rounded-[6px] bg-[var(--bg-surface)] px-4 py-3 text-[13px] border border-[var(--border-default)]",
+                "flex items-center justify-between gap-3 rounded-md border border-status-stopped/25 bg-status-stopped-bg px-4 py-3 text-[13px]",
                 className,
             )}
             role="alert"
         >
-            <div className="flex items-center gap-2.5 min-w-0">
-                <AlertCircle className="h-4 w-4 shrink-0 text-[var(--status-danger)]" aria-hidden="true" />
-                <span className="text-[var(--text-secondary)] truncate">{message}</span>
+            <div className="flex min-w-0 items-center gap-2.5">
+                <AlertCircle className="h-4 w-4 shrink-0 text-status-stopped" aria-hidden="true" />
+                <span className="truncate text-foreground">{message}</span>
             </div>
             {onRetry && (
                 <button
+                    type="button"
                     onClick={onRetry}
-                    className="inline-flex items-center gap-1.5 shrink-0 rounded-[6px] px-2.5 py-1 text-[12px] font-semibold text-[var(--text-primary)] hover:text-white bg-[var(--border-default)] hover:bg-[var(--border-strong)] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:outline-none min-h-[32px]"
+                    className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-sm border border-border-strong bg-surface px-2.5 text-xs font-medium text-foreground transition-colors duration-150 hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                     <RefreshCw className="h-3 w-3" aria-hidden="true" />
                     Retry

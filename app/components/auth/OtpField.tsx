@@ -10,6 +10,7 @@
 "use client";
 
 import { forwardRef, type InputHTMLAttributes } from "react";
+import { cn } from "@/app/components/ui/cn";
 
 export interface OtpFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
     label?: string;
@@ -36,7 +37,7 @@ export const OtpField = forwardRef<HTMLInputElement, OtpFieldProps>(
                 {label && (
                     <label
                         htmlFor={inputId}
-                        className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--auth-label)]"
+                        className="text-xs font-medium text-muted-foreground"
                     >
                         {label}
                     </label>
@@ -52,19 +53,16 @@ export const OtpField = forwardRef<HTMLInputElement, OtpFieldProps>(
                     maxLength={16}
                     aria-invalid={error ? "true" : undefined}
                     aria-describedby={error ? errorId : undefined}
-                    className={[
-                        /* Wider letter spacing so the 6 digits read clearly */
-                        "auth-field text-center tracking-[0.35em] font-mono text-lg",
-                        error ? "auth-field--error" : "",
-                        className ?? "",
-                    ]
-                        .filter(Boolean)
-                        .join(" ")}
+                    className={cn(
+                        "h-11 w-full rounded-sm bg-surface-sunken border border-border px-3 text-center font-mono text-lg font-medium tracking-[0.35em] tabular-nums text-foreground placeholder:text-subtle-foreground/60 transition-colors duration-150 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50",
+                        error && "border-status-stopped focus:border-status-stopped focus:ring-status-stopped/20",
+                        className,
+                    )}
                     {...props}
                 />
 
                 {error && (
-                    <p id={errorId} role="alert" className="text-[12px] text-[var(--auth-danger)] leading-snug">
+                    <p id={errorId} role="alert" className="text-xs text-status-stopped leading-snug">
                         {error}
                     </p>
                 )}

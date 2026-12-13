@@ -10,6 +10,7 @@
 
 import { forwardRef, useState, type InputHTMLAttributes } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { cn } from "@/app/components/ui/cn";
 
 export interface PasswordFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
     label: string;
@@ -29,7 +30,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
                 <div className="flex items-center justify-between">
                     <label
                         htmlFor={inputId}
-                        className="text-[11px] font-semibold uppercase tracking-[0.09em] text-[var(--auth-label)]"
+                        className="text-xs font-medium text-muted-foreground"
                     >
                         {label}
                     </label>
@@ -43,13 +44,11 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
                         type={visible ? "text" : "password"}
                         aria-invalid={error ? "true" : undefined}
                         aria-describedby={error ? errorId : undefined}
-                        className={[
-                            "auth-field pr-10",
-                            error ? "auth-field--error" : "",
-                            className ?? "",
-                        ]
-                            .filter(Boolean)
-                            .join(" ")}
+                        className={cn(
+                            "h-9 w-full rounded-sm bg-surface-sunken border border-border px-3 pr-10 text-sm text-foreground placeholder:text-subtle-foreground transition-colors duration-150 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50",
+                            error && "border-status-stopped focus:border-status-stopped focus:ring-status-stopped/20",
+                            className,
+                        )}
                         {...props}
                     />
                     <button
@@ -58,7 +57,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
                         aria-pressed={visible}
                         onClick={() => setVisible((v) => !v)}
                         tabIndex={0}
-                        className="absolute right-0 top-0 flex h-full w-10 items-center justify-center text-[var(--auth-icon)] transition-colors duration-150 hover:text-[var(--auth-label)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--auth-accent)] focus-visible:ring-offset-1 focus-visible:ring-offset-[var(--auth-surface)] rounded-sm"
+                        className="absolute right-0 top-0 flex h-full w-9 items-center justify-center rounded-r-sm text-subtle-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                         {visible ? (
                             <EyeOff className="h-4 w-4" strokeWidth={1.75} />
@@ -69,7 +68,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
                 </div>
 
                 {error && (
-                    <p id={errorId} role="alert" className="text-[12px] text-[var(--auth-danger)] leading-snug">
+                    <p id={errorId} role="alert" className="text-xs text-status-stopped leading-snug">
                         {error}
                     </p>
                 )}

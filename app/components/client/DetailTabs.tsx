@@ -15,13 +15,16 @@ import {
     ArrowDownToLine,
     ArrowUpFromLine,
     Database,
+    Copy,
+    Check,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/app/components/ui/card";
 import { Button } from "@/app/components/ui/button";
-import { StatusBadge } from "@/app/components/ui/badge";
+import { Badge, StatusBadge } from "@/app/components/ui/badge";
 import { ResourceBar } from "@/app/components/ui/progress";
 import { Skeleton } from "@/app/components/ui/skeleton";
+import { EmptyState } from "@/app/components/ui/primitives";
 import {
     ClientServer,
     clampPercent,
@@ -42,14 +45,41 @@ export interface DetailTabsProps {
     savingName: boolean;
 }
 
-// ── Reusable info row ────────────────────────────────────────
-
 function InfoRow({ label, value, mono }: { label: string; value: React.ReactNode; mono?: boolean }) {
     return (
-        <div className="flex items-center justify-between gap-3 py-2">
-            <span className="text-xs text-panel-muted">{label}</span>
-            <span className={`text-sm text-panel-text ${mono ? "font-mono" : "font-medium"}`}>{value}</span>
+        <div className="flex items-center justify-between gap-3 border-b border-border py-2.5 last:border-b-0">
+            <span className="text-xs text-muted-foreground">{label}</span>
+            <span className={`text-[13px] text-foreground ${mono ? "font-mono tabular-nums" : "font-medium"}`}>{value}</span>
         </div>
+    );
+}
+
+function CopyIpInline({ ip }: { ip: string }) {
+    const [copied, setCopied] = useState(false);
+    const copy = async () => {
+        try {
+            await navigator.clipboard.writeText(ip);
+            setCopied(true);
+            toast.success("IP address copied", { description: ip });
+            setTimeout(() => setCopied(false), 1500);
+        } catch {
+            toast.error("Could not copy IP address");
+        }
+    };
+    return (
+        <button
+            type="button"
+            onClick={copy}
+            className="inline-flex items-center gap-2 font-mono text-[13px] tabular-nums text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            aria-label={`Copy IP ${ip}`}
+        >
+            <span>{ip}</span>
+            {copied ? (
+                <Check className="h-3.5 w-3.5 text-status-running" aria-hidden="true" />
+            ) : (
+                <Copy className="h-3.5 w-3.5 text-subtle-foreground" aria-hidden="true" />
+            )}
+        </button>
     );
 }
 
@@ -63,7 +93,7 @@ interface NetworkParams {
     allowanceGb: number | null;
 }
 
-function NetworkTab({ server, vfData, network }: { server: ClientServer; vfData: Record<string, any> | null; network: NetworkParams }) {
+function NetworkTab({ vfData, network }: { server: ClientServer; vfData: Record<string, any> | null; network: NetworkParams }) {
     const inPct = network.rxGb + network.txGb > 0 ? (network.rxGb / (network.rxGb + network.txGb)) * 100 : 0;
     const usedBytes = network.totalGb * 1024 * 1024 * 1024;
     const allowBytes = network.allowanceGb != null ? network.allowanceGb * 1024 * 1024 * 1024 : null;
@@ -74,20 +104,22 @@ function NetworkTab({ server, vfData, network }: { server: ClientServer; vfData:
         {
             label: "Inbound",
             value: `${formatGib(network.rxGb)}`,
-            icon: <ArrowDownToLine className="h-3.5 w-3.5 text-primary-blue" />,
+            icon: <ArrowDownToLine className="h-3.5 w-3.5 text-primary" />,
         },
         {
             label: "Outbound",
             value: `${formatGib(network.txGb)}`,
-            icon: <ArrowUpFromLine className="h-3.5 w-3.5 text-[var(--brand-primary)]" />,
+            icon: <ArrowUpFromLine className="h-3.5 w-3.5 text-status-running" />,
         },
-        { label: "Total", value: `${formatGib(network.totalGb)}`, icon: <Database className="h-3.5 w-3.5 text-success-green" /> },
-        { label: "Inbound speed", value: "1 Gbps", icon: <Info className="h-3.5 w-3.5" /> },
-        { label: "Outbound speed", value: "1 Gbps", icon: <Info className="h-3.5 w-3.5" /> },
+        { label: "Total", value: `${formatGib(network.totalGb)}`, icon: <Database className="h-3.5 w-3.5 text-muted-foreground" /> },
+        { label: "Inbound speed", value: "1 Gbps", icon: <Info className="h-3.5 w-3.5 text-subtle-foreground" /> },
+        { label: "Outbound speed", value: "1 Gbps", icon: <Info className="h-3.5 w-3.5 text-subtle-foreground" /> },
         {
             label: "Allowance",
             value: network.allowanceGb != null ? (
-                <StatusBadge label={formatGib(network.allowanceGb, 0)} tone="info" />
+                <Badge variant="primary" className="font-mono tabular-nums">
+                    {formatGib(network.allowanceGb, 0)}
+                </Badge>
             ) : (
                 "—"
             ),
@@ -101,14 +133,18 @@ function NetworkTab({ server, vfData, network }: { server: ClientServer; vfData:
                     <CardTitle>IP Addresses</CardTitle>
                     <CardDescription>Primary address attached to this server</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-3">
-                    <div className="flex items-center justify-between rounded-[4px] border border-stroke bg-surface-2 px-3 py-2.5">
-                        <span className="font-mono text-sm text-panel-text">{network.ip || "—"}</span>
-                        <StatusBadge label="Primary" tone="info" />
+                <CardContent className="space-y-2.5">
+                    <div className="flex items-center justify-between rounded-sm border border-border bg-surface-sunken px-3 py-2.5">
+                        {network.ip ? (
+                            <CopyIpInline ip={network.ip} />
+                        ) : (
+                            <span className="font-mono text-[13px] text-subtle-foreground">—</span>
+                        )}
+                        <Badge variant="primary">Primary</Badge>
                     </div>
                     {(vfData?.network?.primary?.ipv4 ?? []).slice(1).map((net: any, i: number) => (
-                        <div key={i} className="flex items-center justify-between rounded-[4px] border border-stroke bg-surface-2 px-3 py-2.5">
-                            <span className="font-mono text-sm text-panel-muted">{net.address}</span>
+                        <div key={i} className="flex items-center justify-between rounded-sm border border-border bg-surface-sunken px-3 py-2.5">
+                            <CopyIpInline ip={String(net.address)} />
                         </div>
                     ))}
                 </CardContent>
@@ -121,38 +157,38 @@ function NetworkTab({ server, vfData, network }: { server: ClientServer; vfData:
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="flex items-center gap-4">
-                        <div className="relative h-28 w-28 shrink-0">
+                        <div className="relative h-24 w-24 shrink-0">
                             <div
                                 className="absolute inset-0 rounded-full"
                                 style={{
-                                    background: `conic-gradient(var(--brand-primary) ${inPct * 3.6}deg, var(--brand-primary) ${inPct * 3.6}deg 360deg)`,
+                                    background: `conic-gradient(var(--accent-primary) ${inPct * 3.6}deg, var(--status-running) ${inPct * 3.6}deg 360deg)`,
                                 }}
                             />
                             <div className="absolute inset-2 flex items-center justify-center rounded-full bg-surface">
-                                <span className="text-center text-[10px] font-bold text-panel-muted">
+                                <span className="text-center font-mono text-[10px] font-semibold tabular-nums text-muted-foreground">
                                     {inPct.toFixed(0)}%
                                     <br />
-                                    <span className="text-panel-faint">in</span>
+                                    <span className="text-subtle-foreground">in</span>
                                 </span>
                             </div>
                         </div>
                         <div className="flex flex-col gap-2 text-xs">
-                            <div className="flex items-center gap-2 text-panel-muted">
-                                <span className="h-2.5 w-2.5 rounded-sm bg-primary-blue" /> Inbound
+                            <div className="flex items-center gap-2 text-muted-foreground">
+                                <span className="h-2.5 w-2.5 rounded-sm bg-primary" /> Inbound
                             </div>
-                            <div className="flex items-center gap-2 text-panel-muted">
-                                <span className="h-2.5 w-2.5 rounded-sm bg-[var(--brand-primary)]" /> Outbound
+                            <div className="flex items-center gap-2 text-muted-foreground">
+                                <span className="h-2.5 w-2.5 rounded-sm bg-status-running" /> Outbound
                             </div>
                         </div>
                     </div>
 
-                    <div className="divide-y divide-stroke">
+                    <div className="divide-y divide-border">
                         {rows.map((r) => (
                             <div key={r.label} className="flex items-center justify-between gap-3 py-2.5">
-                                <span className="flex items-center gap-2 text-xs text-panel-muted">
+                                <span className="flex items-center gap-2 text-xs text-muted-foreground">
                                     {r.icon} {r.label}
                                 </span>
-                                <span className="text-sm font-medium text-panel-text">{r.value}</span>
+                                <span className="font-mono text-[13px] font-medium tabular-nums text-foreground">{r.value}</span>
                             </div>
                         ))}
                     </div>
@@ -160,18 +196,19 @@ function NetworkTab({ server, vfData, network }: { server: ClientServer; vfData:
                     {network.allowanceGb != null && (
                         <div>
                             <div className="mb-1.5 flex items-center justify-between text-xs">
-                                <span className="text-panel-muted">
+                                <span className="text-muted-foreground">
                                     {formatGib(network.totalGb)} of {formatGib(network.allowanceGb)} used
                                 </span>
-                                <span className="font-semibold text-panel-text">{percentUsed.toFixed(1)}%</span>
+                                <span className="font-mono font-semibold tabular-nums text-foreground">{percentUsed.toFixed(1)}%</span>
                             </div>
                             <ResourceBar
                                 value={percentUsed}
                                 max={100}
-                                color={percentUsed > 90 ? "red" : percentUsed > 70 ? "amber" : "green"}
+                                color={percentUsed >= 90 ? "stopped" : percentUsed >= 70 ? "pending" : "running"}
+                                height="sm"
                             />
                             {freeBytes != null && (
-                                <p className="mt-1.5 text-[11px] text-panel-muted">
+                                <p className="mt-1.5 text-[11px] text-muted-foreground">
                                     {formatBytes(freeBytes)} free in current billing cycle
                                 </p>
                             )}
@@ -191,38 +228,39 @@ function StorageTab({ vfData }: { vfData: Record<string, any> | null }) {
     return (
         <div className="space-y-3">
             <div className="flex items-center justify-between">
-                <p className="text-sm text-panel-muted">{disks.length} disk(s) attached</p>
+                <p className="text-xs font-medium text-muted-foreground tabular-nums">{disks.length} disk(s) attached</p>
             </div>
             {disks.length === 0 ? (
-                <Card className="p-10 text-center">
-                    <HardDrive className="mx-auto mb-2 h-6 w-6 text-panel-faint" />
-                    <p className="text-sm text-panel-muted">No storage details available.</p>
-                </Card>
+                <EmptyState
+                    icon={<HardDrive className="h-5 w-5" />}
+                    title="No storage details available"
+                    description="Volume telemetry for this instance is currently unavailable."
+                />
             ) : (
                 disks.map((d: any, i: number) => (
                     <Card key={i} className="p-4">
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                                <div className="flex h-9 w-9 items-center justify-center rounded-[4px] border border-stroke bg-surface-2 text-panel-muted">
+                                <div className="flex h-9 w-9 items-center justify-center rounded-sm border border-border bg-surface-sunken text-muted-foreground">
                                     <HardDrive className="h-4 w-4" />
                                 </div>
                                 <div>
-                                    <p className="text-sm font-semibold text-panel-text">Disk {i + 1}</p>
-                                    <p className="text-[11px] text-panel-muted">
+                                    <p className="text-sm font-semibold text-foreground">Disk {i + 1}</p>
+                                    <p className="text-[11px] text-muted-foreground">
                                         {d.primary ? "Boot disk · primary" : "Additional disk"}
                                     </p>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-3">
-                                <span className="text-sm font-semibold text-panel-text">{d.capacity || "—"}</span>
-                                {d.primary && <StatusBadge label="Boot" tone="info" />}
+                            <div className="flex items-center gap-2.5">
+                                <span className="font-mono text-sm font-semibold tabular-nums text-foreground">{d.capacity || "—"}</span>
+                                {d.primary && <Badge variant="primary">Boot</Badge>}
                             </div>
                         </div>
                         <div className="mt-4 flex gap-2">
                             <Button size="sm" variant="secondary" onClick={() => toast.info("Disk expansion is managed by support")}>
                                 Resize
                             </Button>
-                            <Button size="sm" variant="ghost" className="text-danger-red" onClick={() => toast.info("Disk ejection is managed by support")}>
+                            <Button size="sm" variant="ghost" className="text-status-stopped hover:text-status-stopped" onClick={() => toast.info("Disk ejection is managed by support")}>
                                 Eject
                             </Button>
                         </div>
@@ -290,7 +328,7 @@ function BackupsTab({ serverId }: { serverId: string }) {
     };
 
     const remove = async (id: string) => {
-        setAction(id);
+        setAction(`del-${id}`);
         try {
             await axios.delete(`/api/vps/${serverId}/backups/${id}`);
             setBackups((prev) => prev.filter((b) => b.id !== id));
@@ -305,7 +343,7 @@ function BackupsTab({ serverId }: { serverId: string }) {
     return (
         <div className="space-y-3">
             <div className="flex items-center justify-between">
-                <p className="text-sm text-panel-muted">{backups.length} backup(s)</p>
+                <p className="text-xs font-medium text-muted-foreground tabular-nums">{backups.length} backup(s)</p>
                 <Button size="sm" variant="primary" loading={action === "create"} onClick={createBackup}>
                     <Plus className="h-3.5 w-3.5" /> Create backup
                 </Button>
@@ -324,26 +362,27 @@ function BackupsTab({ serverId }: { serverId: string }) {
                     ))}
                 </div>
             ) : backups.length === 0 ? (
-                <Card className="p-10 text-center">
-                    <HardDrive className="mx-auto mb-2 h-6 w-6 text-panel-faint" />
-                    <p className="text-sm text-panel-muted">No backups yet. Create your first backup snapshot.</p>
-                </Card>
+                <EmptyState
+                    icon={<HardDrive className="h-5 w-5" />}
+                    title="No backups yet"
+                    description="Create your first backup snapshot to protect your instance data."
+                />
             ) : (
                 backups.map((b) => (
                     <Card key={b.id} className="p-4">
                         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div className="min-w-0">
-                                <p className="truncate text-sm font-semibold text-panel-text">{b.name}</p>
-                                <p className="mt-0.5 text-[11px] text-panel-muted">
+                                <p className="truncate text-sm font-semibold text-foreground">{b.name}</p>
+                                <p className="mt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
                                     {b.size} · {new Date(b.createdAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                                 </p>
                             </div>
                             <div className="flex items-center gap-2">
-                                <StatusBadge label={b.status} tone={b.status === "completed" ? "success" : "info"} />
+                                <StatusBadge label={b.status} tone={b.status === "completed" ? "running" : "pending"} />
                                 <Button size="sm" variant="secondary" loading={action === b.id} onClick={() => restore(b.id)}>
                                     <RotateCcw className="h-3.5 w-3.5" /> Restore
                                 </Button>
-                                <Button size="sm" variant="ghost" className="text-danger-red" loading={action === `del-${b.id}`} onClick={() => remove(b.id)}>
+                                <Button size="sm" variant="ghost" className="text-status-stopped hover:text-status-stopped" loading={action === `del-${b.id}`} onClick={() => remove(b.id)}>
                                     <Trash2 className="h-3.5 w-3.5" />
                                 </Button>
                             </div>
@@ -359,14 +398,11 @@ function BackupsTab({ serverId }: { serverId: string }) {
 
 function SharingTab() {
     return (
-        <Card className="p-10 text-center">
-            <Users className="mx-auto mb-3 h-8 w-8 text-panel-faint" />
-            <h3 className="text-sm font-semibold text-panel-text">Server sharing is not enabled</h3>
-            <p className="mx-auto mt-2 max-w-md text-sm text-panel-muted">
-                Inviting other users to this server is currently unavailable. Contact support
-                if you need delegated access.
-            </p>
-        </Card>
+        <EmptyState
+            icon={<Users className="h-5 w-5" />}
+            title="Server sharing is not enabled"
+            description="Inviting other users to this server is currently unavailable. Contact support if you need delegated access."
+        />
     );
 }
 
@@ -374,14 +410,11 @@ function SharingTab() {
 
 function MediaTab() {
     return (
-        <Card className="p-10 text-center">
-            <MediaIcon className="mx-auto mb-3 h-8 w-8 text-panel-faint" />
-            <h3 className="text-sm font-semibold text-panel-text">No ISO media mounted</h3>
-            <p className="mx-auto mt-2 max-w-md text-sm text-panel-muted">
-                ISO mounts are managed by administrators. When a mount is active it will appear here with
-                a boot option.
-            </p>
-        </Card>
+        <EmptyState
+            icon={<MediaIcon className="h-5 w-5" />}
+            title="No ISO media mounted"
+            description="ISO mounts are managed by administrators. When a mount is active it will appear here with a boot option."
+        />
     );
 }
 
@@ -412,23 +445,23 @@ function OptionsTab({
         : "BIOS";
 
     return (
-        <div className="space-y-4 max-w-2xl">
+        <div className="max-w-2xl space-y-4">
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                        <Settings className="h-4 w-4 text-primary-blue" /> Server configuration
+                        <Settings className="h-4 w-4 text-primary" /> Server configuration
                     </CardTitle>
                     <CardDescription>Display name shown across the control panel</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div>
-                        <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-panel-muted">
+                        <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
                             Display name
                         </label>
                         <input
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            className="h-10 w-full rounded-[4px] border border-stroke bg-surface-2 px-3 text-sm text-panel-text outline-none focus:border-primary-blue/60"
+                            className="h-9 w-full rounded-sm border border-border bg-surface-sunken px-3 text-[13px] text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
                             placeholder="My VPS"
                         />
                     </div>
@@ -443,11 +476,11 @@ function OptionsTab({
             <Card>
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                        <Globe className="h-4 w-4 text-primary-blue" /> Hostname & rDNS
+                        <Globe className="h-4 w-4 text-primary" /> Hostname & rDNS
                     </CardTitle>
                     <CardDescription>Network hostname mapping — changes take effect after a reboot</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-3">
+                <CardContent>
                     <InfoRow label="Hostname" value={hostname} mono />
                     <InfoRow label="Reverse DNS (PTR)" value={rDns} mono />
                     <InfoRow label="Loader" value={loader} />

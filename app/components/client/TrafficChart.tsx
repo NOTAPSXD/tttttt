@@ -1,13 +1,5 @@
 /**
  * TrafficChart — renders ONLY when meaningful network traffic data exists.
- *
- * Requirements:
- * - Returns null when totalGb === 0 and no samples exist.
- * - Y-axis labels include units (GB / MB).
- * - X-axis labels are unique (deduplicated).
- * - Custom tooltip on hover.
- * - Week / Month segmented control with 150ms transitions.
- * - Design tokens: surface var(--bg-surface), border var(--border-default), radius 8px, text var(--text-primary), muted var(--text-secondary).
  */
 "use client";
 
@@ -18,7 +10,9 @@ import {
 } from "recharts";
 import { ArrowDownToLine, ArrowUpFromLine, Activity } from "lucide-react";
 import { Panel, PanelHeader, PanelTitle } from "@/app/components/ui/primitives";
+import { ResourceBar } from "@/app/components/ui/progress";
 import { TrafficSummary, formatGib } from "@/lib/clientserver";
+import { cn } from "@/app/components/ui/cn";
 
 export interface TrafficSample {
     t: number;      // unix ms
@@ -40,16 +34,6 @@ interface Bucket {
     outGb: number;
 }
 
-const TOOLTIP_STYLE: React.CSSProperties = {
-    background:    "var(--bg-surface)",
-    border:        "1px solid var(--border-default)",
-    borderRadius:  "8px",
-    fontSize:      "11px",
-    color:         "var(--text-primary)",
-    padding:       "8px 12px",
-    boxShadow:     "0 4px 20px rgba(0,0,0,0.5)",
-};
-
 /* Collapse samples into N time-buckets, using deltas between adjacent points */
 function bucketize(samples: TrafficSample[], count: number): Bucket[] {
     if (samples.length < 2) return [];
@@ -63,7 +47,6 @@ function bucketize(samples: TrafficSample[], count: number): Bucket[] {
         const first = slice[0];
         const last  = slice[slice.length - 1];
 
-        // Format label: show date if period spans days, else time
         const d    = new Date(last.t);
         const span = last.t - usable[0].t;
         const label =
@@ -78,7 +61,6 @@ function bucketize(samples: TrafficSample[], count: number): Bucket[] {
         });
     }
 
-    // Deduplicate labels (keep first occurrence)
     const seen = new Set<string>();
     return result
         .slice(-count)
@@ -102,25 +84,24 @@ interface CustomTooltipProps {
     label?: string;
 }
 
-/* Custom tooltip adhering to token styling */
 function ChartTooltip({ active, payload, label }: CustomTooltipProps) {
     if (!active || !payload?.length) return null;
     return (
-        <div style={TOOLTIP_STYLE}>
-            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+        <div className="rounded-sm border border-border-strong bg-surface-elevated px-3 py-2 text-xs tabular-nums shadow-md">
+            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
                 {label}
             </p>
             {payload.map((p) => (
-                <div key={p.name} className="flex items-center gap-2 text-[11px] py-0.5">
+                <div key={p.name} className="flex items-center gap-2 py-0.5 text-[11px]">
                     <span
-                        className="inline-block h-2 w-2 rounded-full shrink-0"
+                        className="inline-block h-2 w-2 shrink-0 rounded-full"
                         style={{ background: p.color }}
                         aria-hidden="true"
                     />
-                    <span className="text-[var(--text-secondary)]">
+                    <span className="text-muted-foreground">
                         {p.name === "inGb" ? "Inbound" : "Outbound"}
                     </span>
-                    <span className="ml-auto font-mono font-semibold text-[var(--text-primary)]">
+                    <span className="ml-auto font-mono font-semibold text-foreground">
                         {formatGib(Number(p.value ?? 0), 2)}
                     </span>
                 </div>
@@ -137,7 +118,6 @@ export function TrafficChart({ traffic, samples = [] }: TrafficChartProps) {
         [samples, period],
     );
 
-    /* Don't render stat cards, chart or zero values if no traffic data exists */
     const hasData = traffic && (traffic.totalGb > 0 || buckets.length > 0);
     if (!hasData) return null;
 
@@ -151,35 +131,36 @@ export function TrafficChart({ traffic, samples = [] }: TrafficChartProps) {
         : null;
 
     const barColor = usagePct != null
-        ? usagePct > 90 ? "var(--status-danger)"
-        : usagePct > 70 ? "var(--status-warning)"
-        : "var(--status-success)"
-        : "var(--brand-primary)";
+        ? usagePct > 90 ? "stopped"
+        : usagePct >= 70 ? "pending"
+        : "primary"
+        : "primary";
 
     return (
         <Panel flush>
             <PanelHeader>
                 <div className="flex items-center gap-2">
-                    <Activity className="h-3.5 w-3.5 text-[var(--text-secondary)]" aria-hidden="true" />
+                    <Activity className="h-3.5 w-3.5 text-subtle-foreground" aria-hidden="true" />
                     <PanelTitle>Network Traffic</PanelTitle>
                 </div>
 
                 {/* Week / Month segmented control */}
                 <div
-                    className="flex items-center rounded-[6px] bg-[var(--bg-canvas)] p-0.5"
-                    style={{ border: "1px solid var(--border-default)" }}
+                    className="flex items-center rounded-sm border border-border bg-surface-sunken p-0.5"
                     role="group"
                     aria-label="Traffic timeline range"
                 >
                     {(["week", "month"] as Period[]).map((p) => (
                         <button
                             key={p}
+                            type="button"
                             onClick={() => setPeriod(p)}
-                            className={`rounded-[4px] px-2.5 py-1 text-[11px] font-semibold transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] focus-visible:outline-none ${
+                            className={cn(
+                                "rounded-sm px-2.5 py-1 text-[11px] font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                                 period === p
-                                    ? "bg-[var(--border-default)] text-[var(--text-primary)]"
-                                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                            }`}
+                                    ? "bg-surface text-foreground"
+                                    : "text-muted-foreground hover:text-foreground",
+                            )}
                             aria-pressed={period === p}
                         >
                             {p === "week" ? "Week" : "Month"}
@@ -188,24 +169,23 @@ export function TrafficChart({ traffic, samples = [] }: TrafficChartProps) {
                 </div>
             </PanelHeader>
 
-            <div className="p-5 space-y-5">
-                {/* Metric Summary Cards */}
+            <div className="space-y-5 p-5">
+                {/* Metric Summary Wells */}
                 <div className="grid grid-cols-3 gap-3">
                     {[
-                        { icon: <ArrowDownToLine className="h-3.5 w-3.5" />, label: "Inbound",  value: traffic.rxGb,    color: "var(--brand-primary)" },
-                        { icon: <ArrowUpFromLine className="h-3.5 w-3.5" />, label: "Outbound", value: traffic.txGb,    color: "var(--brand-primary)" },
-                        { icon: <Activity        className="h-3.5 w-3.5" />, label: "Total",    value: traffic.totalGb, color: "var(--status-success)" },
-                    ].map(({ icon, label, value, color }) => (
+                        { icon: <ArrowDownToLine className="h-3.5 w-3.5" />, label: "Inbound",  value: traffic.rxGb,    iconClass: "text-primary" },
+                        { icon: <ArrowUpFromLine className="h-3.5 w-3.5" />, label: "Outbound", value: traffic.txGb,    iconClass: "text-status-running" },
+                        { icon: <Activity        className="h-3.5 w-3.5" />, label: "Total",    value: traffic.totalGb, iconClass: "text-muted-foreground" },
+                    ].map(({ icon, label, value, iconClass }) => (
                         <div
                             key={label}
-                            className="rounded-[8px] bg-[var(--bg-canvas)] p-3"
-                            style={{ border: "1px solid var(--border-default)" }}
+                            className="rounded-sm border border-border bg-surface-sunken p-3"
                         >
-                            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1">
-                                <span style={{ color }} aria-hidden="true">{icon}</span>
+                            <p className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-subtle-foreground">
+                                <span className={iconClass} aria-hidden="true">{icon}</span>
                                 {label}
                             </p>
-                            <p className="text-[14px] font-semibold font-mono text-[var(--text-primary)]">
+                            <p className="font-mono text-sm font-semibold tabular-nums text-foreground">
                                 {formatGib(value)}
                             </p>
                         </div>
@@ -245,10 +225,10 @@ export function TrafficChart({ traffic, samples = [] }: TrafficChartProps) {
                                 />
                                 <Tooltip
                                     content={<ChartTooltip />}
-                                    cursor={{ fill: "rgba(255,255,255,0.03)" }}
+                                    cursor={{ fill: "var(--bg-hover)" }}
                                 />
-                                <Bar dataKey="inGb"  name="inGb"  fill="var(--brand-primary)" radius={[4, 4, 0, 0]} maxBarSize={14} />
-                                <Bar dataKey="outGb" name="outGb" fill="var(--brand-primary)" radius={[4, 4, 0, 0]} maxBarSize={14} />
+                                <Bar dataKey="inGb"  name="inGb"  fill="var(--accent-primary)" radius={[3, 3, 0, 0]} maxBarSize={14} />
+                                <Bar dataKey="outGb" name="outGb" fill="var(--status-running)" radius={[3, 3, 0, 0]} maxBarSize={14} />
                             </BarChart>
                         </ResponsiveContainer>
                     </div>
@@ -257,30 +237,22 @@ export function TrafficChart({ traffic, samples = [] }: TrafficChartProps) {
                 {/* Allowance bar */}
                 {traffic.allowanceGb != null && usagePct != null && (
                     <div>
-                        <div className="flex items-center justify-between text-[12px] mb-2">
-                            <span className="text-[var(--text-secondary)]">
+                        <div className="mb-2 flex items-center justify-between text-xs">
+                            <span className="text-muted-foreground">
                                 {formatGib(traffic.totalGb)} of {formatGib(traffic.allowanceGb)} used
                             </span>
-                            <span className="font-semibold text-[var(--text-primary)] font-mono">
+                            <span className="font-mono font-semibold tabular-nums text-foreground">
                                 {usagePct.toFixed(1)}%
                             </span>
                         </div>
-                        {/* Progress track */}
-                        <div
-                            className="h-1.5 w-full rounded-full bg-[var(--border-default)] overflow-hidden"
-                            role="progressbar"
-                            aria-valuenow={usagePct}
-                            aria-valuemin={0}
-                            aria-valuemax={100}
-                            aria-label={`${usagePct.toFixed(1)}% of cycle traffic allowance used`}
-                        >
-                            <div
-                                className="h-full rounded-full transition-all duration-150"
-                                style={{ width: `${usagePct}%`, background: barColor }}
-                            />
-                        </div>
+                        <ResourceBar
+                            value={usagePct}
+                            max={100}
+                            color={barColor}
+                            height="sm"
+                        />
                         {freeGb != null && (
-                            <p className="mt-1.5 text-[11px] text-[var(--text-secondary)]">
+                            <p className="mt-1.5 text-[11px] text-muted-foreground">
                                 {formatGib(freeGb)} remaining this billing cycle
                             </p>
                         )}

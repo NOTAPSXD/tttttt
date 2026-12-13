@@ -1,16 +1,11 @@
 /**
- * StatCard — neutral information-dense card for dashboard metrics.
- *
- * Rules:
- * - Identical visual weight and styling for all cards (neutral surface var(--bg-surface), border var(--border-default), radius 8px).
- * - Status communicated ONLY by a small StatusDot, never by card border or card color.
- * - Values semibold, not heavy-black.
- * - "-" shown when value is unknown or absent (never fake "0%" or metrics for missing data).
- * - 150ms transitions.
+ * StatCard — compact VirtFusion-style metric card for dashboard & fleet stats.
  */
 import React from "react";
 import { StatusDot } from "@/app/components/ui/primitives";
+import { ResourceBar, type ProgressColor } from "@/app/components/ui/progress";
 import { Skeleton } from "@/app/components/ui/skeleton";
+import { cn } from "@/app/components/ui/cn";
 import type { ServerTone } from "@/lib/clientserver";
 
 export interface StatCardProps {
@@ -25,6 +20,12 @@ export interface StatCardProps {
     tone?: ServerTone;
     /** Whether to show the status dot. */
     showDot?: boolean;
+    /** Optional compact progress bar rendered below the value. */
+    progress?: {
+        value: number;
+        max?: number;
+        color?: ProgressColor;
+    };
     className?: string;
 }
 
@@ -36,22 +37,21 @@ export function StatCard({
     icon,
     tone = "muted",
     showDot = false,
+    progress,
     className,
 }: StatCardProps) {
     const displayValue = value && value.trim().length > 0 ? value : "-";
 
     return (
         <div
-            className={`relative rounded-[8px] bg-[var(--bg-surface)] p-4.5 transition-colors duration-150 hover:border-[var(--border-strong)] ${className || ""}`}
-            style={{
-                border: "1px solid var(--border-default)",
-            }}
+            className={cn(
+                "relative rounded-md border border-border bg-surface p-4 transition-colors duration-150 hover:border-border-strong",
+                className,
+            )}
         >
-            {/* Header row: label + icon / status dot */}
-            <div className="flex items-center justify-between gap-2 mb-2.5">
-                <span
-                    className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--text-secondary)]"
-                >
+            {/* Header row: label + status dot / muted icon */}
+            <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-xs font-medium text-muted-foreground">
                     {label}
                 </span>
                 <div className="flex items-center gap-2">
@@ -62,7 +62,7 @@ export function StatCard({
                         />
                     )}
                     {icon && (
-                        <span className="text-[var(--text-secondary)]" aria-hidden="true">
+                        <span className="text-subtle-foreground" aria-hidden="true">
                             {icon}
                         </span>
                     )}
@@ -71,19 +71,31 @@ export function StatCard({
 
             {/* Value row */}
             <div className="flex items-baseline gap-1.5">
-                <span className="text-[22px] font-semibold leading-tight tracking-tight text-[var(--text-primary)]">
+                <span className="text-2xl font-semibold leading-tight tracking-tight text-foreground tabular-nums">
                     {displayValue}
                 </span>
                 {unit && displayValue !== "-" && (
-                    <span className="text-[12px] font-medium text-[var(--text-secondary)]">
+                    <span className="text-xs font-medium text-muted-foreground">
                         {unit}
                     </span>
                 )}
             </div>
 
+            {/* Optional ResourceBar */}
+            {progress && (
+                <div className="mt-2.5">
+                    <ResourceBar
+                        value={progress.value}
+                        max={progress.max}
+                        color={progress.color}
+                        height="sm"
+                    />
+                </div>
+            )}
+
             {/* Context row */}
             {sub && (
-                <p className="mt-1.5 text-[12px] leading-normal text-[var(--text-secondary)] truncate">
+                <p className="mt-1.5 truncate text-xs leading-normal text-muted-foreground">
                     {sub}
                 </p>
             )}
@@ -93,12 +105,12 @@ export function StatCard({
 
 export function StatCardSkeleton() {
     return (
-        <div className="rounded-[8px] p-4.5 silver-glow-card">
-            <div className="flex items-center justify-between mb-3">
-                <Skeleton className="h-3 w-20" />
-                <Skeleton className="h-3.5 w-3.5 rounded-full" />
+        <div className="rounded-md border border-border bg-surface p-4" aria-hidden="true">
+            <div className="mb-3 flex items-center justify-between">
+                <Skeleton className="h-3.5 w-20" />
+                <Skeleton className="h-4 w-4 rounded-sm" />
             </div>
-            <Skeleton className="h-6 w-16 mb-2" />
+            <Skeleton className="mb-2 h-7 w-16" />
             <Skeleton className="h-3 w-28" />
         </div>
     );

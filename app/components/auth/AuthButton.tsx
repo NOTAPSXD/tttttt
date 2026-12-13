@@ -3,10 +3,10 @@
  *
  * - Prevents double-submit via `disabled` when loading
  * - Shows spinner inline; replaces label text to avoid layout shift
- * - 44px min height for mobile tap targets
  */
 import { Loader2 } from "lucide-react";
 import type { ButtonHTMLAttributes } from "react";
+import { cn } from "@/app/components/ui/cn";
 
 export interface AuthButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
     loading?: boolean;
@@ -18,12 +18,10 @@ export function AuthButton({ loading, disabled, children, className, ...props }:
             type="submit"
             disabled={loading || disabled}
             aria-busy={loading}
-            className={[
-                "auth-btn",
-                className ?? "",
-            ]
-                .filter(Boolean)
-                .join(" ")}
+            className={cn(
+                "inline-flex h-9 w-full items-center justify-center gap-2 rounded-sm bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50",
+                className,
+            )}
             {...props}
         >
             {loading ? (

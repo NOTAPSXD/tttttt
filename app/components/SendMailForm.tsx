@@ -74,7 +74,7 @@ const TEMPLATES: Record<string, TemplateDef> = {
         <table width="100%" border="0" cellpadding="0" cellspacing="0" style="margin: 32px 0 24px 0;">
           <tr>
             <td align="center">
-              <a href="{{dashboard_url}}" style="display: inline-block; background: var(--brand-primary-hover); color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none; padding: 14px 32px; border-radius: 8px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);">
+              <a href="{{dashboard_url}}" style="display: inline-block; background: #1d4ed8; color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none; padding: 14px 32px; border-radius: 8px; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);">
                 Access Your Dashboard &rarr;
               </a>
             </td>
@@ -485,24 +485,24 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
     };
 
     return (
-        <div className="min-h-screen bg-[var(--bg-canvas)] text-zinc-200 font-sans selection:bg-zinc-800">
+        <div className="min-h-screen bg-canvas text-foreground font-sans">
             <div className="max-w-[1850px] mx-auto px-4 lg:px-6 py-6">
                 
                 {/* 1. Header Bar */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b border-zinc-900 pb-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 border-b border-border pb-5">
                     <div>
                         <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 rounded-[6px] bg-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+                            <div className="w-10 h-10 rounded-md bg-primary-soft border border-primary/20 flex items-center justify-center text-primary">
                                 <Send className="w-5 h-5" />
                             </div>
                             <div>
-                                <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
+                                <h1 className="text-xl font-semibold text-foreground tracking-tight flex items-center gap-2">
                                     Email Composer
-                                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400 border border-zinc-700">
+                                    <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-surface-sunken text-muted-foreground border border-border">
                                         SMTP Live
                                     </span>
                                 </h1>
-                                <p className="text-xs text-zinc-400 mt-0.5">
+                                <p className="text-xs text-muted-foreground mt-0.5">
                                     Send transactional updates, platform announcements, and personalized outreach.
                                 </p>
                             </div>
@@ -514,9 +514,9 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                             type="button"
                             onClick={handleSendTest}
                             disabled={sendingTest || !content.trim()}
-                            className="px-3.5 py-2 rounded-[4px] border border-zinc-800 bg-zinc-900/60 hover:bg-zinc-800 text-xs font-semibold text-zinc-300 hover:text-white transition-all flex items-center gap-1.5 disabled:opacity-50"
+                            className="h-9 px-3.5 rounded-sm border border-border-strong bg-surface hover:bg-surface-hover text-xs font-medium text-foreground transition-colors flex items-center gap-1.5 disabled:opacity-50"
                         >
-                            {sendingTest ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5 text-blue-400" />}
+                            {sendingTest ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Mail className="w-3.5 h-3.5 text-primary" />}
                             Send Test Email
                         </button>
                         <button
@@ -527,7 +527,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                 setActiveTemplateKey("");
                                 toast.info("Editor cleared");
                             }}
-                            className="px-3 py-2 rounded-[4px] border border-zinc-800 text-xs font-semibold text-zinc-500 hover:text-zinc-300 hover:border-zinc-700 transition-colors"
+                            className="h-9 px-3 rounded-sm border border-border text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-surface-hover transition-colors"
                         >
                             Clear
                         </button>
@@ -535,32 +535,32 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                 </div>
 
                 {/* 2. Main 2-Column Grid */}
-                <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 h-[calc(100vh-160px)]">
+                <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:h-[calc(100vh-160px)]">
                     
                     {/* LEFT COLUMN: Controls & Editor (7 cols) */}
                     <div className="xl:col-span-7 flex flex-col gap-5 h-full overflow-y-auto pr-1">
                         
                         {/* A. Recipient Selector Card */}
-                        <div className="bg-[var(--bg-canvas)] border border-zinc-800/80 rounded-[6px] p-4 space-y-4">
+                        <div className="bg-surface border border-border rounded-md p-4 space-y-4">
                             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div className="flex items-center gap-2">
-                                    <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
+                                    <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                                         Recipients
                                     </label>
-                                    <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                                    <span className="text-[11px] font-mono tabular-nums px-2 py-0.5 rounded-full bg-primary-soft text-primary border border-primary/20">
                                         {targetCount} {targetCount === 1 ? "target" : "targets"}
                                     </span>
                                 </div>
 
                                 {/* Mode Switcher */}
-                                <div className="flex bg-zinc-900/80 p-0.5 rounded-[4px] border border-zinc-800">
+                                <div className="flex bg-surface-sunken p-0.5 rounded-sm border border-border">
                                     <button
                                         type="button"
                                         onClick={() => setMode("USERS")}
-                                        className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-all flex items-center gap-1.5 ${
+                                        className={`px-3 py-1 rounded-sm text-[11px] font-medium transition-colors flex items-center gap-1.5 ${
                                             mode === "USERS"
-                                                ? "bg-zinc-800 text-white "
-                                                : "text-zinc-500 hover:text-zinc-300"
+                                                ? "bg-surface text-foreground border border-border-strong shadow-xs"
+                                                : "text-muted-foreground hover:text-foreground"
                                         }`}
                                     >
                                         <Users className="w-3.5 h-3.5" />
@@ -569,10 +569,10 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                     <button
                                         type="button"
                                         onClick={() => setMode("BROADCAST")}
-                                        className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-all flex items-center gap-1.5 ${
+                                        className={`px-3 py-1 rounded-sm text-[11px] font-medium transition-colors flex items-center gap-1.5 ${
                                             mode === "BROADCAST"
-                                                ? "bg-zinc-800 text-white "
-                                                : "text-zinc-500 hover:text-zinc-300"
+                                                ? "bg-surface text-foreground border border-border-strong shadow-xs"
+                                                : "text-muted-foreground hover:text-foreground"
                                         }`}
                                     >
                                         <Megaphone className="w-3.5 h-3.5" />
@@ -581,10 +581,10 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                     <button
                                         type="button"
                                         onClick={() => setMode("MANUAL")}
-                                        className={`px-3 py-1 rounded-md text-[11px] font-semibold transition-all flex items-center gap-1.5 ${
+                                        className={`px-3 py-1 rounded-sm text-[11px] font-medium transition-colors flex items-center gap-1.5 ${
                                             mode === "MANUAL"
-                                                ? "bg-zinc-800 text-white "
-                                                : "text-zinc-500 hover:text-zinc-300"
+                                                ? "bg-surface text-foreground border border-border-strong shadow-xs"
+                                                : "text-muted-foreground hover:text-foreground"
                                         }`}
                                     >
                                         <Mail className="w-3.5 h-3.5" />
@@ -599,18 +599,19 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                     {/* Filter / Search Bar */}
                                     <div className="flex flex-col sm:flex-row items-center gap-2">
                                         <div className="relative flex-1 w-full">
-                                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
+                                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-subtle-foreground" />
                                             <input
                                                 type="text"
                                                 placeholder="Search by name or email address..."
                                                 value={searchQuery}
                                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                                className="w-full bg-[var(--bg-surface)] border border-zinc-800 rounded-[4px] pl-9 pr-3 py-2 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700"
+                                                className="w-full h-9 bg-surface-sunken border border-border rounded-sm pl-9 pr-3 text-xs text-foreground placeholder:text-subtle-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                                             />
                                             {searchQuery && (
                                                 <button
+                                                    type="button"
                                                     onClick={() => setSearchQuery("")}
-                                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 text-xs"
+                                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground text-xs"
                                                 >
                                                     &times;
                                                 </button>
@@ -620,7 +621,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                         <select
                                             value={roleFilter}
                                             onChange={(e) => setRoleFilter(e.target.value)}
-                                            className="w-full sm:w-36 bg-[var(--bg-surface)] border border-zinc-800 rounded-[4px] px-2.5 py-2 text-xs text-zinc-300 focus:outline-none focus:border-zinc-700"
+                                            className="w-full sm:w-36 h-9 bg-surface-sunken border border-border rounded-sm px-2.5 text-xs text-foreground focus:outline-none focus:border-primary"
                                         >
                                             <option value="ALL">All Roles</option>
                                             <option value="CLIENT">Clients</option>
@@ -632,7 +633,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                             <button
                                                 type="button"
                                                 onClick={handleSelectAllFiltered}
-                                                className="flex-1 sm:flex-none px-2.5 py-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-[4px] text-[11px] font-medium text-zinc-300 transition-colors whitespace-nowrap"
+                                                className="flex-1 sm:flex-none h-9 px-2.5 bg-surface-sunken hover:bg-surface-hover border border-border-strong rounded-sm text-[11px] font-medium text-foreground transition-colors whitespace-nowrap"
                                             >
                                                 Select All ({filteredUsers.length})
                                             </button>
@@ -640,7 +641,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                                 <button
                                                     type="button"
                                                     onClick={handleClearSelection}
-                                                    className="px-2.5 py-2 bg-zinc-900/50 hover:bg-zinc-800 border border-zinc-800 rounded-[4px] text-[11px] font-medium text-zinc-500 hover:text-zinc-300 transition-colors"
+                                                    className="h-9 px-2.5 bg-surface hover:bg-surface-hover border border-border rounded-sm text-[11px] font-medium text-muted-foreground hover:text-foreground transition-colors"
                                                 >
                                                     Deselect
                                                 </button>
@@ -649,9 +650,9 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                     </div>
 
                                     {/* Users Checklist Scroll Area */}
-                                    <div className="max-h-48 overflow-y-auto border border-zinc-800/80 rounded-[4px] divide-y divide-zinc-900 bg-[rgba(11,15,23,0.6)] custom-scrollbar">
+                                    <div className="max-h-48 overflow-y-auto border border-border rounded-sm divide-y divide-border bg-surface-sunken custom-scrollbar">
                                         {filteredUsers.length === 0 ? (
-                                            <div className="p-6 text-center text-xs text-zinc-500">
+                                            <div className="p-6 text-center text-xs text-muted-foreground">
                                                 No users matching query &ldquo;{searchQuery}&rdquo;
                                             </div>
                                         ) : (
@@ -662,31 +663,31 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                                         key={u.id}
                                                         onClick={() => toggleUser(u.id)}
                                                         className={`flex items-center justify-between px-3 py-2 cursor-pointer transition-colors ${
-                                                            isSelected ? "bg-blue-950/20" : "hover:bg-zinc-900/40"
+                                                            isSelected ? "bg-primary-soft" : "hover:bg-surface-hover"
                                                         }`}
                                                     >
                                                         <div className="flex items-center gap-2.5 min-w-0">
-                                                            <div className="text-zinc-400">
+                                                            <div className="text-muted-foreground">
                                                                 {isSelected ? (
-                                                                    <CheckSquare className="w-4 h-4 text-blue-400" />
+                                                                    <CheckSquare className="w-4 h-4 text-primary" />
                                                                 ) : (
-                                                                    <Square className="w-4 h-4 text-zinc-600" />
+                                                                    <Square className="w-4 h-4 text-subtle-foreground" />
                                                                 )}
                                                             </div>
                                                             <div className="truncate">
-                                                                <p className="text-xs font-medium text-zinc-200 truncate">
+                                                                <p className="text-xs font-medium text-foreground truncate">
                                                                     {u.name}
                                                                 </p>
-                                                                <p className="text-[11px] text-zinc-500 font-mono truncate">
+                                                                <p className="text-[11px] text-muted-foreground font-mono truncate">
                                                                     {u.email}
                                                                 </p>
                                                             </div>
                                                         </div>
                                                         <span
-                                                            className={`text-[9px] font-mono uppercase px-1.5 py-0.5 rounded border ${
+                                                            className={`text-[10px] font-mono uppercase px-1.5 py-0.5 rounded-sm border ${
                                                                 u.role === "ADMIN" || u.role === "SUPER_ADMIN"
-                                                                    ? "bg-purple-950/30 text-purple-400 border-purple-900/40"
-                                                                    : "bg-zinc-900 text-zinc-400 border-zinc-800"
+                                                                    ? "bg-primary-soft text-primary border-primary/20"
+                                                                    : "bg-surface text-muted-foreground border-border"
                                                             }`}
                                                         >
                                                             {u.role}
@@ -701,23 +702,23 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
 
                             {/* MODE 2: BROADCAST MODE */}
                             {mode === "BROADCAST" && (
-                                <div className="p-4 bg-zinc-900/40 border border-zinc-800 rounded-[4px] space-y-3">
+                                <div className="p-4 bg-surface-sunken border border-border rounded-sm space-y-3">
                                     <div className="flex items-start gap-3">
-                                        <Bell className="w-5 h-5 text-blue-400 shrink-0 mt-0.5" />
+                                        <Bell className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                                         <div>
-                                            <p className="text-xs font-bold text-white">Broadcast Mode Active</p>
-                                            <p className="text-xs text-zinc-400 mt-0.5">
+                                            <p className="text-xs font-semibold text-foreground">Broadcast Mode Active</p>
+                                            <p className="text-xs text-muted-foreground mt-0.5">
                                                 This will individually personalize and send the email to all active accounts in the database.
                                             </p>
                                         </div>
                                     </div>
 
                                     <div className="flex items-center gap-3 pt-1">
-                                        <label className="text-xs text-zinc-400 font-medium">Filter Audience:</label>
+                                        <label className="text-xs text-muted-foreground font-medium">Filter Audience:</label>
                                         <select
                                             value={broadcastRole}
                                             onChange={(e) => setBroadcastRole(e.target.value)}
-                                            className="bg-[var(--bg-surface)] border border-zinc-800 rounded-[4px] px-3 py-1.5 text-xs text-zinc-200 focus:outline-none focus:border-zinc-700"
+                                            className="h-9 bg-surface border border-border rounded-sm px-3 text-xs text-foreground focus:outline-none focus:border-primary"
                                         >
                                             <option value="ALL">All Active Users ({users.length})</option>
                                             <option value="CLIENT">Clients Only ({users.filter((u) => u.role === "CLIENT").length})</option>
@@ -730,31 +731,31 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                             {/* MODE 3: MANUAL EXTERNAL EMAILS */}
                             {mode === "MANUAL" && (
                                 <div className="space-y-1.5">
-                                    <label className="text-xs text-zinc-400 font-medium flex items-center justify-between">
+                                    <label className="text-xs text-muted-foreground font-medium flex items-center justify-between">
                                         <span>Enter Recipient Email Addresses</span>
-                                        <span className="text-[11px] text-zinc-500 font-normal">Separated by commas or new lines</span>
+                                        <span className="text-[11px] text-subtle-foreground font-normal">Separated by commas or new lines</span>
                                     </label>
                                     <textarea
                                         rows={3}
                                         value={manualEmails}
                                         onChange={(e) => setManualEmails(e.target.value)}
                                         placeholder="user1@example.com, client2@domain.com, support@vendor.com"
-                                        className="w-full bg-[var(--bg-surface)] border border-zinc-800 rounded-[4px] p-3 text-xs text-white placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700 font-mono"
+                                        className="w-full bg-surface-sunken border border-border rounded-sm p-3 text-xs text-foreground placeholder:text-subtle-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 font-mono"
                                     />
                                 </div>
                             )}
                         </div>
 
                         {/* B. Templates & Editor Card */}
-                        <div className="bg-[var(--bg-canvas)] border border-zinc-800/80 rounded-[6px] p-4 space-y-4">
+                        <div className="bg-surface border border-border rounded-md p-4 space-y-4">
                             {/* Templates Bar */}
                             <div>
                                 <div className="flex items-center justify-between mb-2.5">
-                                    <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
+                                    <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                                         Quick Templates
                                     </label>
-                                    <span className="text-[11px] text-zinc-500">
-                                        Default: <span className="text-zinc-300">Welcome Aboard</span>
+                                    <span className="text-[11px] text-subtle-foreground">
+                                        Default: <span className="text-foreground">Welcome Aboard</span>
                                     </span>
                                 </div>
 
@@ -767,18 +768,18 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                                 key={key}
                                                 type="button"
                                                 onClick={() => loadTemplate(key)}
-                                                className={`p-2.5 rounded-[4px] border text-left transition-all flex flex-col gap-1 ${
+                                                className={`p-2.5 rounded-sm border text-left transition-colors flex flex-col gap-1 ${
                                                     isActive
-                                                        ? "bg-blue-950/30 border-blue-500/40 "
-                                                        : "bg-zinc-900/40 border-zinc-800/80 hover:bg-zinc-900 hover:border-zinc-700"
+                                                        ? "bg-primary-soft border-primary/40"
+                                                        : "bg-surface-sunken border-border hover:bg-surface-hover hover:border-border-strong"
                                                 }`}
                                             >
                                                 <div className="flex items-center justify-between">
                                                     <Icon className={`w-4 h-4 ${t.color}`} />
-                                                    {isActive && <Check className="w-3.5 h-3.5 text-blue-400" />}
+                                                    {isActive && <Check className="w-3.5 h-3.5 text-primary" />}
                                                 </div>
-                                                <p className="text-xs font-semibold text-white mt-0.5">{t.name}</p>
-                                                <p className="text-[10px] text-zinc-500 line-clamp-1">{t.description}</p>
+                                                <p className="text-xs font-semibold text-foreground mt-0.5">{t.name}</p>
+                                                <p className="text-[11px] text-muted-foreground line-clamp-1">{t.description}</p>
                                             </button>
                                         );
                                     })}
@@ -787,7 +788,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
 
                             {/* Subject Line */}
                             <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
+                                <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                                     Subject Line
                                 </label>
                                 <input
@@ -795,18 +796,18 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                     value={subject}
                                     onChange={(e) => setSubject(e.target.value)}
                                     placeholder="e.g. Welcome to CrateHost.in! 🚀"
-                                    className="w-full bg-[var(--bg-surface)] border border-zinc-800 rounded-[4px] px-3.5 py-2.5 text-sm text-white font-medium placeholder:text-zinc-600 focus:outline-none focus:border-zinc-700"
+                                    className="w-full h-9 bg-surface-sunken border border-border rounded-sm px-3 text-sm text-foreground font-medium placeholder:text-subtle-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                                 />
                             </div>
 
                             {/* Placeholder Insertion Tags */}
                             <div className="space-y-1.5">
                                 <div className="flex items-center justify-between">
-                                    <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider flex items-center gap-1.5">
+                                    <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                                         Personalization Placeholders
-                                        <Info className="w-3.5 h-3.5 text-zinc-500" />
+                                        <Info className="w-3.5 h-3.5 text-subtle-foreground" />
                                     </label>
-                                    <span className="text-[10px] text-zinc-500">Click to insert at cursor</span>
+                                    <span className="text-[11px] text-subtle-foreground">Click to insert at cursor</span>
                                 </div>
 
                                 <div className="flex flex-wrap gap-1.5">
@@ -816,7 +817,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                             type="button"
                                             onClick={() => insertVariable(p.key)}
                                             title={p.desc}
-                                            className="px-2 py-1 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 hover:border-zinc-700 rounded text-[11px] font-mono text-blue-400 hover:text-blue-300 transition-colors"
+                                            className="px-2 py-1 bg-surface-sunken hover:bg-surface-hover border border-border hover:border-border-strong rounded-sm text-[11px] font-mono text-primary transition-colors"
                                         >
                                             {p.label}
                                         </button>
@@ -826,7 +827,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
 
                             {/* HTML Content Body */}
                             <div className="space-y-1.5">
-                                <label className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
+                                <label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                                     HTML Email Body
                                 </label>
                                 <textarea
@@ -835,7 +836,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                     value={content}
                                     onChange={(e) => setContent(e.target.value)}
                                     placeholder="Write your HTML template here..."
-                                    className="w-full bg-[var(--bg-surface)] border border-zinc-800 rounded-[4px] p-3 text-xs text-zinc-300 font-mono leading-relaxed placeholder:text-zinc-700 focus:outline-none focus:border-zinc-700 resize-none custom-scrollbar"
+                                    className="w-full bg-surface-sunken border border-border rounded-sm p-3 text-xs text-foreground font-mono leading-relaxed placeholder:text-subtle-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 resize-none custom-scrollbar"
                                 />
                             </div>
                         </div>
@@ -846,7 +847,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                 type="button"
                                 onClick={handleSend}
                                 disabled={loading || targetCount === 0 || !content.trim() || !subject.trim()}
-                                className="w-full bg-blue-600 hover:bg-blue-500 disabled:bg-zinc-900 disabled:text-zinc-600 disabled:border-zinc-800 border border-blue-500 text-white py-3.5 rounded-[6px] font-bold text-sm transition-all   flex items-center justify-center gap-2"
+                                className="w-full h-10 bg-primary hover:bg-primary-hover disabled:bg-surface-sunken disabled:text-subtle-foreground disabled:border-border border border-primary text-primary-foreground rounded-sm font-medium text-sm transition-colors flex items-center justify-center gap-2"
                             >
                                 {loading ? (
                                     <>
@@ -864,28 +865,28 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                     </div>
 
                     {/* RIGHT COLUMN: Live Preview Panel (5 cols) */}
-                    <div className="xl:col-span-5 flex flex-col h-full bg-[var(--bg-canvas)] border border-zinc-800/80 rounded-[6px] overflow-hidden">
+                    <div className="xl:col-span-5 flex flex-col h-full bg-surface border border-border rounded-md overflow-hidden">
                         
                         {/* Preview Topbar */}
-                        <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-800/80 bg-zinc-950">
+                        <div className="flex items-center justify-between px-4 py-2.5 border-b border-border bg-surface-sunken">
                             <div className="flex items-center gap-2">
-                                <Eye className="w-4 h-4 text-blue-400" />
-                                <span className="text-xs font-bold text-white tracking-wide uppercase">
+                                <Eye className="w-4 h-4 text-primary" />
+                                <span className="text-xs font-semibold text-foreground tracking-wide uppercase">
                                     Live Preview
                                 </span>
-                                <span className="text-[10px] text-zinc-500 font-mono truncate max-w-[140px]">
+                                <span className="text-[11px] text-muted-foreground font-mono truncate max-w-[140px]">
                                     for {sampleRecipient.name}
                                 </span>
                             </div>
 
                             <div className="flex items-center gap-2">
                                 {/* Device Width Switch */}
-                                <div className="flex bg-zinc-900 rounded-[4px] p-0.5 border border-zinc-800">
+                                <div className="flex bg-surface rounded-sm p-0.5 border border-border">
                                     <button
                                         type="button"
                                         onClick={() => setPreviewDevice("DESKTOP")}
-                                        className={`p-1.5 rounded text-xs transition-colors ${
-                                            previewDevice === "DESKTOP" ? "bg-zinc-800 text-white" : "text-zinc-500 hover:text-zinc-300"
+                                        className={`p-1.5 rounded-sm text-xs transition-colors ${
+                                            previewDevice === "DESKTOP" ? "bg-surface-hover text-foreground" : "text-muted-foreground hover:text-foreground"
                                         }`}
                                         title="Desktop view"
                                     >
@@ -894,8 +895,8 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                     <button
                                         type="button"
                                         onClick={() => setPreviewDevice("MOBILE")}
-                                        className={`p-1.5 rounded text-xs transition-colors ${
-                                            previewDevice === "MOBILE" ? "bg-zinc-800 text-white" : "text-zinc-500 hover:text-zinc-300"
+                                        className={`p-1.5 rounded-sm text-xs transition-colors ${
+                                            previewDevice === "MOBILE" ? "bg-surface-hover text-foreground" : "text-muted-foreground hover:text-foreground"
                                         }`}
                                         title="Mobile view (375px)"
                                     >
@@ -904,12 +905,12 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                 </div>
 
                                 {/* Visual / Source Code Tab */}
-                                <div className="flex bg-zinc-900 rounded-[4px] p-0.5 border border-zinc-800">
+                                <div className="flex bg-surface rounded-sm p-0.5 border border-border">
                                     <button
                                         type="button"
                                         onClick={() => setPreviewTab("VISUAL")}
-                                        className={`px-2.5 py-1 rounded text-[11px] font-semibold transition-colors flex items-center gap-1 ${
-                                            previewTab === "VISUAL" ? "bg-zinc-800 text-white" : "text-zinc-500 hover:text-zinc-300"
+                                        className={`px-2.5 py-1 rounded-sm text-[11px] font-medium transition-colors flex items-center gap-1 ${
+                                            previewTab === "VISUAL" ? "bg-surface-hover text-foreground" : "text-muted-foreground hover:text-foreground"
                                         }`}
                                     >
                                         <Eye className="w-3 h-3" /> Visual
@@ -917,8 +918,8 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                     <button
                                         type="button"
                                         onClick={() => setPreviewTab("CODE")}
-                                        className={`px-2.5 py-1 rounded text-[11px] font-semibold transition-colors flex items-center gap-1 ${
-                                            previewTab === "CODE" ? "bg-zinc-800 text-white" : "text-zinc-500 hover:text-zinc-300"
+                                        className={`px-2.5 py-1 rounded-sm text-[11px] font-medium transition-colors flex items-center gap-1 ${
+                                            previewTab === "CODE" ? "bg-surface-hover text-foreground" : "text-muted-foreground hover:text-foreground"
                                         }`}
                                     >
                                         <Code className="w-3 h-3" /> Code
@@ -928,19 +929,19 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                         </div>
 
                         {/* Subject Preview Banner */}
-                        <div className="px-4 py-2.5 bg-zinc-900/40 border-b border-zinc-800/80 flex items-center gap-2">
-                            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-wider">Subject:</span>
-                            <span className="text-xs font-semibold text-zinc-200 truncate">
+                        <div className="px-4 py-2.5 bg-surface border-b border-border flex items-center gap-2">
+                            <span className="text-[11px] font-medium text-subtle-foreground uppercase tracking-wider">Subject:</span>
+                            <span className="text-xs font-medium text-foreground truncate">
                                 {subject || "(No subject)"}
                             </span>
                         </div>
 
                         {/* Preview Canvas */}
-                        <div className="flex-1 bg-zinc-950 relative overflow-hidden flex items-center justify-center p-3">
+                        <div className="flex-1 bg-surface-sunken relative overflow-hidden flex items-center justify-center p-3">
                             {previewTab === "VISUAL" ? (
                                 <div
-                                    className={`h-full transition-all duration-200 bg-white  rounded-[4px] overflow-hidden ${
-                                        previewDevice === "MOBILE" ? "w-[375px] border-4 border-zinc-800" : "w-full"
+                                    className={`h-full transition-all duration-200 bg-white rounded-sm overflow-hidden ${
+                                        previewDevice === "MOBILE" ? "w-[375px] border-4 border-border-strong" : "w-full"
                                     }`}
                                 >
                                     <iframe
@@ -951,8 +952,8 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                                     />
                                 </div>
                             ) : (
-                                <div className="w-full h-full bg-[var(--bg-canvas)] p-4 overflow-auto rounded-[4px] border border-zinc-800/80 custom-scrollbar">
-                                    <pre className="text-xs font-mono text-zinc-300 whitespace-pre-wrap break-all leading-relaxed">
+                                <div className="w-full h-full bg-[#070a0f] p-4 overflow-auto rounded-sm border border-border custom-scrollbar">
+                                    <pre className="text-xs font-mono text-[#cbd5e1] whitespace-pre-wrap break-all leading-relaxed">
                                         {previewHtml}
                                     </pre>
                                 </div>
@@ -960,7 +961,7 @@ export default function SendMailForm({ users }: { users: UserItem[] }) {
                         </div>
 
                         {/* Preview Footer Meta */}
-                        <div className="px-4 py-2 bg-zinc-950 border-t border-zinc-800/80 flex justify-between items-center text-[10px] text-zinc-500 font-mono">
+                        <div className="px-4 py-2 bg-surface-sunken border-t border-border flex justify-between items-center text-[11px] text-muted-foreground font-mono tabular-nums">
                             <span>Sample data rendered for {sampleRecipient.name} ({sampleRecipient.email})</span>
                             <span>{content.length} chars</span>
                         </div>

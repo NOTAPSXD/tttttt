@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import AnalyticsDashboard from "@/app/components/AnalyticsDashboard";
-import { Loader2 } from "lucide-react";
+import { LoadingState } from "@/app/components/ui/primitives";
 
 export default function AnalyticsPage() {
     const [data, setData] = useState<any>(null);
@@ -28,18 +28,18 @@ export default function AnalyticsPage() {
 
     if (loading) {
         return (
-            <div className="flex items-center justify-center h-[60vh]">
-                <Loader2 className="w-8 h-8 text-white animate-spin" />
+            <div className="flex items-center justify-center min-h-[50vh]">
+                <LoadingState message="Loading platform analytics..." className="w-full max-w-md" />
             </div>
         );
     }
 
     return (
-        <div className="space-y-6 md:space-y-8 animate-in fade-in duration-300 pb-20 md:pb-10 max-w-[1600px] mx-auto p-4 md:p-6">
+        <div className="space-y-6 pb-16 max-w-[1600px] mx-auto">
             {/* Header */}
             <div>
-                <h2 className="text-2xl md:text-3xl font-bold text-white mb-2">Analytics</h2>
-                <p className="text-sm md:text-base text-zinc-400">
+                <h2 className="text-2xl font-semibold text-foreground tracking-tight">Analytics</h2>
+                <p className="text-sm text-muted-foreground mt-1">
                     Comprehensive insights into platform performance and user activity
                 </p>
             </div>

@@ -14,8 +14,8 @@ export default async function ClientServersPage() {
     if (!data) {
         return (
             <div className="py-24 text-center">
-                <h1 className="text-2xl font-bold text-panel-text">Could not load servers</h1>
-                <p className="mt-2 text-sm text-panel-muted">Something went wrong. Try again shortly.</p>
+                <h1 className="text-xl font-semibold tracking-tight text-foreground">Could not load servers</h1>
+                <p className="mt-2 text-sm text-muted-foreground">Something went wrong. Try again shortly.</p>
             </div>
         );
     }
