@@ -85,14 +85,16 @@ export type DetailTab =
     | "settings";
 
 export interface TelemetryPoint {
+    /** Sample receipt time (epoch ms). Drives the time-proportional axis. */
+    timestamp: number;
     time: string;
-    cpuPct: number;
-    memPct: number;
-    memUsedMb: number;
-    netRxMbps: number;
-    netTxMbps: number;
-    diskReadKbs: number;
-    diskWriteKbs: number;
+    /** Null = provider did not report this metric for this sample. */
+    cpuPct: number | null;
+    memPct: number | null;
+    memUsedMb: number | null;
+    /** Throughput in MiB/s (bytes/s / 1024 / 1024). Null until two samples exist. */
+    netRxMiBps: number | null;
+    netTxMiBps: number | null;
 }
 
 export interface NormalizedTaskItem {
@@ -124,9 +126,9 @@ export interface DetailTabsProps {
     savingSettings: boolean;
     isSuspended?: boolean;
     telemetry: TelemetryPoint[];
-    cpuPct: number;
-    memPct: number;
-    memUsedGb: number;
+    cpuPct: number | null;
+    memPct: number | null;
+    memUsedGb: number | null;
     memTotalGb: number;
     diskTotalGb: number;
     tasks: NormalizedTaskItem[];
@@ -186,19 +188,22 @@ function MonitoringTab({
     allowanceGb,
 }: {
     telemetry: TelemetryPoint[];
-    cpuPct: number;
-    memPct: number;
-    memUsedGb: number;
+    cpuPct: number | null;
+    memPct: number | null;
+    memUsedGb: number | null;
     memTotalGb: number;
     diskTotalGb: number;
-    rxGb: number;
-    txGb: number;
-    totalGb: number;
+    rxGb: number | null;
+    txGb: number | null;
+    totalGb: number | null;
     allowanceGb: number | null;
 }) {
-    const latest = telemetry[telemetry.length - 1];
-    const netPct = allowanceGb && allowanceGb > 0 ? clampPercent((totalGb / allowanceGb) * 100) : clampPercent((rxGb + txGb) > 0 ? 45 : 0);
-    const diskIoPct = latest ? clampPercent(((latest.diskReadKbs + latest.diskWriteKbs) / 1024) * 10) : 0;
+    const hasCpuData = telemetry.some((point) => point.cpuPct != null);
+    const hasMemData = telemetry.some((point) => point.memPct != null);
+    const hasNetData = telemetry.some((point) => point.netRxMiBps != null || point.netTxMiBps != null);
+    const netPct = allowanceGb && allowanceGb > 0 && totalGb != null
+        ? clampPercent((totalGb / allowanceGb) * 100)
+        : null;
 
     return (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

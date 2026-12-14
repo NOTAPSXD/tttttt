@@ -246,27 +246,50 @@ export class ClusterAAdapter implements ProviderAdapter {
 
     private stateFromRaw(raw: VFServer): ProviderState | null {
         if (!raw.state) return null;
-        const memStr = String(raw.state.memory || '').toUpperCase();
-        let memUsedMb = 0;
-        if (memStr.includes('%')) {
-            const pct = parseFloat(memStr);
-            const total = memoryMb(raw.memory);
-            memUsedMb = Number.isFinite(pct) ? Math.round((pct / 100) * total) : 0;
-        } else {
+
+        const totalMb = memoryMb(raw.memory);
+        const cpuRaw = raw.state.cpu;
+        const cpuParsed = cpuRaw == null || cpuRaw === ''
+            ? NaN
+            : parseFloat(String(cpuRaw).replace('%', '').trim());
+        const cpuAvailable = Number.isFinite(cpuParsed);
+        const cpuPct = cpuAvailable ? Math.max(0, Math.min(100, cpuParsed)) : null;
+
+        let memUsedMb: number | null = null;
+        let memPct: number | null = null;
+        const memRaw = raw.state.memory;
+        if (memRaw != null && memRaw !== '') {
+            const memStr = String(memRaw).toUpperCase();
             const num = parseFloat(memStr);
-            if (Number.isFinite(num)) {
-                memUsedMb = memStr.includes('GB') ? num * 1024 : memStr.includes('TB') ? num * 1024 * 1024 : num;
+            if (Number.isFinite(num) && num >= 0) {
+                if (memStr.includes('%')) {
+                    memPct = Math.max(0, Math.min(100, num));
+                    memUsedMb = totalMb > 0 ? Math.round((memPct / 100) * totalMb) : null;
+                } else {
+                    memUsedMb = Math.round(memStr.includes('GB') ? num * 1024 : memStr.includes('TB') ? num * 1024 * 1024 : num);
+                    memPct = totalMb > 0 ? Math.max(0, Math.min(100, (memUsedMb / totalMb) * 100)) : null;
+                }
             }
         }
-        const cpu = parseFloat(String(raw.state.cpu || '').replace('%', '').trim());
-        const traffic = raw.state.network?.primary?.traffic || { rx: 0, tx: 0, total: 0 };
+        const memAvailable = memUsedMb != null;
+
+        const traffic = raw.state.network?.primary?.traffic;
+        const trafficAvailable = traffic != null && ['rx', 'tx', 'total'].some((key) => Number.isFinite(Number((traffic as any)[key])));
         return {
             status: String(raw.state.status || ''),
             running: !!raw.state.running,
-            cpuPct: Number.isFinite(cpu) ? Math.max(0, Math.min(100, cpu)) : 0,
+            cpuPct,
+            cpuAvailable,
             memUsedMb,
-            memTotalMb: memoryMb(raw.memory),
-            traffic: { rx: Number(traffic.rx || 0), tx: Number(traffic.tx || 0), total: Number(traffic.total || 0) },
+            memPct,
+            memAvailable,
+            memTotalMb: totalMb,
+            traffic: {
+                rx: Number(traffic?.rx || 0),
+                tx: Number(traffic?.tx || 0),
+                total: Number(traffic?.total || 0),
+            },
+            trafficAvailable,
         };
     }
 

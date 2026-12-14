@@ -174,8 +174,12 @@ function mapServer(
                 status: state.status,
                 running: state.running,
                 cpuPct: state.cpuPct,
+                cpuAvailable: state.cpuAvailable,
                 memUsedMb: state.memUsedMb,
+                memPct: state.memPct ?? null,
+                memAvailable: state.memAvailable,
                 traffic: { rx: state.traffic.rx, tx: state.traffic.tx, total: state.traffic.total },
+                trafficAvailable: state.trafficAvailable ?? true,
             }
             : null,
         vfDetails: raw,

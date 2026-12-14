@@ -287,7 +287,17 @@ export class ClusterBAdapter implements ProviderAdapter {
         // The raw upstream payload may contain account-level fields and
         // the panel public key, so it must never be forwarded to clients.
         const safeRaw = {
-            state: { status: isRunning ? 'running' : 'stopped', running: isRunning },
+            state: {
+                status: isRunning ? 'running' : 'stopped',
+                running: isRunning,
+                cpu: null,
+                memory: null,
+                cpuPct: null,
+                memUsedMb: null,
+                cpuAvailable: false,
+                memAvailable: false,
+                trafficAvailable: Boolean(info.bandwidth),
+            },
             network: { primary: { ipv4: ip ? [{ address: ip }] : [], limit: bandwidthLimit } },
             cpu: `${cores} Cores`,
             memory: `${ramMb} MB`,
@@ -308,11 +318,16 @@ export class ClusterBAdapter implements ProviderAdapter {
             state: {
                 status: isRunning ? 'running' : 'stopped',
                 running: isRunning,
-                // The upstream API does not report live utilisation through the
-                // end-user API; keep the legacy fields at zero so the UI does
-                // not display invented values.
-                cpu: '0 %',
-                memory: '0 MB',
+                // The upstream API does not report live CPU/RAM utilisation
+                // through the end-user API. Null + availability flags let the
+                // UI say "not reported" instead of inventing 0% / 0 MB.
+                cpu: null,
+                memory: null,
+                cpuPct: null,
+                memUsedMb: null,
+                cpuAvailable: false,
+                memAvailable: false,
+                trafficAvailable: Boolean(info.bandwidth),
                 cpu_count: cores,
                 network: { primary: { traffic } },
             },
@@ -357,10 +372,14 @@ export class ClusterBAdapter implements ProviderAdapter {
             state: {
                 status: isRunning ? 'running' : 'stopped',
                 running: isRunning,
-                cpuPct: 0,
-                memUsedMb: 0,
+                cpuPct: null,
+                cpuAvailable: false,
+                memUsedMb: null,
+                memPct: null,
+                memAvailable: false,
                 memTotalMb: Number(raw.ram) || 1024,
                 traffic: raw.traffic || { rx: 0, tx: 0, total: 0 },
+                trafficAvailable: raw.state?.trafficAvailable ?? Boolean(raw.bandwidth),
             },
             raw,
         };
@@ -375,12 +394,16 @@ export class ClusterBAdapter implements ProviderAdapter {
         return {
             status: isRunning ? 'running' : 'stopped',
             running: isRunning,
-            cpuPct: 0,
-            memUsedMb: 0,
+            cpuPct: null,
+            cpuAvailable: false,
+            memUsedMb: null,
+            memPct: null,
+            memAvailable: false,
             memTotalMb: ram,
             // The upstream end-user API does not expose live CPU/RAM usage.
             // Report bandwidth only instead of inventing utilisation figures.
             traffic: raw.traffic || this.bandwidthToTraffic(raw.bandwidth),
+            trafficAvailable: raw.state?.trafficAvailable ?? Boolean(raw.bandwidth),
         };
     }
 

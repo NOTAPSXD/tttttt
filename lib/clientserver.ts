@@ -28,9 +28,14 @@ export interface TrafficTotals {
 export interface ServerState {
     status: string;
     running: boolean;
-    cpuPct: number;
-    memUsedMb: number;
+    /** Null means the provider did not report this metric (not genuinely 0). */
+    cpuPct: number | null;
+    cpuAvailable: boolean;
+    memUsedMb: number | null;
+    memPct?: number | null;
+    memAvailable: boolean;
     traffic: TrafficTotals;
+    trafficAvailable?: boolean;
 }
 
 export interface ClientTask {

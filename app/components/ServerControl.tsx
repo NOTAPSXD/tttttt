@@ -523,16 +523,16 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
                                                         {totalNet.toFixed(2)} GB
                                                     </span>
                                                     <span className="text-xs font-mono text-muted-foreground">
-                                                        / {allowance} GB
+                                                        {allowance ? `/ ${allowance} GB` : "/ no limit reported"}
                                                     </span>
                                                 </div>
                                             </div>
                                             <span className="text-xs font-mono tabular-nums font-medium text-muted-foreground">
-                                                {netPercent.toFixed(1)}% Used
+                                                {allowance ? `${netPercent.toFixed(1)}% Used` : "Unlimited / unknown"}
                                             </span>
                                         </div>
 
-                                        <ResourceBar value={netPercent} />
+                                        {allowance ? <ResourceBar value={netPercent} /> : null}
 
                                         <div className="grid grid-cols-2 gap-4 pt-3 border-t border-border">
                                             <div className="flex items-center gap-3">
@@ -576,15 +576,31 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
                                         </div>
                                         <div className="p-4 space-y-3">
                                             <div className="bg-surface-sunken border border-border rounded-sm p-3 font-mono text-xs space-y-2.5">
-                                                <SpecRow label="vCPU" value={`${initialVfData.state?.cpu_count || initialVfData.cpu || "2"} Cores`} />
-                                                <SpecRow label="Memory" value={initialVfData.memory ? `${parseInt(initialVfData.memory, 10)} MB` : "1024 MB"} />
-                                                <SpecRow label="NVMe Storage" value={initialVfData.storage?.[0]?.capacity || "25 GB"} />
-                                                <SpecRow label="Bandwidth" value={`${allowance} GB / mo`} />
+                                                <SpecRow label="vCPU" value={cpuCores > 0 ? `${cpuCores} Cores` : "Not reported"} />
+                                                <SpecRow
+                                                    label="Memory"
+                                                    value={memoryTotalMb > 0 ? formatMemory(memoryTotalMb) : "Not reported"}
+                                                />
+                                                <SpecRow label="Storage" value={diskCapacity || "Not reported"} />
+                                                <SpecRow
+                                                    label="Bandwidth"
+                                                    value={allowance ? `${allowance} GB / mo` : "Not reported"}
+                                                />
+                                                <SpecRow label="Operating System" value={osName || "Not reported"} />
                                                 <div className="border-t border-border my-2" />
                                                 <SpecRow label="IPv4" value={ip} />
-                                                <SpecRow label="Gateway" value={primaryNet?.gateway || "N/A"} />
-                                                <SpecRow label="Netmask" value={primaryNet?.netmask || "N/A"} />
-                                                <SpecRow label="Hostname" value={vfData.hostname || "N/A"} />
+                                                <SpecRow label="Gateway" value={primaryNet?.gateway || "Not reported"} />
+                                                <SpecRow label="Netmask" value={primaryNet?.netmask || "Not reported"} />
+                                                <SpecRow
+                                                    label="Location"
+                                                    value={
+                                                        location
+                                                            ? `${locationFlag} ${locationText}`
+                                                            : "Not reported"
+                                                    }
+                                                />
+                                                <SpecRow label="Compute Node" value={computeNode || "Not reported"} />
+                                                <SpecRow label="Hostname" value={vfData.hostname || "Not reported"} />
                                             </div>
 
                                             <Button

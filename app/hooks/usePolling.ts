@@ -4,7 +4,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
  * Lightweight polling hook (no third-party data-fetching deps).
- * Runs `fetcher` immediately, then on `intervalMs`. Disabled when `enabled` is false.
+ *
+ * Runs `fetcher` immediately, then schedules the next run `intervalMs`
+ * after the previous one settles. Requests never overlap, so a slow
+ * upstream cannot stack up duplicate samples or reorder updates.
+ * `data` keeps the last successful value when a later poll fails;
+ * `error`/`lastUpdated` let callers show that the data is stale.
  */
 export function usePolling<T>(fetcher: () => Promise<T>, intervalMs: number, enabled = true) {
     const [data, setData] = useState<T | null>(null);
@@ -12,33 +17,48 @@ export function usePolling<T>(fetcher: () => Promise<T>, intervalMs: number, ena
     const [lastUpdated, setLastUpdated] = useState<number | null>(null);
     const fetcherRef = useRef(fetcher);
     fetcherRef.current = fetcher;
+    const generationRef = useRef(0);
+    const inFlightRef = useRef<Promise<void> | null>(null);
 
-    const refresh = useCallback(async () => {
-        try {
-            const result = await fetcherRef.current();
-            setData(result);
-            setError(null);
-            setLastUpdated(Date.now());
-        } catch (err) {
-            setError(err instanceof Error ? err.message : "Polling failed");
-        }
+    const run = useCallback(async () => {
+        if (inFlightRef.current) return inFlightRef.current;
+        const generation = generationRef.current;
+        const promise = (async () => {
+            try {
+                const result = await fetcherRef.current();
+                if (generation !== generationRef.current) return;
+                setData(result);
+                setError(null);
+                setLastUpdated(Date.now());
+            } catch (err) {
+                if (generation !== generationRef.current) return;
+                setError(err instanceof Error ? err.message : "Polling failed");
+            } finally {
+                if (inFlightRef.current === promise) inFlightRef.current = null;
+            }
+        })();
+        inFlightRef.current = promise;
+        return promise;
     }, []);
 
     useEffect(() => {
         if (!enabled) return;
 
         let cancelled = false;
-        refresh();
+        let timer: ReturnType<typeof setTimeout> | undefined;
 
-        const timer = setInterval(() => {
-            if (!cancelled) refresh();
-        }, intervalMs);
+        const loop = async () => {
+            await run();
+            if (!cancelled) timer = setTimeout(loop, intervalMs);
+        };
+        void loop();
 
         return () => {
             cancelled = true;
-            clearInterval(timer);
+            generationRef.current += 1;
+            if (timer) clearTimeout(timer);
         };
-    }, [intervalMs, enabled, refresh]);
+    }, [intervalMs, enabled, run]);
 
-    return { data, error, lastUpdated, refresh };
+    return { data, error, lastUpdated, refresh: run };
 }

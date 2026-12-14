@@ -20,8 +20,18 @@ async function buildPayload(server: any) {
                 state = {
                     status: s.status,
                     running: s.running,
-                    cpu: `${s.cpuPct} %`,
-                    memory: s.memUsedMb ? `${s.memUsedMb} MB` : "0 MB",
+                    cpu: s.cpuPct == null ? null : `${s.cpuPct} %`,
+                    cpuPct: s.cpuPct,
+                    cpuAvailable: s.cpuAvailable,
+                    memory: s.memUsedMb == null && s.memPct == null
+                        ? null
+                        : s.memUsedMb != null
+                          ? `${s.memUsedMb} MB`
+                          : `${s.memPct} %`,
+                    memUsedMb: s.memUsedMb,
+                    memPct: s.memPct ?? null,
+                    memAvailable: s.memAvailable,
+                    trafficAvailable: s.trafficAvailable ?? false,
                     network: { primary: { traffic: s.traffic } },
                 };
             }

@@ -131,18 +131,26 @@ export class ManualAdapter implements ProviderAdapter {
             ? {
                 status: 'online',
                 running: true,
-                cpuPct: 0,
-                memUsedMb: 0,
+                cpuPct: null,
+                cpuAvailable: false,
+                memUsedMb: null,
+                memPct: null,
+                memAvailable: false,
                 memTotalMb: 0,
                 traffic: { rx: 0, tx: 0, total: 0 },
+                trafficAvailable: false,
             }
             : {
                 status: 'offline',
                 running: false,
-                cpuPct: 0,
-                memUsedMb: 0,
+                cpuPct: null,
+                cpuAvailable: false,
+                memUsedMb: null,
+                memPct: null,
+                memAvailable: false,
                 memTotalMb: 0,
                 traffic: { rx: 0, tx: 0, total: 0 },
+                trafficAvailable: false,
             };
         stateCache.set(serverId, { at: Date.now(), state });
         return state;

@@ -35,10 +35,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
 
         const state = await adapter.getState(server.providerServerId);
 
-        if (raw) {
-            return NextResponse.json(raw);
-        }
-
         return NextResponse.json({
             name: server.name,
             hostname: server.hostname || null,
@@ -48,8 +44,18 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
                 ? {
                     status: state.status,
                     running: state.running,
-                    cpu: `${state.cpuPct} %`,
-                    memory: state.memUsedMb ? `${state.memUsedMb} MB` : "0 MB",
+                    cpu: state.cpuPct == null ? null : `${state.cpuPct} %`,
+                    cpuPct: state.cpuPct,
+                    cpuAvailable: state.cpuAvailable,
+                    memory: state.memUsedMb == null && state.memPct == null
+                        ? null
+                        : state.memUsedMb != null
+                          ? `${state.memUsedMb} MB`
+                          : `${state.memPct} %`,
+                    memUsedMb: state.memUsedMb,
+                    memPct: state.memPct ?? null,
+                    memAvailable: state.memAvailable,
+                    trafficAvailable: state.trafficAvailable ?? true,
                     network: {
                         primary: {
                             traffic: { rx: state.traffic.rx, tx: state.traffic.tx, total: state.traffic.total },

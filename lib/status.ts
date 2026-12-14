@@ -89,32 +89,68 @@ export function resolveServerStatus(source: StatusSource): ServerStatus {
     return { label: 'UNKNOWN', tone: 'muted' };
 }
 
+function parsePercentOrNull(value: unknown): number | null {
+    if (value == null || value === '') return null;
+    const parsed = parseFloat(String(value).replace('%', '').trim());
+    return Number.isFinite(parsed) ? Math.max(0, Math.min(100, parsed)) : null;
+}
+
 /** Normalize a legacy raw upstream payload into a normalized ProviderState. */
 export function providerStateFromRaw(raw: Record<string, any> | null | undefined): ProviderState | null {
     if (!raw?.state) return null;
     const s = raw.state;
-    const memStr = String(s.memory || '').toUpperCase();
-    let memUsedMb = 0;
-    if (memStr.includes('%')) {
-        const pct = parseFloat(memStr);
-        const totalMb = parseMemoryMb(String(raw.memory || ''));
-        memUsedMb = Number.isFinite(pct) ? Math.round((pct / 100) * totalMb) : 0;
-    } else {
-        const num = parseFloat(memStr);
-        if (Number.isFinite(num)) memUsedMb = memStr.includes('GB') ? num * 1024 : memStr.includes('TB') ? num * 1024 * 1024 : num;
-    }
+    const memTotalMb = parseMemoryMb(String(raw.memory || ''));
 
-    const cpuRaw = String(s.cpu || '');
-    const cpuPct = parseFloat(cpuRaw.replace('%', '').trim());
-    const traffic = s.network?.primary?.traffic || { rx: 0, tx: 0, total: 0 };
+    const cpuPct = s.cpuAvailable === false
+        ? null
+        : parsePercentOrNull(s.cpu ?? s.cpuPct ?? raw.cpuUsage);
+    const cpuAvailable = s.cpuAvailable ?? cpuPct != null;
+
+    let memUsedMb: number | null = null;
+    let memPct: number | null = null;
+    if (s.memAvailable !== false) {
+        const memRaw = s.memory ?? s.memUsedMb ?? raw.memoryUsed;
+        if (memRaw != null && memRaw !== '') {
+            const memStr = String(memRaw).toUpperCase();
+            const num = parseFloat(memStr);
+            if (Number.isFinite(num) && num >= 0) {
+                if (memStr.includes('%')) {
+                    memPct = Math.max(0, Math.min(100, num));
+                    memUsedMb = memTotalMb > 0 ? Math.round((memPct / 100) * memTotalMb) : null;
+                } else {
+                    memUsedMb = memStr.includes('GB')
+                        ? Math.round(num * 1024)
+                        : memStr.includes('TB')
+                          ? Math.round(num * 1024 * 1024)
+                          : Math.round(num);
+                    memPct = memTotalMb > 0 ? Math.max(0, Math.min(100, (memUsedMb / memTotalMb) * 100)) : null;
+                }
+            }
+        }
+    }
+    const memAvailable = s.memAvailable ?? memUsedMb != null;
+
+    const traffic = s.network?.primary?.traffic;
+    const trafficAvailable = s.trafficAvailable ?? (
+        traffic != null &&
+        ['rx', 'tx', 'total'].some((key) => Number.isFinite(Number(traffic[key])))
+    );
 
     return {
         status: String(s.status || ''),
         running: !!s.running,
-        cpuPct: Number.isFinite(cpuPct) ? Math.max(0, Math.min(100, cpuPct)) : 0,
-        memUsedMb,
-        memTotalMb: parseMemoryMb(String(raw.memory || '')),
-        traffic: { rx: Number(traffic.rx || 0), tx: Number(traffic.tx || 0), total: Number(traffic.total || 0) },
+        cpuPct: cpuAvailable ? cpuPct : null,
+        cpuAvailable,
+        memUsedMb: memAvailable ? memUsedMb : null,
+        memPct: memAvailable || memPct != null ? memPct : null,
+        memAvailable,
+        memTotalMb,
+        traffic: {
+            rx: Number(traffic?.rx || 0),
+            tx: Number(traffic?.tx || 0),
+            total: Number(traffic?.total || 0),
+        },
+        trafficAvailable,
     };
 }
 

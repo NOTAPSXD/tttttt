@@ -13,10 +13,16 @@ export interface ProviderTraffic {
 export interface ProviderState {
     status: string;
     running: boolean;
-    cpuPct: number;
-    memUsedMb: number;
+    /** Null means the provider did not report live CPU utilisation. */
+    cpuPct: number | null;
+    cpuAvailable: boolean;
+    /** Null means the provider did not report live memory utilisation. */
+    memUsedMb: number | null;
+    memPct?: number | null;
+    memAvailable: boolean;
     memTotalMb: number;
     traffic: ProviderTraffic;
+    trafficAvailable?: boolean;
 }
 
 export interface ProviderServerSummary {
