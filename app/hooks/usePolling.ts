@@ -34,7 +34,7 @@ export function usePolling<T>(fetcher: () => Promise<T>, intervalMs: number, ena
                 if (generation !== generationRef.current) return;
                 setError(err instanceof Error ? err.message : "Polling failed");
             } finally {
-                if (inFlightRef.current === promise) inFlightRef.current = null;
+                inFlightRef.current = null;
             }
         })();
         inFlightRef.current = promise;

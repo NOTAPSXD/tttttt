@@ -267,7 +267,7 @@ function MonitoringTab({
                             />
                             <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: "#71717a" }} tickLine={false} axisLine={false} />
                             <RechartsTooltip
-                                labelFormatter={(value: number) => formatTelemetryTime(value)}
+                                labelFormatter={(value: unknown) => formatTelemetryTime(Number(value))}
                                 contentStyle={{
                                     backgroundColor: "var(--bg-elevated)",
                                     borderColor: "var(--border-strong)",
@@ -298,14 +298,20 @@ function MonitoringTab({
                     <div>
                         <p className="text-sm font-semibold text-foreground">Memory Usage</p>
                         <p className="text-xs text-muted-foreground tabular-nums">
-                            {memUsedGb.toFixed(2)} / {memTotalGb.toFixed(2)} GB
+                            {memUsedGb == null ? "—" : memUsedGb.toFixed(2)} / {memTotalGb > 0 ? memTotalGb.toFixed(2) : "—"} GB
+                            {memPct == null ? " · Not reported" : ""}
                         </p>
                     </div>
                     <span className="font-mono text-lg font-semibold tabular-nums text-foreground">
-                        {memPct.toFixed(1)}%
+                        {memPct == null ? "—" : `${memPct.toFixed(1)}%`}
                     </span>
                 </div>
-                <Progress value={memPct} className="mt-3 h-1.5" indicatorClassName="bg-amber-500" />
+                {memPct != null ? (
+                    <Progress value={memPct} className="mt-3 h-1.5" indicatorClassName="bg-amber-500" />
+                ) : (
+                    <div className="mt-3 h-1.5 rounded-full bg-surface-sunken" aria-hidden="true" />
+                )}
+                {hasMemData ? (
                 <div className="mt-4 h-44 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={telemetry} margin={{ top: 6, right: 6, left: -24, bottom: 0 }}>
@@ -316,9 +322,20 @@ function MonitoringTab({
                                 </linearGradient>
                             </defs>
                             <CartesianGrid strokeDasharray="3 3" stroke="hsl(240 3.7% 20% / 0.35)" vertical={false} />
-                            <XAxis dataKey="time" tick={{ fontSize: 10, fill: "#71717a" }} tickLine={false} axisLine={false} />
+                            <XAxis
+                                dataKey="timestamp"
+                                type="number"
+                                scale="time"
+                                domain={["dataMin", "dataMax"]}
+                                tickFormatter={(value: number) => formatTelemetryTime(value)}
+                                tick={{ fontSize: 10, fill: "#71717a" }}
+                                tickLine={false}
+                                axisLine={false}
+                                minTickGap={40}
+                            />
                             <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: "#71717a" }} tickLine={false} axisLine={false} />
                             <RechartsTooltip
+                                labelFormatter={(value: unknown) => formatTelemetryTime(Number(value))}
                                 contentStyle={{
                                     backgroundColor: "var(--bg-elevated)",
                                     borderColor: "var(--border-strong)",
@@ -338,6 +355,9 @@ function MonitoringTab({
                         </AreaChart>
                     </ResponsiveContainer>
                 </div>
+                ) : (
+                    <MonitoringUnavailable message="This provider does not expose live memory utilisation for this server." />
+                )}
             </Card>
 
             {/* Network I/O */}
@@ -346,14 +366,39 @@ function MonitoringTab({
                     <div>
                         <p className="text-sm font-semibold text-foreground">Network I/O</p>
                         <p className="text-xs text-muted-foreground tabular-nums">
-                            In {formatGib(rxGb)} · Out {formatGib(txGb)}
+                            {rxGb == null && txGb == null
+                                ? "Transfer total not reported"
+                                : <>In {rxGb == null ? "—" : formatGib(rxGb)} · Out {txGb == null ? "—" : formatGib(txGb)}</>}
                         </p>
                     </div>
                     <span className="font-mono text-xs font-medium tabular-nums text-muted-foreground">
-                        {allowanceGb ? `${formatGib(totalGb)} / ${formatGib(allowanceGb, 0)}` : formatGib(totalGb)}
+                        {totalGb == null
+                            ? allowanceGb
+                                ? `— / ${formatGib(allowanceGb, 0)}`
+                                : "—"
+                            : allowanceGb
+                              ? `${formatGib(totalGb)} / ${formatGib(allowanceGb, 0)}`
+                              : formatGib(totalGb)}
                     </span>
                 </div>
-                <Progress value={netPct} className="mt-3 h-1.5" indicatorClassName="bg-emerald-500" />
+                {netPct != null ? (
+                    <Progress value={netPct} className="mt-3 h-1.5" indicatorClassName="bg-emerald-500" />
+                ) : (
+                    <p className="mt-3 text-xs text-muted-foreground">
+                        {allowanceGb && allowanceGb > 0
+                            ? "Usage limit not reported for this sample."
+                            : "No bandwidth limit reported — showing totals only."}
+                    </p>
+                )}
+                <div className="mt-2 flex items-center gap-4 text-[11px] text-muted-foreground">
+                    <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" /> Inbound (MiB/s)
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-indigo-500" aria-hidden="true" /> Outbound (MiB/s)
+                    </span>
+                </div>
+                {hasNetData ? (
                 <div className="mt-4 h-44 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={telemetry} margin={{ top: 6, right: 6, left: -24, bottom: 0 }}>
@@ -368,9 +413,20 @@ function MonitoringTab({
                                 </linearGradient>
                             </defs>
                             <CartesianGrid strokeDasharray="3 3" stroke="hsl(240 3.7% 20% / 0.35)" vertical={false} />
-                            <XAxis dataKey="time" tick={{ fontSize: 10, fill: "#71717a" }} tickLine={false} axisLine={false} />
-                            <YAxis tick={{ fontSize: 10, fill: "#71717a" }} tickLine={false} axisLine={false} />
+                            <XAxis
+                                dataKey="timestamp"
+                                type="number"
+                                scale="time"
+                                domain={["dataMin", "dataMax"]}
+                                tickFormatter={(value: number) => formatTelemetryTime(value)}
+                                tick={{ fontSize: 10, fill: "#71717a" }}
+                                tickLine={false}
+                                axisLine={false}
+                                minTickGap={40}
+                            />
+                            <YAxis domain={[0, "auto"]} tick={{ fontSize: 10, fill: "#71717a" }} tickLine={false} axisLine={false} />
                             <RechartsTooltip
+                                labelFormatter={(value: unknown) => formatTelemetryTime(Number(value))}
                                 contentStyle={{
                                     backgroundColor: "var(--bg-elevated)",
                                     borderColor: "var(--border-strong)",
@@ -380,8 +436,9 @@ function MonitoringTab({
                             />
                             <Area
                                 type="monotone"
-                                dataKey="netRxMbps"
-                                name="Inbound (MB/s)"
+                                dataKey="netRxMiBps"
+                                connectNulls={false}
+                                name="Inbound (MiB/s)"
                                 stroke="#10b981"
                                 strokeWidth={2}
                                 fill="url(#netRxGrad)"
@@ -389,8 +446,9 @@ function MonitoringTab({
                             />
                             <Area
                                 type="monotone"
-                                dataKey="netTxMbps"
-                                name="Outbound (MB/s)"
+                                dataKey="netTxMiBps"
+                                connectNulls={false}
+                                name="Outbound (MiB/s)"
                                 stroke="#6366f1"
                                 strokeWidth={2}
                                 fill="url(#netTxGrad)"
@@ -399,67 +457,28 @@ function MonitoringTab({
                         </AreaChart>
                     </ResponsiveContainer>
                 </div>
+                ) : (
+                    <MonitoringUnavailable message="Throughput needs two samples and a reported traffic counter. Cumulative totals above are separate from live rate." />
+                )}
             </Card>
 
-            {/* Disk I/O */}
+            {/* Disk I/O — no provider adapter currently reports live disk throughput. */}
             <Card className="p-4 sm:p-5">
                 <div className="flex items-center justify-between gap-2">
                     <div>
                         <p className="text-sm font-semibold text-foreground">Disk I/O</p>
                         <p className="text-xs text-muted-foreground tabular-nums">
-                            {diskTotalGb > 0 ? `${diskTotalGb} GB allocated` : "Block storage throughput"}
+                            {diskTotalGb > 0 ? `${diskTotalGb} GB allocated` : "Storage capacity not reported"}
                         </p>
                     </div>
                     <span className="font-mono text-xs font-medium tabular-nums text-muted-foreground">
-                        {latest ? `${latest.diskReadKbs.toFixed(0)} / ${latest.diskWriteKbs.toFixed(0)} KB/s` : "0 KB/s"}
+                        Not reported
                     </span>
                 </div>
-                <Progress value={diskIoPct} className="mt-3 h-1.5" indicatorClassName="bg-violet-500" />
-                <div className="mt-4 h-44 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart data={telemetry} margin={{ top: 6, right: 6, left: -24, bottom: 0 }}>
-                            <defs>
-                                <linearGradient id="diskReadGrad" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#8b5cf6" stopOpacity={0.35} />
-                                    <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
-                                </linearGradient>
-                                <linearGradient id="diskWriteGrad" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="5%" stopColor="#ec4899" stopOpacity={0.28} />
-                                    <stop offset="95%" stopColor="#ec4899" stopOpacity={0} />
-                                </linearGradient>
-                            </defs>
-                            <CartesianGrid strokeDasharray="3 3" stroke="hsl(240 3.7% 20% / 0.35)" vertical={false} />
-                            <XAxis dataKey="time" tick={{ fontSize: 10, fill: "#71717a" }} tickLine={false} axisLine={false} />
-                            <YAxis tick={{ fontSize: 10, fill: "#71717a" }} tickLine={false} axisLine={false} />
-                            <RechartsTooltip
-                                contentStyle={{
-                                    backgroundColor: "var(--bg-elevated)",
-                                    borderColor: "var(--border-strong)",
-                                    borderRadius: "8px",
-                                    fontSize: "12px",
-                                }}
-                            />
-                            <Area
-                                type="monotone"
-                                dataKey="diskReadKbs"
-                                name="Read (KB/s)"
-                                stroke="#8b5cf6"
-                                strokeWidth={2}
-                                fill="url(#diskReadGrad)"
-                                isAnimationActive={false}
-                            />
-                            <Area
-                                type="monotone"
-                                dataKey="diskWriteKbs"
-                                name="Write (KB/s)"
-                                stroke="#ec4899"
-                                strokeWidth={2}
-                                fill="url(#diskWriteGrad)"
-                                isAnimationActive={false}
-                            />
-                        </AreaChart>
-                    </ResponsiveContainer>
-                </div>
+                <p className="mt-3 text-xs text-muted-foreground">
+                    Live read/write throughput is not exposed by this provider.
+                </p>
+                <MonitoringUnavailable message="Disk throughput isn't reported for this server. Allocated capacity is shown above; it is not a usage measurement." />
             </Card>
         </div>
     );
@@ -1052,9 +1071,9 @@ function NetworkingTab({
     vfData: Record<string, any> | null;
     ip: string | null;
     ipv6: string | null;
-    rxGb: number;
-    txGb: number;
-    totalGb: number;
+    rxGb: number | null;
+    txGb: number | null;
+    totalGb: number | null;
     allowanceGb: number | null;
     isSuspended?: boolean;
 }) {
@@ -1128,10 +1147,12 @@ function NetworkingTab({
         .map((n: any) => String(n?.address || ""))
         .filter(Boolean);
 
-    const usedBytes = totalGb * 1024 * 1024 * 1024;
+    const usedBytes = totalGb == null ? null : totalGb * 1024 * 1024 * 1024;
     const allowBytes = allowanceGb != null ? allowanceGb * 1024 * 1024 * 1024 : null;
-    const freeBytes = allowBytes != null ? Math.max(0, allowBytes - usedBytes) : null;
-    const percentUsed = allowanceGb != null ? clampPercent((totalGb / allowanceGb) * 100) : 0;
+    const freeBytes = allowBytes != null && usedBytes != null ? Math.max(0, allowBytes - usedBytes) : null;
+    const percentUsed = allowanceGb != null && allowanceGb > 0 && totalGb != null
+        ? clampPercent((totalGb / allowanceGb) * 100)
+        : null;
 
     return (
         <div className="space-y-6">
@@ -1178,7 +1199,7 @@ function NetworkingTab({
                                     <ArrowDownToLine className="h-3 w-3 text-primary" /> Inbound
                                 </p>
                                 <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-foreground">
-                                    {formatGib(rxGb)}
+                                    {rxGb == null ? "—" : formatGib(rxGb)}
                                 </p>
                             </div>
                             <div className="rounded-md border border-border bg-surface-sunken p-3">
@@ -1186,7 +1207,7 @@ function NetworkingTab({
                                     <ArrowUpFromLine className="h-3 w-3 text-status-running" /> Outbound
                                 </p>
                                 <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-foreground">
-                                    {formatGib(txGb)}
+                                    {txGb == null ? "—" : formatGib(txGb)}
                                 </p>
                             </div>
                             <div className="rounded-md border border-border bg-surface-sunken p-3">
@@ -1194,12 +1215,12 @@ function NetworkingTab({
                                     <Database className="h-3 w-3 text-muted-foreground" /> Total
                                 </p>
                                 <p className="mt-1 font-mono text-sm font-semibold tabular-nums text-foreground">
-                                    {formatGib(totalGb)}
+                                    {totalGb == null ? "—" : formatGib(totalGb)}
                                 </p>
                             </div>
                         </div>
 
-                        {allowanceGb != null && (
+                        {allowanceGb != null && percentUsed != null && totalGb != null ? (
                             <div className="pt-1">
                                 <div className="mb-1.5 flex items-center justify-between text-xs">
                                     <span className="text-muted-foreground">
@@ -1220,6 +1241,10 @@ function NetworkingTab({
                                     </p>
                                 )}
                             </div>
+                        ) : allowanceGb != null ? (
+                            <p className="text-xs text-muted-foreground">Allowance is {formatGib(allowanceGb)}, but current usage was not reported.</p>
+                        ) : (
+                            <p className="text-xs text-muted-foreground">No bandwidth limit reported for this server.</p>
                         )}
                     </CardContent>
                 </Card>
@@ -1870,9 +1895,17 @@ export function DetailTabs({
 }: DetailTabsProps) {
     const ip = vfData?.network?.primary?.ipv4?.[0]?.address || server.ip || null;
     const ipv6 = vfData?.network?.primary?.ipv6?.[0]?.address || vfData?.ipv6 || null;
-    const rxGb = (vfData?.state?.network?.primary?.traffic?.rx || 0) / (1024 * 1024 * 1024);
-    const txGb = (vfData?.state?.network?.primary?.traffic?.tx || 0) / (1024 * 1024 * 1024);
-    const totalGb = (vfData?.state?.network?.primary?.traffic?.total || 0) / (1024 * 1024 * 1024);
+    const traffic = vfData?.state?.trafficAvailable === false
+        ? null
+        : vfData?.state?.network?.primary?.traffic;
+    const toGib = (value: unknown): number | null => {
+        if (value == null || value === "") return null;
+        const num = Number(value);
+        return Number.isFinite(num) ? num / (1024 * 1024 * 1024) : null;
+    };
+    const rxGb = toGib(traffic?.rx);
+    const txGb = toGib(traffic?.tx);
+    const totalGb = toGib(traffic?.total) ?? (rxGb != null && txGb != null ? rxGb + txGb : null);
 
     let allowanceGb: number | null = null;
     const limit = vfData?.network?.primary?.limit;

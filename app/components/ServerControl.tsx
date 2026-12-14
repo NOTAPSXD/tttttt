@@ -5,7 +5,7 @@ import axios from "axios";
 import {
     Play, Square, RotateCcw, Terminal, Power, RefreshCw, Key, ChevronLeft, Server, X,
     Check, Copy, Shield, Wifi, HardDrive, AlertCircle, Globe, Download, Upload, Cpu,
-    MemoryStick, Save, History, ArrowRight, MapPin
+    MemoryStick, Save, History, ArrowRight, MapPin, ShieldCheck, ShieldAlert, Info, Lock
 } from "lucide-react";
 import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip as RechartsTooltip, CartesianGrid } from "recharts";
 import { useRouter } from "next/navigation";
@@ -35,12 +35,111 @@ const POWER_LABELS: Record<PowerAction, string> = {
     powerOff: "Force Stopping",
 };
 
+function parsePercentOrNull(value: unknown): number | null {
+    if (value == null || value === "" || typeof value === "boolean") return null;
+    const parsed = parseFloat(String(value).replace("%", "").trim());
+    return Number.isFinite(parsed) ? Math.max(0, Math.min(100, parsed)) : null;
+}
+
+function liveCpuPercent(primary: any, fallback: any): number | null {
+    const state = primary?.state || {};
+    if (state.cpuAvailable === false) return null;
+    return parsePercentOrNull(state.cpu ?? state.cpuPct ?? primary?.cpuUsage)
+        ?? parsePercentOrNull(fallback?.state?.cpu ?? fallback?.state?.cpuPct ?? fallback?.cpuUsage);
+}
+
+function parseMemoryUsedMb(value: unknown): number | null {
+    if (value == null || value === "" || typeof value === "boolean") return null;
+    const str = String(value).toUpperCase();
+    const num = parseFloat(str);
+    if (!Number.isFinite(num) || num < 0) return null;
+    if (str.includes("GB")) return Math.round(num * 1024);
+    if (str.includes("TB")) return Math.round(num * 1024 * 1024);
+    return Math.round(num);
+}
+
+function memoryPercent(primary: any, fallback: any): number | null {
+    const state = primary?.state || {};
+    const fallbackState = fallback?.state || {};
+    if (state.memAvailable === false) return null;
+
+    const raw = state.memory ?? state.memUsedMb ?? fallbackState.memory ?? fallbackState.memUsedMb;
+    if (raw != null && raw !== "") {
+        const str = String(raw).toUpperCase();
+        if (str.includes("%")) return parsePercentOrNull(str);
+        const usedMb = parseMemoryUsedMb(str);
+        if (usedMb == null) return null;
+        const totalMb = parseMemoryMb(primary?.memory ?? fallback?.memory);
+        return totalMb > 0 ? Math.max(0, Math.min(100, (usedMb / totalMb) * 100)) : null;
+    }
+
+    return parsePercentOrNull(state.memPct ?? fallbackState.memPct);
+}
+
+function parseBandwidthGb(value: unknown): number | null {
+    if (value == null || value === "") return null;
+    const num = Number(value);
+    if (Number.isFinite(num)) return num > 0 ? num : null;
+    const str = String(value).toUpperCase();
+    const parsed = parseFloat(str);
+    if (!Number.isFinite(parsed) || parsed <= 0) return null;
+    if (str.includes("PB")) return parsed * 1024 * 1024;
+    if (str.includes("TB")) return parsed * 1024;
+    if (str.includes("MB")) return parsed / 1024;
+    return parsed;
+}
+
+function formatMemory(mb: number): string {
+    if (!Number.isFinite(mb) || mb <= 0) return "Not reported";
+    if (mb >= 1024) return `${(mb / 1024).toFixed(mb % 1024 === 0 ? 0 : 1)} GB`;
+    return `${Math.round(mb)} MB`;
+}
+
+function broadcastAddress(ip: unknown, netmask: unknown): string | null {
+    const parseIpv4 = (value: unknown): number[] | null => {
+        if (typeof value !== "string") return null;
+        const parts = value.trim().split(".").map(Number);
+        return parts.length === 4 && parts.every((part) => Number.isInteger(part) && part >= 0 && part <= 255)
+            ? parts
+            : null;
+    };
+    const ipParts = parseIpv4(ip);
+    if (!ipParts) return null;
+
+    let maskParts: number[] | null = parseIpv4(netmask);
+    if (!maskParts && Number.isFinite(Number(netmask))) {
+        const bits = Number(netmask);
+        if (!Number.isInteger(bits) || bits < 0 || bits > 32) return null;
+        const mask = bits === 0 ? 0 : (0xffffffff << (32 - bits)) >>> 0;
+        maskParts = [(mask >>> 24) & 255, (mask >>> 16) & 255, (mask >>> 8) & 255, mask & 255];
+    }
+    if (!maskParts) return null;
+
+    return ipParts.map((part, index) => part | (~maskParts[index] & 255)).join(".");
+}
+
+function locationSourceLabel(source?: string | null): string {
+    switch (source) {
+        case "provider":
+            return "Provider";
+        case "database":
+            return "Panel database";
+        case "geoip":
+        case "geoip:ipwhois":
+        case "geoip:ipinfo":
+        case "geoip:ipapi":
+            return "IP geolocation";
+        default:
+            return "Not reported";
+    }
+}
+
 export default function ServerControl({ initialVfData, serverId, initialLocation = null }: { initialVfData: any; serverId: string; initialLocation?: ServerLocation | null }) {
     const { data: vfData, status: streamStatus } = useServerStream(serverId, initialVfData);
     const [loadingAction, setLoadingAction] = useState("");
     const [activeTab, setActiveTab] = useState("overview");
-    const [cpuHistory, setCpuHistory] = useState<Array<{ time: string; value: number }>>([]);
-    const [memHistory, setMemHistory] = useState<Array<{ time: string; value: number }>>([]);
+    const [cpuHistory, setCpuHistory] = useState<Array<{ time: string; value: number | null }>>([]);
+    const [memHistory, setMemHistory] = useState<Array<{ time: string; value: number | null }>>([]);
     const [resetModalOpen, setResetModalOpen] = useState(false);
     const [newPassword, setNewPassword] = useState("");
     const [newHostname, setNewHostname] = useState(initialVfData.hostname || "");
@@ -60,22 +159,15 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
             minute: "2-digit",
             second: "2-digit",
         });
-        const cpuVal = vfData.state?.cpu ? parseFloat(String(vfData.state.cpu).replace(" %", "")) : 0;
+        const cpuVal = liveCpuPercent(vfData, initialVfData);
+        const memVal = memoryPercent(vfData, initialVfData);
 
-        let memVal = 0;
-        if (vfData.state?.memory) {
-            const memStr = String(vfData.state.memory);
-            if (memStr.includes("%")) {
-                memVal = parseFloat(memStr.replace(" %", ""));
-            } else if (memStr.includes("MB")) {
-                const used = parseFloat(memStr.replace(" MB", ""));
-                const total = parseInt(vfData.memory || "1024", 10);
-                memVal = total > 0 ? (used / total) * 100 : 0;
-            }
-        }
+        // Providers that don't expose live utilisation (e.g. Virtualizor)
+        // must not accumulate a flat fake-zero history.
+        if (cpuVal == null && memVal == null) return;
 
-        setCpuHistory((prev) => [...prev.slice(-19), { time: timestamp, value: Number.isFinite(cpuVal) ? cpuVal : 0 }]);
-        setMemHistory((prev) => [...prev.slice(-19), { time: timestamp, value: Number.isFinite(memVal) ? memVal : 0 }]);
+        setCpuHistory((prev) => [...prev.slice(-19), { time: timestamp, value: cpuVal }]);
+        setMemHistory((prev) => [...prev.slice(-19), { time: timestamp, value: memVal }]);
     }, [vfData]);
 
     // --- Handlers ---
@@ -161,17 +253,27 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
     };
 
     // --- Calculations ---
-    const inbound = (vfData.state?.network?.primary?.traffic?.rx || 0) / (1024 * 1024 * 1024);
-    const outbound = (vfData.state?.network?.primary?.traffic?.tx || 0) / (1024 * 1024 * 1024);
-    const totalNet = (vfData.state?.network?.primary?.traffic?.total || 0) / (1024 * 1024 * 1024);
+    const traffic = vfData.state?.trafficAvailable === false
+        ? null
+        : vfData.state?.network?.primary?.traffic || vfData.traffic || null;
+    const toGibOrNull = (value: unknown): number | null => {
+        if (value == null || value === "") return null;
+        const num = Number(value);
+        return Number.isFinite(num) ? num / (1024 * 1024 * 1024) : null;
+    };
+    const inbound = toGibOrNull(traffic?.rx);
+    const outbound = toGibOrNull(traffic?.tx);
+    const totalNet = toGibOrNull(traffic?.total) ?? (inbound != null && outbound != null ? inbound + outbound : null);
 
     // Prefer live values, fall back to the initial payload. Never invent a
     // limit: when the provider reports none, the UI shows "Not reported".
     const limitValue = vfData.network?.primary?.limit ?? initialVfData.network?.primary?.limit;
     const allowance = parseBandwidthGb(limitValue);
-    const netPercent = allowance && allowance > 0 ? Math.min((totalNet / allowance) * 100, 100) : 0;
+    const netPercent = allowance && allowance > 0 && totalNet != null
+        ? Math.min((totalNet / allowance) * 100, 100)
+        : null;
 
-    const currentCpu = parseFloat(String(vfData.state?.cpu ?? "").replace("%", "").trim()) || 0;
+    const currentCpu = liveCpuPercent(vfData, initialVfData);
     const currentMem = memoryPercent(vfData, initialVfData);
 
     const primaryNet =
@@ -195,6 +297,11 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
     const diskCapacity = initialVfData.storage?.[0]?.capacity || initialVfData.disk || null;
     const osName =
         vfData.os?.name || vfData.os || initialVfData.os?.name || initialVfData.os || initialVfData.template?.name || null;
+    const dnsServers: string[] = (
+        vfData.network?.primary?.nameservers || vfData.nameservers || vfData.dns ||
+        initialVfData.network?.primary?.nameservers || initialVfData.nameservers || []
+    ).map((entry: any) => String(typeof entry === "string" ? entry : entry?.address || entry?.ip || "")).filter(Boolean);
+    const snapshotRecords: any[] = vfData.snapshots || vfData.backups || initialVfData.snapshots || initialVfData.backups || [];
     const isRunning = !!vfData.state?.running;
     const isPowerBusy = loadingAction === "boot" || loadingAction === "restart" || loadingAction === "shutdown" || loadingAction === "powerOff";
 
@@ -409,30 +516,30 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
                             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                                 <MetricCard
                                     label="CPU Usage"
-                                    value={currentCpu.toFixed(1)}
-                                    unit="%"
+                                    value={currentCpu == null ? "—" : currentCpu.toFixed(1)}
+                                    unit={currentCpu == null ? "" : "%"}
                                     icon={<Cpu className="w-4 h-4 text-primary" />}
                                     trend={cpuHistory}
                                     color="var(--accent-primary)"
                                 />
                                 <MetricCard
                                     label="Memory Usage"
-                                    value={currentMem.toFixed(1)}
-                                    unit="%"
+                                    value={currentMem == null ? "—" : currentMem.toFixed(1)}
+                                    unit={currentMem == null ? "" : "%"}
                                     icon={<MemoryStick className="w-4 h-4 text-status-pending" />}
                                     trend={memHistory}
                                     color="var(--status-pending)"
                                 />
                                 <SimpleMetricCard
                                     label="Inbound Traffic"
-                                    value={inbound.toFixed(2)}
-                                    unit="GB"
+                                    value={inbound == null ? "—" : inbound.toFixed(2)}
+                                    unit={inbound == null ? "" : "GB"}
                                     icon={<Download className="w-4 h-4 text-status-running" />}
                                 />
                                 <SimpleMetricCard
                                     label="Outbound Traffic"
-                                    value={outbound.toFixed(2)}
-                                    unit="GB"
+                                    value={outbound == null ? "—" : outbound.toFixed(2)}
+                                    unit={outbound == null ? "" : "GB"}
                                     icon={<Upload className="w-4 h-4 text-primary" />}
                                 />
                             </div>
@@ -450,18 +557,19 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
                                             <div className="flex items-center gap-4 text-[11px] font-medium text-muted-foreground">
                                                 <span className="inline-flex items-center gap-1.5">
                                                     <span className="w-2 h-2 rounded-full bg-primary" />
-                                                    CPU ({currentCpu.toFixed(1)}%)
+                                                    CPU ({currentCpu == null ? "Not reported" : `${currentCpu.toFixed(1)}%`})
                                                 </span>
                                                 <span className="inline-flex items-center gap-1.5">
                                                     <span className="w-2 h-2 rounded-full bg-status-pending" />
-                                                    RAM ({currentMem.toFixed(1)}%)
+                                                    RAM ({currentMem == null ? "Not reported" : `${currentMem.toFixed(1)}%`})
                                                 </span>
                                             </div>
                                         </div>
                                         <div className="p-5">
+                                        {cpuHistory.some((point) => point.value != null) ? (
                                             <div className="h-[260px] w-full">
                                                 <ResponsiveContainer width="100%" height="100%">
-                                                    <AreaChart data={cpuHistory.length ? cpuHistory : [{ time: "00:00:00", value: 0 }]}>
+                                                    <AreaChart data={cpuHistory}>
                                                         <defs>
                                                             <linearGradient id="vfCpuGrad" x1="0" y1="0" x2="0" y2="1">
                                                                 <stop offset="5%" stopColor="var(--accent-primary)" stopOpacity={0.18} />
@@ -508,6 +616,14 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
                                                     </AreaChart>
                                                 </ResponsiveContainer>
                                             </div>
+                                        ) : (
+                                            <div className="flex h-[260px] w-full flex-col items-center justify-center gap-2 text-center">
+                                                <Cpu className="h-5 w-5 text-subtle-foreground" aria-hidden="true" />
+                                                <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
+                                                    Live CPU/memory utilisation is not reported by this provider.
+                                                </p>
+                                            </div>
+                                        )}
                                         </div>
                                     </div>
 
@@ -520,7 +636,7 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
                                                 </p>
                                                 <div className="flex items-baseline gap-2 mt-1">
                                                     <span className="text-2xl font-semibold font-mono tabular-nums text-foreground">
-                                                        {totalNet.toFixed(2)} GB
+                                                        {totalNet == null ? "—" : `${totalNet.toFixed(2)} GB`}
                                                     </span>
                                                     <span className="text-xs font-mono text-muted-foreground">
                                                         {allowance ? `/ ${allowance} GB` : "/ no limit reported"}
@@ -528,11 +644,11 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
                                                 </div>
                                             </div>
                                             <span className="text-xs font-mono tabular-nums font-medium text-muted-foreground">
-                                                {allowance ? `${netPercent.toFixed(1)}% Used` : "Unlimited / unknown"}
+                                                {netPercent != null ? `${netPercent.toFixed(1)}% Used` : allowance ? "Usage not reported" : "Unlimited / unknown"}
                                             </span>
                                         </div>
 
-                                        {allowance ? <ResourceBar value={netPercent} /> : null}
+                                        {netPercent != null ? <ResourceBar value={netPercent} /> : null}
 
                                         <div className="grid grid-cols-2 gap-4 pt-3 border-t border-border">
                                             <div className="flex items-center gap-3">
@@ -544,7 +660,7 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
                                                         Received
                                                     </p>
                                                     <p className="text-sm font-mono tabular-nums font-semibold text-foreground">
-                                                        {inbound.toFixed(2)} GB
+                                                        {inbound == null ? "—" : `${inbound.toFixed(2)} GB`}
                                                     </p>
                                                 </div>
                                             </div>
@@ -557,7 +673,7 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
                                                         Transmitted
                                                     </p>
                                                     <p className="text-sm font-mono tabular-nums font-semibold text-foreground">
-                                                        {outbound.toFixed(2)} GB
+                                                        {outbound == null ? "—" : `${outbound.toFixed(2)} GB`}
                                                     </p>
                                                 </div>
                                             </div>
@@ -626,112 +742,134 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
                     {activeTab === "network" && (
                         <div className="space-y-6">
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                                <StatTile icon={<Wifi className="w-4 h-4 text-primary" />} label="Bandwidth Tier" value="Unmetered" />
-                                <StatTile icon={<Globe className="w-4 h-4 text-primary" />} label="IP Allocation" value="Static" />
-                                <StatTile icon={<Zap className="w-4 h-4 text-status-running" />} label="Port Speed" value="10 Gbps" />
-                                <StatTile icon={<ArrowRight className="w-4 h-4 text-muted-foreground" />} label="BGP Sessions" value="Enabled" />
+                                <StatTile icon={<Wifi className="w-4 h-4 text-primary" />} label="Primary IPv4" value={ip} />
+                                <StatTile
+                                    icon={<Globe className="w-4 h-4 text-primary" />}
+                                    label="Bandwidth Limit"
+                                    value={allowance ? `${allowance} GB / mo` : "Not reported"}
+                                />
+                                <StatTile
+                                    icon={<Server className="w-4 h-4 text-primary" />}
+                                    label="IPv4 Addresses"
+                                    value={ipv4List.length}
+                                />
+                                <StatTile
+                                    icon={<MapPin className="w-4 h-4 text-primary" />}
+                                    label="Location"
+                                    value={location ? `${locationFlag} ${locationText}` : "Not reported"}
+                                />
                             </div>
 
                             <div className="bg-surface border border-border rounded-md overflow-hidden">
-                                <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
+                                <div className="px-5 py-3.5 border-b border-border">
                                     <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                        Asset Configuration &amp; PTR
+                                        IPv4 Configuration
                                     </h3>
-                                    <Button type="button" variant="secondary" size="sm">
-                                        <Plus className="w-3.5 h-3.5" />
-                                        Add IPv4 Asset
-                                    </Button>
                                 </div>
                                 <div className="p-5 space-y-4">
-                                    {(vfData.network?.primary?.ipv4 || []).map((net: any, i: number) => (
-                                        <div
-                                            key={i}
-                                            className="flex flex-col lg:flex-row lg:items-center gap-6 p-5 bg-surface-sunken border border-border rounded-sm"
-                                        >
-                                            <div className="flex-1 space-y-3">
-                                                <p className="text-[11px] font-medium uppercase tracking-wider text-subtle-foreground">
-                                                    Primary Infrastructure Address
-                                                </p>
-                                                <h4 className="text-2xl font-semibold font-mono text-foreground tracking-tight">
-                                                    {net.address}
-                                                </h4>
-                                                <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2 pt-1">
-                                                    <div className="flex-1 space-y-1">
-                                                        <label className="text-[11px] font-medium text-muted-foreground">
-                                                            PTR / Reverse DNS
-                                                        </label>
-                                                        <input
-                                                            type="text"
-                                                            placeholder="ptr.vps-node.cloud"
-                                                            className="w-full h-9 bg-surface border border-border rounded-sm px-3 text-xs font-mono text-foreground placeholder:text-subtle-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
-                                                        />
+                                    {ipv4List.length === 0 ? (
+                                        <p className="text-xs text-muted-foreground">
+                                            No IPv4 configuration was reported by the provider.
+                                        </p>
+                                    ) : (
+                                        ipv4List.map((net: any, i: number) => (
+                                            <div
+                                                key={net.address || i}
+                                                className="flex flex-col lg:flex-row lg:items-center gap-6 p-5 bg-surface-sunken border border-border rounded-sm"
+                                            >
+                                                <div className="flex-1 space-y-1">
+                                                    <p className="text-[11px] font-medium uppercase tracking-wider text-subtle-foreground">
+                                                        Primary Infrastructure Address
+                                                    </p>
+                                                    <h4 className="text-2xl font-semibold font-mono text-foreground tracking-tight">
+                                                        {net.address || "Not assigned"}
+                                                    </h4>
+                                                </div>
+
+                                                <div className="h-px w-full lg:h-24 lg:w-px bg-border" />
+
+                                                <div className="grid grid-cols-2 gap-6 font-mono text-xs min-w-[240px]">
+                                                    <div>
+                                                        <p className="text-[11px] text-subtle-foreground uppercase">Gateway</p>
+                                                        <p className="text-foreground font-medium mt-0.5">
+                                                            {net.gateway || "Not reported"}
+                                                        </p>
                                                     </div>
-                                                    <Button type="button" variant="secondary" size="md">
-                                                        Update PTR
-                                                    </Button>
+                                                    <div>
+                                                        <p className="text-[11px] text-subtle-foreground uppercase">Subnet Mask</p>
+                                                        <p className="text-foreground font-medium mt-0.5">
+                                                            {net.netmask || "Not reported"}
+                                                        </p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-[11px] text-subtle-foreground uppercase">Broadcast</p>
+                                                        <p className="text-foreground font-medium mt-0.5">
+                                                            {broadcastAddress(net.address, net.netmask) || "Not reported"}
+                                                        </p>
+                                                    </div>
+                                                    <div>
+                                                        <p className="text-[11px] text-subtle-foreground uppercase">Location</p>
+                                                        <p className="text-foreground font-medium mt-0.5">
+                                                            {locationText || "Not reported"}
+                                                        </p>
+                                                    </div>
                                                 </div>
                                             </div>
-
-                                            <div className="h-px w-full lg:h-24 lg:w-px bg-border" />
-
-                                            <div className="grid grid-cols-2 gap-6 font-mono text-xs min-w-[240px]">
-                                                <div>
-                                                    <p className="text-[11px] text-subtle-foreground uppercase">Gateway</p>
-                                                    <p className="text-foreground font-medium mt-0.5">{net.gateway || "N/A"}</p>
-                                                </div>
-                                                <div>
-                                                    <p className="text-[11px] text-subtle-foreground uppercase">Subnet Mask</p>
-                                                    <p className="text-foreground font-medium mt-0.5">{net.netmask || "N/A"}</p>
-                                                </div>
-                                                <div>
-                                                    <p className="text-[11px] text-subtle-foreground uppercase">Broadcast</p>
-                                                    <p className="text-foreground font-medium mt-0.5">192.168.1.255</p>
-                                                </div>
-                                                <div>
-                                                    <p className="text-[11px] text-subtle-foreground uppercase">Filtering</p>
-                                                    <p className="text-status-running font-medium mt-0.5">Unfiltered</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
+                                        ))
+                                    )}
                                 </div>
                             </div>
 
                             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                                 <div className="bg-surface border border-border rounded-md p-5 space-y-3">
                                     <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                        Nameserver Configuration
+                                        Datacenter
                                     </h4>
-                                    <div className="space-y-2">
-                                        {[
-                                            { label: "DNS Primary", ip: "1.1.1.1" },
-                                            { label: "DNS Secondary", ip: "8.8.8.8" },
-                                        ].map((dns, idx) => (
-                                            <div
-                                                key={idx}
-                                                className="flex items-center justify-between px-3.5 py-2.5 bg-surface-sunken border border-border rounded-sm"
-                                            >
-                                                <span className="text-xs font-medium text-muted-foreground">{dns.label}</span>
-                                                <span className="text-xs font-mono font-semibold text-foreground">{dns.ip}</span>
-                                            </div>
-                                        ))}
+                                    <div className="space-y-2 text-xs">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-muted-foreground">Location</span>
+                                            <span className="font-medium text-foreground">
+                                                {location ? `${locationFlag} ${locationText}` : "Not reported"}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-muted-foreground">Source</span>
+                                            <span className="font-medium text-foreground">
+                                                {locationSourceLabel(location?.source)}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-muted-foreground">Compute node</span>
+                                            <span className="font-mono font-medium text-foreground">
+                                                {computeNode || "Not reported"}
+                                            </span>
+                                        </div>
                                     </div>
                                 </div>
 
-                                <div className="bg-surface border border-border rounded-md p-5 space-y-4">
+                                <div className="bg-surface border border-border rounded-md p-5 space-y-3">
                                     <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                        Traffic Optimization
+                                        Nameservers
                                     </h4>
-                                    <p className="text-xs text-muted-foreground leading-relaxed">
-                                        Your instance is prioritized on our low-latency BGP routing table. High-bandwidth assets are load-balanced across 40G uplinks.
-                                    </p>
-                                    <div className="space-y-1.5">
-                                        <div className="flex justify-between text-xs">
-                                            <span className="text-muted-foreground">Network Load</span>
-                                            <span className="font-mono tabular-nums text-foreground">15%</span>
+                                    {dnsServers.length > 0 ? (
+                                        <div className="space-y-2">
+                                            {dnsServers.map((server, idx) => (
+                                                <div
+                                                    key={`${server}-${idx}`}
+                                                    className="flex items-center justify-between px-3.5 py-2.5 bg-surface-sunken border border-border rounded-sm"
+                                                >
+                                                    <span className="text-xs font-medium text-muted-foreground">
+                                                        {idx === 0 ? "DNS Primary" : `DNS ${idx + 1}`}
+                                                    </span>
+                                                    <span className="text-xs font-mono font-semibold text-foreground">{server}</span>
+                                                </div>
+                                            ))}
                                         </div>
-                                        <ResourceBar value={15} />
-                                    </div>
+                                    ) : (
+                                        <p className="text-xs text-muted-foreground leading-relaxed">
+                                            Not reported by the provider for this instance.
+                                        </p>
+                                    )}
                                 </div>
                             </div>
                         </div>
@@ -742,12 +880,8 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
                             <div className="lg:col-span-2 bg-surface border border-border rounded-md overflow-hidden">
                                 <div className="px-5 py-3.5 border-b border-border flex items-center justify-between">
                                     <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                        Infrastructure Storage Nodes
+                                        Storage
                                     </h3>
-                                    <Button type="button" variant="secondary" size="sm">
-                                        <Plus className="w-3.5 h-3.5" />
-                                        Expansion Slot
-                                    </Button>
                                 </div>
                                 <div className="p-5 space-y-4">
                                     {(vfData.storage || []).map((disk: any, i: number) => (
@@ -762,22 +896,22 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
                                                 <div className="flex-1 min-w-0">
                                                     <div className="flex items-center gap-2.5">
                                                         <h4 className="text-sm font-semibold text-foreground">
-                                                            Enterprise NVMe Array {i + 1}
+                                                            {disk.primary ? "Primary disk" : `Disk ${i + 1}`}
                                                         </h4>
                                                         {disk.primary && <Badge variant="primary">BOOT NODE</Badge>}
                                                     </div>
                                                     <div className="flex flex-wrap gap-6 mt-2 text-xs">
                                                         <div>
                                                             <span className="text-subtle-foreground">Capacity: </span>
-                                                            <span className="font-mono font-semibold text-foreground">{disk.capacity}</span>
+                                                            <span className="font-mono font-semibold text-foreground">{disk.capacity || "Not reported"}</span>
                                                         </div>
                                                         <div>
                                                             <span className="text-subtle-foreground">Read: </span>
-                                                            <span className="font-mono text-muted-foreground">7.2 GB/s</span>
+                                                            <span className="font-mono text-muted-foreground">{disk.readSpeed || disk.read || "Not reported"}</span>
                                                         </div>
                                                         <div>
                                                             <span className="text-subtle-foreground">IOPS: </span>
-                                                            <span className="font-mono text-status-running">1.2M+</span>
+                                                            <span className="font-mono text-status-running">{disk.iops || "Not reported"}</span>
                                                         </div>
                                                     </div>
                                                 </div>
@@ -787,17 +921,15 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
                                                 <div className="space-y-1.5">
                                                     <div className="flex justify-between text-xs">
                                                         <span className="text-muted-foreground">Storage Endurance (TBW)</span>
-                                                        <span className="font-mono tabular-nums text-foreground">99.8%</span>
+                                                        <span className="font-mono tabular-nums text-foreground">
+                                                            {Number.isFinite(Number(disk.endurancePct)) && disk.endurancePct != null
+                                                                ? `${Number(disk.endurancePct).toFixed(1)}%`
+                                                                : disk.endurance || "Not reported"}
+                                                        </span>
                                                     </div>
-                                                    <ResourceBar value={99.8} color="running" />
-                                                </div>
-                                                <div className="flex gap-2 justify-end">
-                                                    <Button type="button" variant="secondary" size="sm">
-                                                        Resize Disk
-                                                    </Button>
-                                                    <Button type="button" variant="danger" size="sm">
-                                                        Eject / Wipe
-                                                    </Button>
+                                                    {Number.isFinite(Number(disk.endurancePct)) && disk.endurancePct != null ? (
+                                                        <ResourceBar value={Number(disk.endurancePct)} color="running" />
+                                                    ) : null}
                                                 </div>
                                             </div>
                                         </div>
@@ -814,45 +946,44 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
                                         </h4>
                                     </div>
                                     <div className="space-y-2">
-                                        {[
-                                            { label: "Weekly Backup", status: "Enabled", date: "2 days ago" },
-                                            { label: "State Snapshot", status: "Ready", date: "6 hours ago" },
-                                        ].map((snap, idx) => (
-                                            <div
-                                                key={idx}
-                                                className="p-3 bg-surface-sunken border border-border rounded-sm flex justify-between items-center"
-                                            >
-                                                <div>
-                                                    <p className="text-xs font-medium text-foreground">{snap.label}</p>
-                                                    <p className="text-[11px] text-subtle-foreground mt-0.5">{snap.date}</p>
+                                        {snapshotRecords.length > 0 ? (
+                                            snapshotRecords.map((snap: any, idx: number) => (
+                                                <div
+                                                    key={snap.id || snap.reference || idx}
+                                                    className="p-3 bg-surface-sunken border border-border rounded-sm flex justify-between items-center"
+                                                >
+                                                    <div>
+                                                        <p className="text-xs font-medium text-foreground">
+                                                            {snap.name || snap.label || `Snapshot ${idx + 1}`}
+                                                        </p>
+                                                        <p className="text-[11px] text-subtle-foreground mt-0.5">
+                                                            {snap.createdAt || snap.date || snap.created || "Not reported"}
+                                                        </p>
+                                                    </div>
+                                                    <StatusBadge
+                                                        label={String(snap.status || snap.state || "UNKNOWN").toUpperCase()}
+                                                        tone={String(snap.status || snap.state || "").toLowerCase().includes("ready") || String(snap.status || "").toLowerCase().includes("complete") ? "running" : "muted"}
+                                                    />
                                                 </div>
-                                                <StatusBadge label={snap.status} tone="running" />
-                                            </div>
-                                        ))}
+                                            ))
+                                        ) : (
+                                            <p className="text-xs text-muted-foreground">
+                                                No snapshot or backup records were reported for this server.
+                                            </p>
+                                        )}
                                     </div>
-                                    <Button type="button" variant="primary" size="md" className="w-full">
-                                        Create Instant Recovery Point
-                                    </Button>
                                 </div>
 
                                 <div className="bg-surface border border-border rounded-md p-5 space-y-3">
                                     <div className="flex items-center gap-2.5">
-                                        <Disc className="w-4 h-4 text-primary" />
+                                        <Server className="w-4 h-4 text-primary" />
                                         <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                                            ISO / OS Registry
+                                            Operating System
                                         </h4>
                                     </div>
-                                    <div className="space-y-2">
-                                        {["Ubuntu 24.04 LTS", "Windows Server 2022", "AlmaLinux 9", "Custom ISO..."].map((os) => (
-                                            <button
-                                                key={os}
-                                                type="button"
-                                                className="w-full flex items-center justify-between p-3 bg-surface-sunken border border-border rounded-sm hover:bg-surface-hover hover:border-border-strong transition-colors text-left"
-                                            >
-                                                <span className="text-xs font-medium text-foreground">{os}</span>
-                                                <Plus className="w-3.5 h-3.5 text-muted-foreground" />
-                                            </button>
-                                        ))}
+                                    <div className="flex items-center justify-between text-xs">
+                                        <span className="text-muted-foreground">Installed image</span>
+                                        <span className="font-medium text-foreground">{osName || "Not reported"}</span>
                                     </div>
                                 </div>
                             </div>
@@ -862,10 +993,10 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
                     {activeTab === "security" && (
                         <div className="space-y-6">
                             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                                <StatTile icon={<ShieldCheck className="w-4 h-4 text-status-running" />} label="Firewall Status" value="Active" />
-                                <StatTile icon={<Lock className="w-4 h-4 text-primary" />} label="Encryption" value="AES-256" />
-                                <StatTile icon={<ShieldAlert className="w-4 h-4 text-primary" />} label="DDoS Filtering" value="Advanced" />
-                                <StatTile icon={<Info className="w-4 h-4 text-muted-foreground" />} label="Last Login" value="2m ago" />
+                                <StatTile icon={<ShieldCheck className="w-4 h-4 text-status-running" />} label="Firewall Status" value={vfData.firewall?.status || vfData.security?.firewall || "Not reported"} />
+                                <StatTile icon={<Lock className="w-4 h-4 text-primary" />} label="Encryption" value={vfData.encryption || vfData.security?.encryption || "Not reported"} />
+                                <StatTile icon={<ShieldAlert className="w-4 h-4 text-primary" />} label="DDoS Filtering" value={vfData.ddos?.status || vfData.security?.ddos || "Not reported"} />
+                                <StatTile icon={<Info className="w-4 h-4 text-muted-foreground" />} label="Last Login" value={vfData.lastLogin || vfData.security?.lastLogin || "Not reported"} />
                             </div>
 
                             <div className="bg-surface border border-border rounded-md overflow-hidden">
@@ -902,13 +1033,13 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
                                         <div>
                                             <h4 className="text-sm font-semibold text-foreground">Traffic Mitigation</h4>
                                             <p className="text-xs text-muted-foreground mt-1.5 leading-relaxed">
-                                                Our automated DDoS protection layer filters ingress traffic at the edge. No manual action is required.
+                                                Provider-reported mitigation status is shown below when available.
                                             </p>
                                         </div>
                                         <div className="flex items-center gap-2.5 px-3 py-2 bg-surface border border-border rounded-sm">
-                                            <StatusDot tone="running" />
+                                            <StatusDot tone={vfData.ddos?.status || vfData.security?.ddos ? "running" : "muted"} />
                                             <span className="text-xs font-medium text-foreground">
-                                                Mitigation Engine: Optimal
+                                                Mitigation Engine: {vfData.ddos?.status || vfData.security?.ddos || "Not reported"}
                                             </span>
                                         </div>
                                     </div>
@@ -1131,7 +1262,7 @@ function MetricCard({
     value: string | number;
     unit: string;
     icon: React.ReactNode;
-    trend: Array<{ time?: string; value: number }>;
+    trend: Array<{ time?: string; value: number | null }>;
     color: string;
 }) {
     return (
@@ -1145,19 +1276,23 @@ function MetricCard({
                 <span className="text-xs text-muted-foreground font-mono">{unit}</span>
             </div>
             <div className="h-9 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={trend.length ? trend : [{ value: 0 }]}>
-                        <Area
-                            type="monotone"
-                            dataKey="value"
-                            stroke={color}
-                            strokeWidth={1.5}
-                            fill={color}
-                            fillOpacity={0.12}
-                            isAnimationActive={false}
-                        />
-                    </AreaChart>
-                </ResponsiveContainer>
+                {trend.some((point) => point.value != null) ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart data={trend}>
+                            <Area
+                                type="monotone"
+                                dataKey="value"
+                                stroke={color}
+                                strokeWidth={1.5}
+                                fill={color}
+                                fillOpacity={0.12}
+                                isAnimationActive={false}
+                            />
+                        </AreaChart>
+                    </ResponsiveContainer>
+                ) : (
+                    <p className="text-[11px] font-medium text-muted-foreground">Not reported by provider</p>
+                )}
             </div>
         </div>
     );

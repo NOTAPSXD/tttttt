@@ -68,7 +68,6 @@ import {
     resolveServerStatus,
     providerStateFromRaw,
     clampPercent,
-    parseCpuPercent,
     parseMemoryMb,
     parseMemUsedMb,
     locationLabel,
@@ -171,20 +170,6 @@ function parseCpuCoresSafe(raw: unknown, fallback: number): number {
     return fallback;
 }
 
-/**
- * Providers report memory usage either as an absolute amount (`"1.5 GB"`,
- * `"512 MB"`, `4096`) or as a percentage of the plan (`"12 %"`). Convert
- * both to megabytes so the card never renders `12 MB` for `12 %`.
- */
-function resolveMemoryUsedMb(raw: unknown, totalMb: number): number {
-    if (raw == null || raw === "") return 0;
-    const str = String(raw).toUpperCase();
-    const num = parseFloat(str);
-    if (!Number.isFinite(num) || num < 0) return 0;
-    if (str.includes("%")) return totalMb > 0 ? Math.round((num / 100) * totalMb) : 0;
-    return parseMemUsedMb(str);
-}
-
 function formatTimeLabel(date: Date): string {
     return date.toLocaleTimeString("en-US", {
         hour12: false,
@@ -192,6 +177,112 @@ function formatTimeLabel(date: Date): string {
         minute: "2-digit",
         second: "2-digit",
     });
+}
+
+interface LiveSnapshot {
+    cpuPct: number | null;
+    memPct: number | null;
+    memUsedMb: number | null;
+    memTotalMb: number;
+    trafficRxBytes: number | null;
+    trafficTxBytes: number | null;
+    trafficTotalBytes: number | null;
+}
+
+function parsePercentOrNull(value: unknown): number | null {
+    if (value == null || value === "" || typeof value === "boolean") return null;
+    const parsed = parseFloat(String(value).replace("%", "").trim());
+    return Number.isFinite(parsed) ? clampPercent(parsed) : null;
+}
+
+function parseNonNegativeNumber(value: unknown): number | null {
+    if (value == null || value === "" || typeof value === "boolean") return null;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
+function firstPresent(...values: unknown[]): unknown {
+    return values.find((value) => value != null && value !== "");
+}
+
+function parseMemorySnapshot(
+    raw: unknown,
+    totalMb: number,
+): { usedMb: number | null; pct: number | null } {
+    if (raw == null || raw === "" || typeof raw === "boolean") return { usedMb: null, pct: null };
+    const str = String(raw).toUpperCase();
+    const num = parseFloat(str);
+    if (!Number.isFinite(num) || num < 0) return { usedMb: null, pct: null };
+
+    if (str.includes("%")) {
+        const pct = clampPercent(num);
+        return {
+            pct,
+            usedMb: totalMb > 0 ? Math.round((pct / 100) * totalMb) : null,
+        };
+    }
+
+    const usedMb = parseMemUsedMb(str);
+    return {
+        usedMb,
+        pct: totalMb > 0 ? clampPercent((usedMb / totalMb) * 100) : null,
+    };
+}
+
+/**
+ * The single derivation for live metrics. Header numbers and chart points
+ * both come from this snapshot, so they can never disagree. Missing or
+ * unparseable provider values stay null ("not reported") instead of being
+ * coerced to a genuine-looking 0.
+ */
+function snapshotFromPayload(
+    payload: Record<string, any> | null | undefined,
+    fallbackTotalMb: number,
+): LiveSnapshot {
+    const state = (payload?.state as Record<string, any> | undefined) || {};
+    const stats = (payload?.stats as Record<string, any> | undefined) || {};
+
+    const parsedTotal = parseMemoryMb(payload?.memory);
+    const memTotalMb = parsedTotal > 0 ? parsedTotal : Math.max(0, fallbackTotalMb || 0);
+
+    const cpuPct = state.cpuAvailable === false
+        ? null
+        : parsePercentOrNull(firstPresent(state.cpu, state.cpuPct, stats.cpu, stats.cpuPct, payload?.cpuUsage, payload?.cpuPct));
+
+    let memory = { usedMb: null as number | null, pct: null as number | null };
+    if (state.memAvailable !== false) {
+        memory = parseMemorySnapshot(
+            firstPresent(state.memory, state.memUsedMb, stats.memory, stats.memUsedMb, payload?.memoryUsed, payload?.memUsedMb),
+            memTotalMb,
+        );
+        if (memory.usedMb == null && memory.pct == null) {
+            const pct = parsePercentOrNull(firstPresent(state.memPct, stats.memPct, payload?.memPct));
+            if (pct != null) {
+                memory = {
+                    pct,
+                    usedMb: memTotalMb > 0 ? Math.round((pct / 100) * memTotalMb) : null,
+                };
+            }
+        }
+    }
+
+    const traffic = state.trafficAvailable === false
+        ? null
+        : state.network?.primary?.traffic || payload?.traffic;
+    const trafficRxBytes = parseNonNegativeNumber(traffic?.rx);
+    const trafficTxBytes = parseNonNegativeNumber(traffic?.tx);
+    const trafficTotalBytes = parseNonNegativeNumber(traffic?.total)
+        ?? (trafficRxBytes != null && trafficTxBytes != null ? trafficRxBytes + trafficTxBytes : null);
+
+    return {
+        cpuPct,
+        memPct: memory.pct,
+        memUsedMb: memory.usedMb,
+        memTotalMb,
+        trafficRxBytes,
+        trafficTxBytes,
+        trafficTotalBytes,
+    };
 }
 
 export default function ServerDetailContent({
@@ -259,7 +350,7 @@ export default function ServerDetailContent({
         resetPassword: capabilities?.resetPassword ?? (vfData?.capabilities?.resetPassword ?? resolvedProvider !== "manual"),
     };
 
-    const { data: polled, refresh } = usePolling(
+    const { data: polled, error: metricsError, lastUpdated: metricsUpdatedAt, refresh } = usePolling(
         async () => {
             const res = await axios.get<Record<string, any>>(`/api/vps/${serverId}/stats`);
             return res.data;
@@ -303,82 +394,103 @@ export default function ServerDetailContent({
                 ? "suspended"
                 : "pending";
 
-    // Telemetry parsing. Providers expose live usage on `state`
-    // (VirtFusion: `state.cpu` = "3.2 %", `state.memory` = "1.2 GB" or "12 %").
-    // `stats` is kept as a secondary shape for upstreams that do use it.
-    const liveState = (vfData?.state as Record<string, any> | undefined) || {};
-    const liveStats = (vfData?.stats as Record<string, any> | undefined) || {};
-    const cpuPct = clampPercent(
-        parseCpuPercent(liveState.cpu ?? liveStats.cpu ?? vfData?.cpuUsage),
-    );
-    const memTotalMb = parseMemoryMb(vfData?.memory ?? initial.memoryTotalMb);
-    const memUsedMb = resolveMemoryUsedMb(
-        liveState.memory ?? liveStats.memory ?? vfData?.memoryUsed,
-        memTotalMb,
-    );
-    const memPct = memTotalMb > 0 ? clampPercent((memUsedMb / memTotalMb) * 100) : 0;
-    const memTotalGb = memTotalMb / 1024;
-    const memUsedGb = memUsedMb / 1024;
-
     const parsedCapacity = parseInt(String(initial.capacity || "0"), 10) || 0;
     const diskTotalGb = Math.max(0, Math.round(Number((initial as any).storageTotalGb ?? parsedCapacity)));
 
-    const rxBytes = Number(vfData?.state?.network?.primary?.traffic?.rx || 0);
-    const txBytes = Number(vfData?.state?.network?.primary?.traffic?.tx || 0);
+    // Total RAM can come from the current payload; live usage below comes
+    // exclusively from the latest telemetry sample that also feeds the charts.
+    const currentSnapshot = useMemo(
+        () => snapshotFromPayload(vfData, initial.memoryTotalMb),
+        [vfData, initial.memoryTotalMb],
+    );
+    const memTotalMb = currentSnapshot.memTotalMb;
+    const memTotalGb = memTotalMb / 1024;
 
-    // Telemetry time-series for Monitoring AreaCharts
-    const prevNetRef = useRef<{ rx: number; tx: number; ts: number }>({
-        rx: rxBytes,
-        tx: txBytes,
-        ts: Date.now(),
+    // Telemetry time-series for Monitoring AreaCharts. Seeded in an effect
+    // (never during render) so server and client first paint agree.
+    const initialSnapshotRef = useRef<LiveSnapshot>(
+        snapshotFromPayload(initial.vfDetails, initial.memoryTotalMb),
+    );
+    const prevNetRef = useRef<{ rx: number | null; tx: number | null; ts: number | null }>({
+        rx: null,
+        tx: null,
+        ts: null,
     });
-    const [telemetry, setTelemetry] = useState<TelemetryPoint[]>(() => [
-        {
-            time: formatTimeLabel(new Date()),
-            cpuPct,
-            memPct,
-            memUsedMb,
-            netRxMbps: 0,
-            netTxMbps: 0,
-            diskReadKbs: Number(liveStats.diskReadKbs || 0),
-            diskWriteKbs: Number(liveStats.diskWriteKbs || 0),
-        },
-    ]);
+    const seededRef = useRef(false);
+    const lastPolledRef = useRef<Record<string, any> | null>(null);
+    const [telemetry, setTelemetry] = useState<TelemetryPoint[]>([]);
+
+    const buildPoint = (
+        snapshot: LiveSnapshot,
+        timestamp: number,
+        netRxMiBps: number | null,
+        netTxMiBps: number | null,
+    ): TelemetryPoint => ({
+        timestamp,
+        time: formatTimeLabel(new Date(timestamp)),
+        cpuPct: snapshot.cpuPct,
+        memPct: snapshot.memPct,
+        memUsedMb: snapshot.memUsedMb,
+        netRxMiBps,
+        netTxMiBps,
+    });
 
     useEffect(() => {
-        if (!polled) return;
+        if (seededRef.current) return;
+        seededRef.current = true;
         const now = Date.now();
-        const elapsedSec = Math.max(1, (now - prevNetRef.current.ts) / 1000);
-        const pState = (polled?.state as Record<string, any> | undefined) || {};
-        const pStats = (polled?.stats as Record<string, any> | undefined) || {};
-        const pCpu = clampPercent(
-            parseCpuPercent(pState.cpu ?? pStats.cpu ?? polled?.cpuUsage),
-        );
-        const pMemTotal = parseMemoryMb(polled?.memory ?? initial.memoryTotalMb);
-        const pMemUsed = resolveMemoryUsedMb(
-            pState.memory ?? pStats.memory ?? polled?.memoryUsed,
-            pMemTotal,
-        );
-        const pMemPct = pMemTotal > 0 ? clampPercent((pMemUsed / pMemTotal) * 100) : 0;
-
-        const nextRx = Number(polled?.state?.network?.primary?.traffic?.rx || 0);
-        const nextTx = Number(polled?.state?.network?.primary?.traffic?.tx || 0);
-        const netRxMbps = Math.max(0, Number((((nextRx - prevNetRef.current.rx) / elapsedSec) / (1024 * 1024)).toFixed(2)));
-        const netTxMbps = Math.max(0, Number((((nextTx - prevNetRef.current.tx) / elapsedSec) / (1024 * 1024)).toFixed(2)));
-        prevNetRef.current = { rx: nextRx, tx: nextTx, ts: now };
-
-        const point: TelemetryPoint = {
-            time: formatTimeLabel(new Date(now)),
-            cpuPct: pCpu,
-            memPct: pMemPct,
-            memUsedMb: pMemUsed,
-            netRxMbps,
-            netTxMbps,
-            diskReadKbs: Number(pStats.diskReadKbs ?? liveStats.diskReadKbs ?? 0),
-            diskWriteKbs: Number(pStats.diskWriteKbs ?? liveStats.diskWriteKbs ?? 0),
+        const snapshot = initialSnapshotRef.current;
+        prevNetRef.current = {
+            rx: snapshot.trafficRxBytes,
+            tx: snapshot.trafficTxBytes,
+            ts: snapshot.trafficRxBytes != null || snapshot.trafficTxBytes != null ? now : null,
         };
-        setTelemetry((prev) => [...prev.slice(-23), point]);
-    }, [polled, initial.memoryTotalMb, liveStats.diskReadKbs, liveStats.diskWriteKbs]);
+        setTelemetry([buildPoint(snapshot, now, null, null)]);
+        // Seed once from the server-rendered payload.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    useEffect(() => {
+        if (!polled || lastPolledRef.current === polled) return;
+        lastPolledRef.current = polled;
+
+        const now = Date.now();
+        const snapshot = snapshotFromPayload(polled, initial.memoryTotalMb);
+        const prev = prevNetRef.current;
+        const elapsedSec = prev.ts != null ? (now - prev.ts) / 1000 : 0;
+
+        const rate = (
+            next: number | null,
+            previous: number | null,
+        ): number | null => {
+            if (next == null || previous == null || elapsedSec <= 0) return null;
+            const delta = next - previous;
+            // Counter reset/reboot: no trustworthy average for this interval.
+            if (delta < 0) return null;
+            return Number(((delta / elapsedSec) / (1024 * 1024)).toFixed(2));
+        };
+
+        const netRxMiBps = rate(snapshot.trafficRxBytes, prev.rx);
+        const netTxMiBps = rate(snapshot.trafficTxBytes, prev.tx);
+
+        if (snapshot.trafficRxBytes != null || snapshot.trafficTxBytes != null) {
+            prevNetRef.current = {
+                rx: snapshot.trafficRxBytes,
+                tx: snapshot.trafficTxBytes,
+                ts: now,
+            };
+        }
+
+        const point = buildPoint(snapshot, now, netRxMiBps, netTxMiBps);
+        setTelemetry((prevPoints) => [...prevPoints.slice(-35), point]);
+    }, [polled, initial.memoryTotalMb]);
+
+    // Single source of truth: headers read the same latest sample as the charts.
+    const latestTelemetry = telemetry[telemetry.length - 1];
+    const cpuPct = latestTelemetry?.cpuPct ?? null;
+    const memPct = latestTelemetry?.memPct ?? null;
+    const memUsedMb = latestTelemetry?.memUsedMb ?? null;
+    const memUsedGb = memUsedMb == null ? null : memUsedMb / 1024;
 
     const ip =
         initial.ip ||
@@ -565,6 +677,34 @@ export default function ServerDetailContent({
                         </div>
                     )}
 
+                    {/* Live metrics freshness */}
+                    {metricsError && (
+                        <div
+                            className="flex flex-wrap items-center gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 text-xs"
+                            role="alert"
+                        >
+                            <Activity className="h-4 w-4 shrink-0 text-amber-500" aria-hidden="true" />
+                            <div className="min-w-0 flex-1">
+                                <p className="font-semibold text-foreground">Live metrics are stale</p>
+                                <p className="mt-0.5 text-muted-foreground">
+                                    The latest statistics request failed
+                                    {metricsUpdatedAt
+                                        ? `; showing the last sample received at ${formatTimeLabel(new Date(metricsUpdatedAt))}.`
+                                        : ". Values below may be outdated."}{" "}
+                                    Retrying automatically.
+                                </p>
+                            </div>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => void refresh()}
+                            >
+                                <RefreshCw className="h-3.5 w-3.5" /> Retry now
+                            </Button>
+                        </div>
+                    )}
+
                     {/* Dokploy-style Horizontal Tabs synced to ?tab= */}
                     <Tabs value={activeTab} onValueChange={handleTabChange}>
                         <div className="overflow-x-auto pb-1">
@@ -684,13 +824,18 @@ export default function ServerDetailContent({
                                                 <Cpu className="h-3.5 w-3.5 text-primary" /> CPU
                                             </span>
                                             <span className="font-mono font-semibold tabular-nums text-foreground">
-                                                {cpuPct.toFixed(1)}%
+                                                {cpuPct == null ? "—" : `${cpuPct.toFixed(1)}%`}
                                             </span>
                                         </div>
-                                        <Progress value={cpuPct} className="mt-2.5 h-1.5" />
+                                        {cpuPct != null ? (
+                                            <Progress value={cpuPct} className="mt-2.5 h-1.5" />
+                                        ) : (
+                                            <div className="mt-2.5 h-1.5 rounded-full bg-surface-sunken" aria-hidden="true" />
+                                        )}
                                         <p className="mt-2 truncate text-xs text-muted-foreground">
                                             {cores} vCPU
                                             {cpuModel ? ` · ${cpuModel}` : ""}
+                                            {cpuPct == null ? " · Live CPU not reported" : ""}
                                         </p>
                                     </div>
 
@@ -700,12 +845,17 @@ export default function ServerDetailContent({
                                                 <MemoryStick className="h-3.5 w-3.5 text-amber-500" /> Memory
                                             </span>
                                             <span className="font-mono font-semibold tabular-nums text-foreground">
-                                                {memPct.toFixed(1)}%
+                                                {memPct == null ? "—" : `${memPct.toFixed(1)}%`}
                                             </span>
                                         </div>
-                                        <Progress value={memPct} className="mt-2.5 h-1.5" indicatorClassName="bg-amber-500" />
+                                        {memPct != null ? (
+                                            <Progress value={memPct} className="mt-2.5 h-1.5" indicatorClassName="bg-amber-500" />
+                                        ) : (
+                                            <div className="mt-2.5 h-1.5 rounded-full bg-surface-sunken" aria-hidden="true" />
+                                        )}
                                         <p className="mt-2 font-mono text-xs tabular-nums text-muted-foreground">
-                                            {memUsedGb.toFixed(2)} / {memTotalGb.toFixed(2)} GB
+                                            {memUsedGb == null ? "—" : memUsedGb.toFixed(2)} / {memTotalGb > 0 ? memTotalGb.toFixed(2) : "—"} GB
+                                            {memPct == null ? " · Not reported" : ""}
                                         </p>
                                     </div>
 

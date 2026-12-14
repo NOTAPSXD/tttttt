@@ -131,13 +131,13 @@ export async function runSync(input?: { actor?: ActorRef; ip?: string; dryRun?: 
                             providerDeletedAt: null,
                             ...(location
                                 ? {
-                                      city: location.city,
-                                      country: location.country,
-                                      countryCode: location.countryCode,
-                                      region: location.region,
+                                      city: location.city ?? undefined,
+                                      country: location.country ?? undefined,
+                                      countryCode: location.countryCode ?? undefined,
+                                      region: location.region ?? undefined,
                                       locationSource: location.source,
                                       locationCheckedAt: now,
-                                      locationIp: sv.ip || null,
+                                      locationIp: sv.ip || undefined,
                                   }
                                 : {}),
                         }).then(() => undefined)
