@@ -150,7 +150,7 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
     };
 
     const handleCopyIp = async () => {
-        if (!ip || ip === "Provisioning...") return;
+        if (!ip || ip === "Not assigned") return;
         try {
             await navigator.clipboard.writeText(ip);
             setCopiedIp(true);
@@ -269,6 +269,24 @@ export default function ServerControl({ initialVfData, serverId, initialLocation
                                             </span>
                                         </>
                                     )}
+                                    <span className="text-border-strong">&bull;</span>
+                                    <span
+                                        className="inline-flex items-center gap-1.5 text-[11px]"
+                                        title={
+                                            location
+                                                ? `Location source: ${location.source}`
+                                                : "The provider did not report a location for this server"
+                                        }
+                                    >
+                                        <MapPin className="w-3 h-3 text-subtle-foreground" />
+                                        {location ? (
+                                            <span>
+                                                {locationFlag} {locationText}
+                                            </span>
+                                        ) : (
+                                            <span className="text-subtle-foreground">Location not reported</span>
+                                        )}
+                                    </span>
                                     <span className="text-border-strong">&bull;</span>
                                     <span className="inline-flex items-center gap-1.5 text-[11px]">
                                         <StatusDot
