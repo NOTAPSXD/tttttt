@@ -83,6 +83,11 @@ export interface IServer extends Document {
     disk?: string;
     city?: string;
     country?: string;
+    countryCode?: string | null;
+    region?: string | null;
+    locationSource?: string | null;
+    locationCheckedAt?: Date | null;
+    locationIp?: string | null;
     planLabel?: string | null;
     tags: string[];
     notes?: string;
@@ -405,6 +410,11 @@ const ServerSchema = new Schema<IServer>(
         disk: { type: String },
         city: { type: String },
         country: { type: String },
+        countryCode: { type: String, default: null },
+        region: { type: String, default: null },
+        locationSource: { type: String, default: null },
+        locationCheckedAt: { type: Date, default: null },
+        locationIp: { type: String, default: null },
         planLabel: { type: String, default: null },
         tags: { type: [String], default: [] },
         notes: { type: String },

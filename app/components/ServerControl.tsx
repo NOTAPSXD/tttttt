@@ -3,14 +3,22 @@
 import { useState, useEffect } from "react";
 import axios from "axios";
 import {
-    Play, Square, RotateCcw, Terminal, Power, RefreshCw, Key, Disc, ChevronLeft, Server, X,
-    Check, Copy, Settings, Shield, Wifi, HardDrive, AlertCircle, Info, Plus, ShieldCheck,
-    Download, Upload, Cpu, MemoryStick, Zap, Globe, ArrowRight, Save, History, Lock, ShieldAlert
+    Play, Square, RotateCcw, Terminal, Power, RefreshCw, Key, ChevronLeft, Server, X,
+    Check, Copy, Shield, Wifi, HardDrive, AlertCircle, Globe, Download, Upload, Cpu,
+    MemoryStick, Save, History, ArrowRight, MapPin
 } from "lucide-react";
 import { AreaChart, Area, ResponsiveContainer, XAxis, YAxis, Tooltip as RechartsTooltip, CartesianGrid } from "recharts";
 import { useRouter } from "next/navigation";
 import { useNotifications } from "@/app/contexts/NotificationContext";
 import { useServerStream } from "@/app/hooks/useServerStream";
+import {
+    ServerLocation,
+    extractProviderLocation,
+    flagForCountry,
+    locationLabel,
+    parseCpuCores,
+    parseMemoryMb,
+} from "@/lib/clientserver";
 import { cn } from "@/app/components/ui/cn";
 import { Button } from "@/app/components/ui/button";
 import { Badge, StatusBadge } from "@/app/components/ui/badge";
@@ -27,7 +35,7 @@ const POWER_LABELS: Record<PowerAction, string> = {
     powerOff: "Force Stopping",
 };
 
-export default function ServerControl({ initialVfData, serverId }: { initialVfData: any; serverId: string }) {
+export default function ServerControl({ initialVfData, serverId, initialLocation = null }: { initialVfData: any; serverId: string; initialLocation?: ServerLocation | null }) {
     const { data: vfData, status: streamStatus } = useServerStream(serverId, initialVfData);
     const [loadingAction, setLoadingAction] = useState("");
     const [activeTab, setActiveTab] = useState("overview");
@@ -157,17 +165,36 @@ export default function ServerControl({ initialVfData, serverId }: { initialVfDa
     const outbound = (vfData.state?.network?.primary?.traffic?.tx || 0) / (1024 * 1024 * 1024);
     const totalNet = (vfData.state?.network?.primary?.traffic?.total || 0) / (1024 * 1024 * 1024);
 
-    let allowance = 4000;
-    if (vfData.network?.primary?.limit) {
-        const limitStr = String(vfData.network.primary.limit);
-        if (limitStr.includes("GB")) allowance = parseFloat(limitStr.replace(" GB", ""));
-    }
-    const netPercent = allowance > 0 ? Math.min((totalNet / allowance) * 100, 100) : 0;
+    // Prefer live values, fall back to the initial payload. Never invent a
+    // limit: when the provider reports none, the UI shows "Not reported".
+    const limitValue = vfData.network?.primary?.limit ?? initialVfData.network?.primary?.limit;
+    const allowance = parseBandwidthGb(limitValue);
+    const netPercent = allowance && allowance > 0 ? Math.min((totalNet / allowance) * 100, 100) : 0;
 
-    const currentCpu = vfData.state?.cpu ? parseFloat(String(vfData.state.cpu).replace(" %", "")) : 0;
-    const currentMem = memHistory.length > 0 ? memHistory[memHistory.length - 1].value : 0;
-    const primaryNet = initialVfData.network?.primary?.ipv4?.[0];
-    const ip = primaryNet?.address || "Provisioning...";
+    const currentCpu = parseFloat(String(vfData.state?.cpu ?? "").replace("%", "").trim()) || 0;
+    const currentMem = memoryPercent(vfData, initialVfData);
+
+    const primaryNet =
+        vfData.network?.primary?.ipv4?.[0] ?? initialVfData.network?.primary?.ipv4?.[0] ?? null;
+    const ipv4List: any[] = vfData.network?.primary?.ipv4 || initialVfData.network?.primary?.ipv4 || [];
+    const ip = primaryNet?.address || vfData.ip || initialVfData.ip || "Not assigned";
+
+    const providerLocation = extractProviderLocation(vfData) ?? extractProviderLocation(initialVfData);
+    const location = providerLocation ?? initialLocation;
+    const locationText = location ? locationLabel(location.city, location.country) : "";
+    const locationFlag = location ? flagForCountry(location.countryCode || location.country) : "";
+    const computeNode =
+        vfData.node?.name || vfData.hypervisor?.name || initialVfData.node?.name || null;
+
+    const cpuCores =
+        Number(vfData.state?.cpu_count) ||
+        Number(initialVfData.state?.cpu_count) ||
+        Number(initialVfData.cores) ||
+        parseCpuCores(vfData.cpu ?? initialVfData.cpu);
+    const memoryTotalMb = parseMemoryMb(vfData.memory ?? initialVfData.memory);
+    const diskCapacity = initialVfData.storage?.[0]?.capacity || initialVfData.disk || null;
+    const osName =
+        vfData.os?.name || vfData.os || initialVfData.os?.name || initialVfData.os || initialVfData.template?.name || null;
     const isRunning = !!vfData.state?.running;
     const isPowerBusy = loadingAction === "boot" || loadingAction === "restart" || loadingAction === "shutdown" || loadingAction === "powerOff";
 

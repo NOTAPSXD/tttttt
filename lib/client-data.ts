@@ -6,6 +6,7 @@ import {
     ClientDashboardData,
     ClientServer,
     ClientTask,
+    ServerLocation,
     TrafficSummary,
     clampPercent,
     detectOs,
@@ -17,6 +18,7 @@ import {
     parseMemoryMb,
     resolveServerStatus,
 } from "@/lib/clientserver";
+import { resolveAndPersistServerLocation, resolveLocationSync } from "@/lib/location";
 
 // ── In-Memory Caching System for High Performance ──────────────
 interface CacheEntry<T> {
@@ -124,7 +126,11 @@ export async function buildServerProviderPayload(
 
 // ── Low-level server mapping ─────────────────────────────────
 
-function mapServer(db: Record<string, any>, payload: ServerProviderPayload): ClientServer {
+function mapServer(
+    db: Record<string, any>,
+    payload: ServerProviderPayload,
+    resolvedLocation?: ServerLocation | null
+): ClientServer {
     const { raw, state } = payload;
     const status = resolveServerStatus({
         providerType: db.providerType,
@@ -134,9 +140,8 @@ function mapServer(db: Record<string, any>, payload: ServerProviderPayload): Cli
     });
     const os = detectOs(raw?.name || db.name, raw?.hostname || db.hostname);
 
-    const node = raw?.node || null;
-    const city = node?.location?.city || node?.city || null;
-    const country = node?.location?.country || node?.country || null;
+    const ip = db.ip || raw?.network?.primary?.ipv4?.[0]?.address || null;
+    const location = resolvedLocation ?? resolveLocationSync(db, raw);
 
     const cpuCores = parseCpuCores(raw?.cpu ?? db.cpu);
     const memoryTotalMb = parseMemoryMb(raw?.memory ?? db.ram);
@@ -148,9 +153,12 @@ function mapServer(db: Record<string, any>, payload: ServerProviderPayload): Cli
         providerType: db.providerType || "provider_a",
         name: db.name || raw?.name || "Unnamed server",
         hostname: raw?.hostname || db.hostname || null,
-        ip: db.ip || raw?.network?.primary?.ipv4?.[0]?.address || null,
-        location: locationLabel(city, country, db.ip || raw?.network?.primary?.ipv4?.[0]?.address),
-        locationFlag: flagForCountry(country, db.ip || raw?.network?.primary?.ipv4?.[0]?.address),
+        ip,
+        location: location ? locationLabel(location.city, location.country) || null : null,
+        locationFlag: location ? flagForCountry(location.countryCode || location.country) : "",
+        countryCode: location?.countryCode ?? null,
+        region: location?.region ?? null,
+        locationSource: location?.source ?? null,
         status: status.label,
         tone: status.tone,
         suspended: !!db.suspended,
@@ -352,7 +360,10 @@ export async function fetchClientServer(
     const doc: any = await Server.findOne({ _id: docId, ownerId: userId }).lean();
     if (!doc) return null;
     const payload = await buildServerProviderPayload(doc, options);
-    const initial = mapServer(doc, payload);
+    // Opening a server detail page always corrects a missing/stale location
+    // and persists the result on the Server document.
+    const location = await resolveAndPersistServerLocation(doc, payload.raw);
+    const initial = mapServer(doc, payload, location);
     const result = { initial, providerServerId: doc.providerServerId!, providerType: doc.providerType! };
 
     serverDetailCache.set(cacheKey, { data: result, timestamp: Date.now() });

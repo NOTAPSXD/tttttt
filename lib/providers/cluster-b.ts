@@ -174,6 +174,10 @@ export class ClusterBAdapter implements ProviderAdapter {
                 running: s.status === 1 || !!s.state?.running,
             },
             ip: s.ip || s.network?.primary?.ipv4?.[0]?.address || null,
+            city: s.node?.location?.city ?? null,
+            country: s.node?.location?.country ?? null,
+            countryCode: s.node?.location?.countryCode ?? null,
+            region: s.node?.location?.region ?? null,
         }));
     }
 
@@ -250,6 +254,35 @@ export class ClusterBAdapter implements ProviderAdapter {
             : undefined;
         const osName = info.os?.name || vps.os_name || 'Linux';
 
+        // Datacenter / node location from the upstream payload, when present.
+        const locationCandidate =
+            info.location && typeof info.location === 'object'
+                ? info.location
+                : vps.location && typeof vps.location === 'object'
+                  ? vps.location
+                  : null;
+        const locationText =
+            typeof info.location === 'string'
+                ? info.location
+                : typeof vps.location === 'string'
+                  ? vps.location
+                  : typeof vps.node === 'string'
+                    ? vps.node
+                    : null;
+        const nodeLocation =
+            locationCandidate || locationText
+                ? {
+                      location: {
+                          city: locationCandidate?.city ?? null,
+                          country: locationCandidate?.country ?? locationCandidate?.country_name ?? null,
+                          countryCode:
+                              locationCandidate?.country_code ?? locationCandidate?.countryCode ?? null,
+                          region: locationCandidate?.region ?? null,
+                          name: locationText ?? null,
+                      },
+                  }
+                : null;
+
         // Only normalized, non-sensitive data is exposed to the browser.
         // The raw upstream payload may contain account-level fields and
         // the panel public key, so it must never be forwarded to clients.
@@ -261,6 +294,7 @@ export class ClusterBAdapter implements ProviderAdapter {
             disk: `${diskGb} GB`,
             os: osName,
             hostname,
+            node: nodeLocation,
             uefi: undefined,
         };
 
@@ -296,7 +330,7 @@ export class ClusterBAdapter implements ProviderAdapter {
             },
             ip,
             os: osName,
-            node: null,
+            node: nodeLocation,
             bandwidth: info.bandwidth || null,
             traffic,
             raw: safeRaw,

@@ -3,6 +3,9 @@ import { getAdapter, getCapabilities } from "@/lib/providers";
 import type { ProviderServerSummary } from "@/lib/providers";
 import { logAudit, ActorRef } from "@/lib/audit";
 import { resolveServerStatus } from "@/lib/status";
+import { countryNameFromCode } from "@/lib/geoip";
+import { backfillServerLocations } from "@/lib/location";
+import type { ServerLocation } from "@/lib/clientserver";
 
 export interface SyncCounts {
     total: number;
@@ -29,6 +32,15 @@ export interface SyncOutcome {
     dryRun?: boolean;
     results?: SyncResults;
     runId?: string | null;
+}
+
+/** Location fields reported by a provider catalog entry. */
+function summaryLocation(sv: ProviderServerSummary): ServerLocation | null {
+    const city = sv.city ?? null;
+    const countryCode = sv.countryCode ? String(sv.countryCode).toUpperCase() : null;
+    const country = sv.country ?? countryNameFromCode(countryCode);
+    if (!city && !country && !countryCode) return null;
+    return { city, country, countryCode, region: sv.region ?? null, source: "provider" };
 }
 
 const dayPeriod = (d: Date) =>
@@ -86,7 +98,7 @@ export async function runSync(input?: { actor?: ActorRef; ip?: string; dryRun?: 
         upstream.forEach((s) => upstreamMap.set(s.id, s));
 
         const dbServers = await Server.find({ providerType: { $in: ["provider_a","virtfusion"] } })
-            .select("providerServerId name ip ipLower status providerDeletedAt lastSyncedAt planLabel")
+            .select("providerServerId name ip ipLower status providerDeletedAt lastSyncedAt planLabel city country countryCode region locationSource locationCheckedAt locationIp")
             .lean();
 
         const dbMap = new Map<string, any>();
@@ -104,6 +116,7 @@ export async function runSync(input?: { actor?: ActorRef; ip?: string; dryRun?: 
 
             if (!existing) {
                 if (usableSession) {
+                    const location = summaryLocation(sv);
                     writes.push(
                         Server.create({
                             providerServerId: sv.id,
@@ -116,6 +129,17 @@ export async function runSync(input?: { actor?: ActorRef; ip?: string; dryRun?: 
                             lastSyncedAt: now,
                             statusCheckedAt: now,
                             providerDeletedAt: null,
+                            ...(location
+                                ? {
+                                      city: location.city,
+                                      country: location.country,
+                                      countryCode: location.countryCode,
+                                      region: location.region,
+                                      locationSource: location.source,
+                                      locationCheckedAt: now,
+                                      locationIp: sv.ip || null,
+                                  }
+                                : {}),
                         }).then(() => undefined)
                     );
                 }
@@ -132,6 +156,30 @@ export async function runSync(input?: { actor?: ActorRef; ip?: string; dryRun?: 
             }
             if (stateStatus && existing.providerDeletedAt) patches.providerDeletedAt = null;
             if (existing.providerDeletedAt) patches.providerDeletedAt = null;
+
+            // Provider node location is authoritative and cheap to keep in sync.
+            const location = summaryLocation(sv);
+            if (location) {
+                const unchanged =
+                    (existing.city ?? null) === location.city &&
+                    (existing.country ?? null) === location.country &&
+                    (existing.countryCode ?? null) === location.countryCode &&
+                    (existing.region ?? null) === location.region &&
+                    (existing.locationIp ?? null) === (sv.ip ?? existing.ip ?? null);
+                const stale =
+                    !existing.locationCheckedAt ||
+                    Date.now() - new Date(existing.locationCheckedAt).getTime() > 7 * 24 * 60 * 60 * 1000;
+
+                if (!unchanged || stale) {
+                    patches.city = location.city;
+                    patches.country = location.country;
+                    patches.countryCode = location.countryCode;
+                    patches.region = location.region;
+                    patches.locationSource = location.source;
+                    patches.locationCheckedAt = now;
+                    patches.locationIp = sv.ip || existing.ip || null;
+                }
+            }
             if (Object.keys(patches).length > 0) {
                 results.updated += 1;
                 if (usableSession) {
@@ -189,6 +237,19 @@ export async function runSync(input?: { actor?: ActorRef; ip?: string; dryRun?: 
         }
 
         await Promise.all(writes);
+
+        // Fill in any server the provider did not place (and any manual/
+        // secondary-cluster host) from its IP address, persisting the result.
+        if (!dryRun) {
+            try {
+                const backfill = await backfillServerLocations({ limit: 50, concurrency: 3 });
+                if (backfill.errors.length > 0) {
+                    results.errors.push(...backfill.errors.slice(0, 10));
+                }
+            } catch (e) {
+                results.errors.push(`location-backfill: ${(e as Error).message}`);
+            }
+        }
 
         const [unassigned, orphaned, manualCount] = await Promise.all([
             Server.countDocuments({ ownerId: null, providerDeletedAt: null }),

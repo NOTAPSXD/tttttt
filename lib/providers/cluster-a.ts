@@ -38,7 +38,15 @@ interface VFServer {
     os?: string;
     template?: { name?: string };
     createdAt?: string;
-    node?: { location?: { city?: string; country?: string } } | null;
+    node?: {
+        location?: {
+            city?: string;
+            country?: string;
+            countryCode?: string;
+            country_code?: string;
+            region?: string;
+        };
+    } | null;
 }
 
 const parseGb = (value: string | undefined | null): number | null => {
@@ -203,6 +211,10 @@ export class ClusterAAdapter implements ProviderAdapter {
             cpu: s.cpu ?? null,
             state: s.state ? { status: String(s.state.status || ''), running: !!s.state.running } : null,
             ip: s.network?.primary?.ipv4?.[0]?.address ?? null,
+            city: s.node?.location?.city ?? null,
+            country: s.node?.location?.country ?? null,
+            countryCode: s.node?.location?.countryCode ?? s.node?.location?.country_code ?? null,
+            region: s.node?.location?.region ?? null,
         }));
     }
 

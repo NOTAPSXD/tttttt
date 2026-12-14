@@ -26,6 +26,10 @@ export interface ProviderServerSummary {
     cpu: string | null;
     state: { status: string; running: boolean } | null;
     ip: string | null;
+    city?: string | null;
+    country?: string | null;
+    countryCode?: string | null;
+    region?: string | null;
 }
 
 /** Normalized detail, safe to render to clients (no provider credentials). */

@@ -59,6 +59,9 @@ export interface ClientServer {
     ip: string | null;
     location: string | null;
     locationFlag: string;
+    countryCode?: string | null;
+    region?: string | null;
+    locationSource?: string | null;
     status: ServerStatusLabel;
     tone: ServerTone;
     suspended: boolean;
@@ -153,34 +156,83 @@ const COUNTRY_ALIASES: Record<string, string> = {
     PORTUGAL: "PT", ROMANIA: "RO", BULGARIA: "BG", "CZECH REPUBLIC": "CZ",
 };
 
-export function flagForCountry(country?: string | null, ip?: string | null): string {
-    if (country) {
-        const upper = country.trim().toUpperCase();
-        if (FLAG_BY_COUNTRY[upper]) return FLAG_BY_COUNTRY[upper];
-        const alias = COUNTRY_ALIASES[upper];
-        if (alias && FLAG_BY_COUNTRY[alias]) return FLAG_BY_COUNTRY[alias];
-        if (/^[A-Z]{2}$/.test(upper)) {
-            return String.fromCodePoint(...[...upper].map((c) => 127397 + c.charCodeAt(0)));
-        }
-    }
-    if (ip) {
-        if (ip.startsWith("77.67.")) return "🇺🇸";
-        if (ip.startsWith("89.106.")) return "🇩🇪";
-        if (ip.startsWith("82.41.")) return "🇬🇧";
-    }
-    return "🇺🇸";
+/**
+ * Location is never guessed. Unknown stays empty and the UI renders
+ * "Not reported" instead of inventing a city/country.
+ */
+export interface ServerLocation {
+    city: string | null;
+    country: string | null;
+    countryCode: string | null;
+    region: string | null;
+    /** provider | database | geoip | unknown */
+    source: string;
 }
 
-export function locationLabel(city?: string | null, country?: string | null, ip?: string | null): string {
-    if (city || country) {
-        return [city, country].filter(Boolean).join(", ");
-    }
-    if (ip) {
-        if (ip.startsWith("77.67.1") || ip.startsWith("77.67.")) return "Miami, Florida (FLM)";
-        if (ip.startsWith("89.106.84") || ip.startsWith("89.106.")) return "Frankfurt, Germany (FRA)";
-        if (ip.startsWith("82.41.64") || ip.startsWith("82.41.")) return "London, United Kingdom (LON)";
-    }
-    return "Miami, Florida (FLM)";
+export function resolveCountryCode(country?: string | null): string | null {
+    if (!country) return null;
+    const upper = country.trim().toUpperCase();
+    if (/^[A-Z]{2}$/.test(upper)) return upper;
+    return COUNTRY_ALIASES[upper] ?? null;
+}
+
+export function flagForCountry(country?: string | null, ip?: string | null): string {
+    // `ip` is only kept for backwards compatibility with existing callers;
+    // flags must come from an actual resolved country, never from an IP guess.
+    void ip;
+    if (!country) return "";
+    const code = resolveCountryCode(country);
+    if (!code) return "";
+    if (FLAG_BY_COUNTRY[code]) return FLAG_BY_COUNTRY[code];
+    return String.fromCodePoint(...[...code].map((c) => 127397 + c.charCodeAt(0)));
+}
+
+export function locationLabel(city?: string | null, country?: string | null, _ip?: string | null): string {
+    return [city, country].filter(Boolean).join(", ");
+}
+
+export function formatLocation(location?: Partial<ServerLocation> | null, fallback = "Not reported"): string {
+    if (!location) return fallback;
+    return locationLabel(location.city, location.country) || fallback;
+}
+
+/**
+ * Extract a location from an upstream provider payload. Handles both the
+ * normalized UI shape and the common raw vendor shapes (node.location, etc.).
+ */
+export function extractProviderLocation(raw?: Record<string, any> | null): ServerLocation | null {
+    if (!raw) return null;
+
+    const node = raw.node && typeof raw.node === "object" ? raw.node : null;
+    const nodeLocation = node?.location && typeof node.location === "object" ? node.location : node;
+    const rawLocation = raw.location && typeof raw.location === "object" ? raw.location : null;
+
+    const city = cleanText(rawLocation?.city ?? nodeLocation?.city ?? raw.city);
+    const country = cleanText(rawLocation?.country ?? nodeLocation?.country ?? raw.country);
+    const countryCode = cleanText(
+        rawLocation?.countryCode ??
+        rawLocation?.country_code ??
+        nodeLocation?.countryCode ??
+        nodeLocation?.country_code ??
+        raw.countryCode ??
+        raw.country_code
+    );
+    const region = cleanText(rawLocation?.region ?? nodeLocation?.region ?? raw.region);
+
+    if (!city && !country && !countryCode) return null;
+    return {
+        city,
+        country,
+        countryCode: countryCode ? countryCode.toUpperCase() : resolveCountryCode(country),
+        region,
+        source: "provider",
+    };
+}
+
+function cleanText(value: unknown): string | null {
+    if (typeof value !== "string") return null;
+    const trimmed = value.trim();
+    return trimmed.length > 0 ? trimmed : null;
 }
 
 // ── Numeric parsing helpers ──────────────────────────────────

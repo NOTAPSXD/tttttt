@@ -6,6 +6,7 @@ import { getAdapterForServer } from "@/lib/providers";
 import { isAdmin } from "@/lib/permissions";
 import { redirect, notFound } from "next/navigation";
 import ServerControl from "@/app/components/ServerControl";
+import { resolveAndPersistServerLocation } from "@/lib/location";
 import { Shield, ChevronLeft } from "lucide-react";
 import Link from "next/link";
 import { StatusBadge } from "@/app/components/ui/badge";
@@ -104,6 +105,9 @@ export default async function AdminVPSDetailPage({ params }: { params: Promise<{
     }
 
     const initialData = { ...vfDetails, name: server.name };
+    // Resolve the datacenter from the provider payload, the stored record, or
+    // an IP lookup, and persist it so it is available everywhere else.
+    const initialLocation = await resolveAndPersistServerLocation(server, vfDetails);
 
     return (
         <div className="space-y-4">
@@ -137,7 +141,7 @@ export default async function AdminVPSDetailPage({ params }: { params: Promise<{
                 </div>
             </div>
 
-            <ServerControl initialVfData={initialData} serverId={server.id} />
+            <ServerControl initialVfData={initialData} serverId={server.id} initialLocation={initialLocation} />
         </div>
     );
 }
