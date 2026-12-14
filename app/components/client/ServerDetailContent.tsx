@@ -447,7 +447,6 @@ export default function ServerDetailContent({
         };
         setTelemetry([buildPoint(snapshot, now, null, null)]);
         // Seed once from the server-rendered payload.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     useEffect(() => {
