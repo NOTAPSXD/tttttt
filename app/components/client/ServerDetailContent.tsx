@@ -144,10 +144,45 @@ function CopyableIp({ value }: { value: string }) {
     );
 }
 
+/**
+ * Normalise a CPU core count from every shape the providers hand us:
+ * `4`, `"4"`, `"4 Cores"`, `"4 vCPU"`, `"8 Cores / 16 Threads"` or
+ * `{ cores: 4 }`. The previous implementation only matched the literal
+ * word "core", so the already-normalised numeric `cpuCores` (e.g. `4`)
+ * never matched and every instance rendered the fallback of 1.
+ */
 function parseCpuCoresSafe(raw: unknown, fallback: number): number {
-    const s = String(raw ?? "");
-    const m = s.match(/(\d+)\s*core/i);
-    return m ? parseInt(m[1], 10) : fallback;
+    const direct = Number(raw);
+    if (Number.isFinite(direct) && direct > 0) return Math.round(direct);
+
+    if (raw && typeof raw === "object") {
+        const obj = raw as Record<string, unknown>;
+        return parseCpuCoresSafe(
+            obj.cores ?? obj.coreCount ?? obj.vcpu ?? obj.count ?? obj.cpu_count,
+            fallback,
+        );
+    }
+
+    const match = String(raw ?? "").match(/(\d+)\s*(?:v?cpu|cores?)/i);
+    if (match) {
+        const parsed = parseInt(match[1], 10);
+        if (parsed > 0) return parsed;
+    }
+    return fallback;
+}
+
+/**
+ * Providers report memory usage either as an absolute amount (`"1.5 GB"`,
+ * `"512 MB"`, `4096`) or as a percentage of the plan (`"12 %"`). Convert
+ * both to megabytes so the card never renders `12 MB` for `12 %`.
+ */
+function resolveMemoryUsedMb(raw: unknown, totalMb: number): number {
+    if (raw == null || raw === "") return 0;
+    const str = String(raw).toUpperCase();
+    const num = parseFloat(str);
+    if (!Number.isFinite(num) || num < 0) return 0;
+    if (str.includes("%")) return totalMb > 0 ? Math.round((num / 100) * totalMb) : 0;
+    return parseMemUsedMb(str);
 }
 
 function formatTimeLabel(date: Date): string {
@@ -268,11 +303,19 @@ export default function ServerDetailContent({
                 ? "suspended"
                 : "pending";
 
-    // Telemetry parsing
+    // Telemetry parsing. Providers expose live usage on `state`
+    // (VirtFusion: `state.cpu` = "3.2 %", `state.memory` = "1.2 GB" or "12 %").
+    // `stats` is kept as a secondary shape for upstreams that do use it.
+    const liveState = (vfData?.state as Record<string, any> | undefined) || {};
     const liveStats = (vfData?.stats as Record<string, any> | undefined) || {};
-    const cpuPct = clampPercent(parseCpuPercent(liveStats.cpu ?? vfData?.cpuUsage));
+    const cpuPct = clampPercent(
+        parseCpuPercent(liveState.cpu ?? liveStats.cpu ?? vfData?.cpuUsage),
+    );
     const memTotalMb = parseMemoryMb(vfData?.memory ?? initial.memoryTotalMb);
-    const memUsedMb = parseMemUsedMb(liveStats.memory ?? vfData?.memoryUsed ?? 0);
+    const memUsedMb = resolveMemoryUsedMb(
+        liveState.memory ?? liveStats.memory ?? vfData?.memoryUsed,
+        memTotalMb,
+    );
     const memPct = memTotalMb > 0 ? clampPercent((memUsedMb / memTotalMb) * 100) : 0;
     const memTotalGb = memTotalMb / 1024;
     const memUsedGb = memUsedMb / 1024;
@@ -306,10 +349,16 @@ export default function ServerDetailContent({
         if (!polled) return;
         const now = Date.now();
         const elapsedSec = Math.max(1, (now - prevNetRef.current.ts) / 1000);
+        const pState = (polled?.state as Record<string, any> | undefined) || {};
         const pStats = (polled?.stats as Record<string, any> | undefined) || {};
-        const pCpu = clampPercent(parseCpuPercent(pStats.cpu ?? polled?.cpuUsage));
+        const pCpu = clampPercent(
+            parseCpuPercent(pState.cpu ?? pStats.cpu ?? polled?.cpuUsage),
+        );
         const pMemTotal = parseMemoryMb(polled?.memory ?? initial.memoryTotalMb);
-        const pMemUsed = parseMemUsedMb(pStats.memory ?? polled?.memoryUsed ?? 0);
+        const pMemUsed = resolveMemoryUsedMb(
+            pState.memory ?? pStats.memory ?? polled?.memoryUsed,
+            pMemTotal,
+        );
         const pMemPct = pMemTotal > 0 ? clampPercent((pMemUsed / pMemTotal) * 100) : 0;
 
         const nextRx = Number(polled?.state?.network?.primary?.traffic?.rx || 0);
@@ -338,8 +387,21 @@ export default function ServerDetailContent({
         "";
     const ipv6 = vfData?.network?.primary?.ipv6?.[0]?.address || vfData?.ipv6 || "";
     const loc = locationLabel(initial.location);
-    const cores = parseCpuCoresSafe(initial.cpuCores, 1);
-    const cpuModel = vfData?.cpu?.model || vfData?.host?.cpu || "vCPU Processor";
+    const cores = parseCpuCoresSafe(
+        initial.cpuCores > 0 ? initial.cpuCores : vfData?.cpu,
+        1,
+    );
+    const rawCpu = vfData?.cpu;
+    const cpuModel =
+        (rawCpu && typeof rawCpu === "object"
+            ? String(
+                  (rawCpu as Record<string, unknown>).model ??
+                      (rawCpu as Record<string, unknown>).name ??
+                      "",
+              ).trim()
+            : "") ||
+        String(vfData?.host?.cpu ?? vfData?.cpuModel ?? "").trim() ||
+        null;
     const osLabel = vfData?.os?.name || vfData?.osName || initial.os.label;
     const osKernel = vfData?.os?.kernel || vfData?.kernel || "Linux";
     const loader =
@@ -348,7 +410,12 @@ export default function ServerDetailContent({
                 ? "UEFI"
                 : "BIOS"
             : "BIOS";
-    const systemNode = vfData?.hypervisor?.name || vfData?.node || serverId.slice(-6).toUpperCase();
+    const systemNode =
+        vfData?.node?.name ||
+        vfData?.hypervisor?.name ||
+        vfData?.nodeName ||
+        vfData?.hypervisorHostname ||
+        null;
 
     const executePower = async (pAction: PowerAction) => {
         setAction(pAction);
@@ -622,7 +689,8 @@ export default function ServerDetailContent({
                                         </div>
                                         <Progress value={cpuPct} className="mt-2.5 h-1.5" />
                                         <p className="mt-2 truncate text-xs text-muted-foreground">
-                                            {cores} vCPU · {cpuModel}
+                                            {cores} vCPU
+                                            {cpuModel ? ` · ${cpuModel}` : ""}
                                         </p>
                                     </div>
 
@@ -690,7 +758,7 @@ export default function ServerDetailContent({
                                         </div>
                                         <div className="flex items-center justify-between py-2.5 text-xs">
                                             <span className="text-muted-foreground">Compute Node</span>
-                                            <span className="font-mono font-medium text-foreground">{systemNode}</span>
+                                            <span className="font-mono font-medium text-foreground">{systemNode || "—"}</span>
                                         </div>
                                         <div className="flex items-center justify-between py-2.5 text-xs">
                                             <span className="text-muted-foreground">Provisioned</span>
