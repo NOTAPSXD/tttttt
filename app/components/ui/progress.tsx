@@ -1,3 +1,7 @@
+"use client";
+
+import * as React from "react";
+import { Progress as ProgressPrimitive } from "radix-ui";
 import { cn } from "@/app/components/ui/cn";
 import { clampPercent } from "@/lib/clientserver";
 
@@ -52,5 +56,32 @@ export function ResourceBar({
         </div>
     );
 }
+
+export const Progress = React.forwardRef<
+    React.ComponentRef<typeof ProgressPrimitive.Root>,
+    React.ComponentPropsWithoutRef<typeof ProgressPrimitive.Root> & {
+        indicatorClassName?: string;
+    }
+>(({ className, value, indicatorClassName, ...props }, ref) => (
+    <ProgressPrimitive.Root
+        ref={ref}
+        data-slot="progress"
+        className={cn(
+            "relative h-2 w-full overflow-hidden rounded-full bg-surface-sunken",
+            className,
+        )}
+        {...props}
+    >
+        <ProgressPrimitive.Indicator
+            data-slot="progress-indicator"
+            className={cn(
+                "h-full w-full flex-1 bg-primary transition-all duration-300",
+                indicatorClassName,
+            )}
+            style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
+        />
+    </ProgressPrimitive.Root>
+));
+Progress.displayName = ProgressPrimitive.Root.displayName;
 
 export default ResourceBar;

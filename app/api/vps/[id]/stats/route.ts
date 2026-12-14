@@ -17,7 +17,9 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const admin = isAdmin(String(session.user.role));
     const query = admin ? { _id: id } : { _id: id, ownerId: session.user.id };
 
-    const server: any = await Server.findOne(query);
+    const server: any = await Server.findOne(query)
+        .select("_id providerServerId providerType name hostname ram cpu ip")
+        .lean();
     if (!server) return new NextResponse("Not Found", { status: 404 });
 
     const adapter = getAdapterForServer(server);
@@ -27,6 +29,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         // reading network/state shapes unchanged; manual hosts fall back to
         // a synthesized payload from the DB record + health state.
         const raw = await adapter.getUpstream(server.providerServerId);
+        if (raw) {
+            return NextResponse.json(raw);
+        }
+
         const state = await adapter.getState(server.providerServerId);
 
         if (raw) {

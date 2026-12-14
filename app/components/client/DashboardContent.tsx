@@ -105,85 +105,90 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
             </div>
 
             {/* Segmented Recent | Bookmarked Tabs + Server Cards */}
-            <section aria-label="Servers" className="space-y-4">
-                <div
-                    className="grid grid-cols-2 overflow-hidden rounded-md border border-border bg-surface"
-                    role="tablist"
-                    aria-label="Server filter"
-                >
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={tab === "recent"}
-                        onClick={() => setTab("recent")}
-                        className={cn(
-                            "py-3 text-center text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                            tab === "recent"
-                                ? "bg-[#1558a6] text-white"
-                                : "text-foreground hover:bg-surface-hover",
-                        )}
+            <section aria-label="Servers" className="rounded-xl border border-border bg-sidebar p-1.5 sm:p-2.5">
+                <div className="space-y-4 rounded-xl bg-background p-4 shadow-sm sm:p-5">
+                    <div
+                        className="grid grid-cols-2 overflow-hidden rounded-md border border-border bg-surface-sunken"
+                        role="tablist"
+                        aria-label="Server filter"
                     >
-                        Recent
-                    </button>
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={tab === "bookmarked"}
-                        onClick={() => setTab("bookmarked")}
-                        className={cn(
-                            "border-l border-border py-3 text-center text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                            tab === "bookmarked"
-                                ? "bg-[#1558a6] text-white"
-                                : "text-foreground hover:bg-surface-hover",
-                        )}
-                    >
-                        Bookmarked
-                    </button>
-                </div>
-
-                {visibleServers.length === 0 ? (
-                    <EmptyState
-                        icon={
-                            tab === "bookmarked" ? (
-                                <Bookmark className="h-5 w-5" />
-                            ) : (
-                                <ServerIcon className="h-5 w-5" />
-                            )
-                        }
-                        title={
-                            tab === "bookmarked"
-                                ? "No bookmarked servers"
-                                : "No servers yet"
-                        }
-                        description={
-                            tab === "bookmarked"
-                                ? "Click the bookmark icon on any server card to pin it here."
-                                : "You don't have any servers provisioned yet."
-                        }
-                    />
-                ) : (
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-                        {visibleServers.map((server) => (
-                            <ServerCard
-                                key={server.id}
-                                server={server}
-                                variant="compact"
-                                onBookmark={toggleBookmark}
-                            />
-                        ))}
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={tab === "recent"}
+                            onClick={() => setTab("recent")}
+                            className={cn(
+                                "py-2.5 text-center text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                                tab === "recent"
+                                    ? "bg-[#1558a6] text-white"
+                                    : "text-foreground hover:bg-surface-hover",
+                            )}
+                        >
+                            Recent
+                        </button>
+                        <button
+                            type="button"
+                            role="tab"
+                            aria-selected={tab === "bookmarked"}
+                            onClick={() => setTab("bookmarked")}
+                            className={cn(
+                                "border-l border-border py-2.5 text-center text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                                tab === "bookmarked"
+                                    ? "bg-[#1558a6] text-white"
+                                    : "text-foreground hover:bg-surface-hover",
+                            )}
+                        >
+                            Bookmarked
+                        </button>
                     </div>
-                )}
+
+                    {visibleServers.length === 0 ? (
+                        <EmptyState
+                            icon={
+                                tab === "bookmarked" ? (
+                                    <Bookmark className="h-5 w-5" />
+                                ) : (
+                                    <ServerIcon className="h-5 w-5" />
+                                )
+                            }
+                            title={
+                                tab === "bookmarked"
+                                    ? "No bookmarked servers"
+                                    : "No servers yet"
+                            }
+                            description={
+                                tab === "bookmarked"
+                                    ? "Click the bookmark icon on any server card to pin it here."
+                                    : "You don't have any servers provisioned yet."
+                            }
+                        />
+                    ) : (
+                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                            {visibleServers.map((server) => (
+                                <ServerCard
+                                    key={server.id}
+                                    server={server}
+                                    variant="compact"
+                                    onBookmark={toggleBookmark}
+                                    onActionComplete={() => refresh()}
+                                />
+                            ))}
+                        </div>
+                    )}
+                </div>
             </section>
 
             {/* Recently Completed Tasks */}
-            <div className="pt-2">
-                <TaskTable
-                    tasks={tasks}
-                    showServer
-                    limit={6}
-                    title="Recently Completed Tasks"
-                    emptyText="No recently completed tasks."
-                />
+            <div className="rounded-xl border border-border bg-sidebar p-1.5 sm:p-2.5">
+                <div className="rounded-xl bg-background p-4 shadow-sm sm:p-5">
+                    <TaskTable
+                        tasks={tasks}
+                        showServer
+                        limit={6}
+                        title="Recently Completed Tasks"
+                        emptyText="No recently completed tasks."
+                    />
+                </div>
             </div>
 
             {/* Clean Footer */}

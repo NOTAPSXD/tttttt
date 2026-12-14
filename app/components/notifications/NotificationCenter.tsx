@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Bell, CheckCheck } from "lucide-react";
 import { useNotifications } from "@/app/contexts/NotificationContext";
@@ -54,8 +55,8 @@ export default function NotificationCenter() {
                 type="button"
                 onClick={() => setOpen((prev) => !prev)}
                 className={cn(
-                    "relative flex h-9 w-9 items-center justify-center rounded-sm border border-border bg-surface text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                    open && "bg-surface-hover border-border-strong text-foreground"
+                    "relative flex h-8 w-8 items-center justify-center rounded-sm border border-border bg-surface-sunken text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                    open && "border-border-strong bg-surface-hover text-foreground"
                 )}
                 aria-label={`Notifications${unreadCount > 0 ? `, ${unreadCount} unread` : ""}`}
                 aria-expanded={open}
@@ -74,7 +75,7 @@ export default function NotificationCenter() {
 
             {open && (
                 <div
-                    className="absolute right-0 top-full z-50 mt-2 w-[340px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border border-border-strong bg-surface-elevated shadow-sm"
+                    className="absolute right-0 top-full z-50 mt-2 w-[340px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border border-border-strong bg-surface-elevated shadow-lg"
                     role="dialog"
                     aria-label="Notifications list"
                 >
@@ -168,6 +169,17 @@ export default function NotificationCenter() {
                                 </button>
                             ))
                         )}
+                    </div>
+
+                    {/* Footer */}
+                    <div className="border-t border-border bg-surface-sunken px-4 py-2 text-center">
+                        <Link
+                            href="/client/notifications"
+                            onClick={() => setOpen(false)}
+                            className="text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+                        >
+                            View all notifications
+                        </Link>
                     </div>
                 </div>
             )}

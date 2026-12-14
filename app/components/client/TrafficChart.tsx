@@ -56,7 +56,7 @@ export function TrafficChart({ traffic, samples = [] }: TrafficChartProps) {
     }, [samples]);
 
     return (
-        <div className="relative overflow-hidden rounded-lg border border-border bg-surface p-5">
+        <div className="relative overflow-hidden rounded-xl border border-border bg-card p-5">
             {/* Subtle vertical bar chart background */}
             <div
                 className="pointer-events-none absolute inset-x-0 bottom-0 flex h-32 items-end justify-between gap-1 px-2 opacity-55"

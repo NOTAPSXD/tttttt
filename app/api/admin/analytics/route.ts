@@ -4,6 +4,9 @@ import { authOptions } from "@/lib/auth";
 import { connectDB, User, Server, AuditLog } from "@/lib/db";
 import { isAdmin } from "@/lib/permissions";
 
+const ANALYTICS_TTL_MS = 30_000;
+let analyticsCache: { data: unknown; ts: number } | null = null;
+
 export async function GET(request: NextRequest) {
     try {
         const session = await getServerSession(authOptions);
@@ -11,12 +14,37 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
         }
 
+        const forceFresh = request.nextUrl.searchParams.get("fresh") === "true";
+        if (!forceFresh && analyticsCache && Date.now() - analyticsCache.ts < ANALYTICS_TTL_MS) {
+            return NextResponse.json(analyticsCache.data);
+        }
+
         await connectDB();
 
         const today = new Date();
+        const since = new Date(today);
+        since.setDate(since.getDate() - 6);
+        since.setHours(0, 0, 0, 0);
+
+        const [allUsers, serverDocs, serverDistribution, auditBuckets] = await Promise.all([
+            User.find({}, "createdAt role").sort({ createdAt: 1 }).lean(),
+            Server.find({ providerDeletedAt: null }, "status suspended").lean(),
+            Server.aggregate<{ _id: string; count: number }>([
+                { $match: { providerDeletedAt: null } },
+                { $group: { _id: "$status", count: { $sum: 1 } } },
+            ]),
+            AuditLog.aggregate<{ _id: string; count: number }>([
+                { $match: { ts: { $gte: since } } },
+                {
+                    $group: {
+                        _id: { $dateToString: { format: "%Y-%m-%d", date: "$ts" } },
+                        count: { $sum: 1 },
+                    },
+                },
+            ]),
+        ]);
 
         // ── Users ─────────────────────────────────────────────────────────
-        const allUsers = await User.find({}, "createdAt role").sort({ createdAt: 1 }).lean();
         const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
         const userGrowth = [];
 
@@ -28,14 +56,6 @@ export async function GET(request: NextRequest) {
         }
 
         // ── Servers (owned by this panel, not fabricated) ─────────────────
-        const [serverDocs, serverDistribution] = await Promise.all([
-            Server.find({ providerDeletedAt: null }, "name status suspended ownerId createdAt providerType").lean(),
-            Server.aggregate<{ _id: string; count: number }>([
-                { $match: { providerDeletedAt: null } },
-                { $group: { _id: "$status", count: { $sum: 1 } } },
-            ]),
-        ]);
-
         const serverUsage = [
             { name: "Running", value: 0 },
             { name: "Stopped", value: 0 },
@@ -51,19 +71,6 @@ export async function GET(request: NextRequest) {
         }
 
         // ── Activity (last 7 days) from real audit logs ───────────────────
-        const since = new Date(today);
-        since.setDate(since.getDate() - 6);
-        since.setHours(0, 0, 0, 0);
-
-        const auditBuckets = await AuditLog.aggregate<{ _id: string; count: number }>([
-            { $match: { createdAt: { $gte: since } } },
-            {
-                $group: {
-                    _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
-                    count: { $sum: 1 },
-                },
-            },
-        ]);
         const auditByDay = new Map(auditBuckets.map((r) => [r._id, r.count]));
 
         const activityTrend = [];
@@ -89,7 +96,7 @@ export async function GET(request: NextRequest) {
         const suspendedServers = serverDocs.filter((s: any) => s.suspended).length;
         const uptime = totalServers > 0 ? ((runningServers / totalServers) * 100).toFixed(1) : "0.0";
 
-        return NextResponse.json({
+        const payload = {
             userGrowth,
             serverUsage,
             activityTrend,
@@ -102,7 +109,9 @@ export async function GET(request: NextRequest) {
                 suspendedServers,
                 uptime: `${uptime}%`,
             },
-        });
+        };
+        analyticsCache = { data: payload, ts: Date.now() };
+        return NextResponse.json(payload);
     } catch (error) {
         console.error("Analytics error:", error);
         return NextResponse.json({ error: "Failed to fetch analytics" }, { status: 500 });

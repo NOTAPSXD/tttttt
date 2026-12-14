@@ -3,29 +3,40 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
+import { signOut } from "next-auth/react";
 import {
-    LayoutDashboard,
-    FileText,
-    Settings,
-    Menu,
-    X,
-    Mail,
+    Activity,
     BarChart3,
-    Users,
-    ArrowLeftRight,
-    Server,
-    Terminal,
-    Cloud,
     Bell,
+    Cloud,
+    FileText,
+    KeyRound,
+    Layers,
+    LayoutDashboard,
+    LogOut,
+    Mail,
+    Megaphone,
+    Menu,
+    PanelLeftClose,
+    PanelLeftOpen,
+    Server,
+    Settings,
+    Shield,
+    Terminal,
+    Users,
+    X,
     type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/app/components/ui/cn";
 import { BrandWordmark } from "@/app/components/BrandLogo";
 
+const COLLAPSE_STORAGE_KEY = "cratehost_sidebar_collapsed";
+
 interface NavItem {
     name: string;
     icon: LucideIcon;
     href: string;
+    matchPrefix?: string[];
 }
 
 interface NavSection {
@@ -33,58 +44,57 @@ interface NavSection {
     items: NavItem[];
 }
 
-const clientSections: NavSection[] = [
-    {
-        label: "OVERVIEW",
-        items: [
-            { name: "Dashboard", icon: LayoutDashboard, href: "/client" },
-        ],
-    },
-    {
-        label: "INFRASTRUCTURE",
-        items: [
-            { name: "Servers", icon: Server, href: "/client/servers" },
-        ],
-    },
-    {
-        label: "ACCOUNT",
-        items: [
-            { name: "Notifications", icon: Bell, href: "/client/notifications" },
-            { name: "Settings", icon: Settings, href: "/client/settings" },
-        ],
-    },
-];
+const computeSections: NavSection = {
+    label: "Compute & Cloud",
+    items: [
+        { name: "Overview", icon: LayoutDashboard, href: "/client" },
+        {
+            name: "Instances",
+            icon: Server,
+            href: "/client/servers",
+            matchPrefix: ["/client/vps"],
+        },
+        { name: "SSH Keys & Cloud-Init", icon: KeyRound, href: "/client/ssh-keys" },
+        { name: "Notifications", icon: Bell, href: "/client/notifications" },
+        { name: "Settings", icon: Settings, href: "/client/settings" },
+    ],
+};
 
-const adminSections: NavSection[] = [
-    {
-        label: "OVERVIEW",
-        items: [
-            { name: "Overview", icon: LayoutDashboard, href: "/admin" },
-            { name: "Analytics", icon: BarChart3, href: "/admin/analytics" },
-        ],
-    },
-    {
-        label: "INFRASTRUCTURE",
-        items: [
-            { name: "Cluster A", icon: Server, href: "/admin/cluster-a" },
-            { name: "Cluster B", icon: Cloud, href: "/admin/cluster-b" },
-            { name: "Console", icon: Terminal, href: "/admin/console" },
-        ],
-    },
-    {
-        label: "ADMINISTRATION",
-        items: [
-            { name: "Users", icon: Users, href: "/admin/users" },
-            { name: "Send Mail", icon: Mail, href: "/admin/mail/send" },
-            { name: "Mail Logs", icon: FileText, href: "/admin/mail/logs" },
-        ],
-    },
-];
+const adminSection: NavSection = {
+    label: "Administration",
+    items: [
+        { name: "Admin Overview", icon: Shield, href: "/admin" },
+        { name: "Cluster A", icon: Server, href: "/admin/cluster-a" },
+        { name: "Cluster B", icon: Cloud, href: "/admin/cluster-b" },
+        { name: "Offerings", icon: Layers, href: "/admin/offerings" },
+        { name: "Users & Quotas", icon: Users, href: "/admin/users" },
+        { name: "Events & Audit", icon: Activity, href: "/admin/events" },
+        { name: "Analytics", icon: BarChart3, href: "/admin/analytics" },
+        { name: "Announcements", icon: Megaphone, href: "/admin/announcements" },
+        { name: "Send Mail", icon: Mail, href: "/admin/mail/send" },
+        { name: "Mail Logs", icon: FileText, href: "/admin/mail/logs" },
+        { name: "DB Console", icon: Terminal, href: "/admin/console" },
+    ],
+};
 
-function formatRoleLabel(role?: string): string {
+function formatRoleLabel(role?: string | null): string {
     if (role === "SUPER_ADMIN") return "Super Admin";
     if (role === "ADMIN") return "Admin";
+    if (role === "SUPPORT") return "Support";
     return "Client";
+}
+
+function isRouteActive(pathname: string, route: NavItem): boolean {
+    if (pathname === route.href) return true;
+    if (route.href !== "/client" && route.href !== "/admin") {
+        if (pathname.startsWith(`${route.href}/`)) return true;
+    }
+    if (route.matchPrefix) {
+        return route.matchPrefix.some(
+            (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`)
+        );
+    }
+    return false;
 }
 
 interface SidebarProps {
@@ -95,14 +105,57 @@ interface SidebarProps {
     } | null;
     mobileOpen?: boolean;
     onMobileClose?: () => void;
+    collapsed?: boolean;
+    onToggleCollapse?: () => void;
 }
 
-export default function Sidebar({ user, mobileOpen, onMobileClose }: SidebarProps) {
+export default function Sidebar({
+    user,
+    mobileOpen,
+    onMobileClose,
+    collapsed: controlledCollapsed,
+    onToggleCollapse,
+}: SidebarProps) {
     const pathname = usePathname();
-    const isAdmin = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
+    const isStaff =
+        user?.role === "ADMIN" ||
+        user?.role === "SUPER_ADMIN" ||
+        user?.role === "SUPPORT";
     const isAdminPath = pathname.startsWith("/admin");
-    const ctx = isAdminPath ? "ADMIN" : "CLIENT";
-    const sections = ctx === "ADMIN" ? adminSections : clientSections;
+
+    const sections: NavSection[] = isStaff
+        ? [computeSections, adminSection]
+        : [computeSections];
+
+    const [internalCollapsed, setInternalCollapsed] = useState(false);
+    const isCollapsedControlled = typeof controlledCollapsed === "boolean";
+    const collapsed = isCollapsedControlled ? controlledCollapsed : internalCollapsed;
+
+    useEffect(() => {
+        if (isCollapsedControlled) return;
+        try {
+            const stored = window.localStorage.getItem(COLLAPSE_STORAGE_KEY);
+            if (stored === "true") setInternalCollapsed(true);
+        } catch {
+            // Ignore storage errors
+        }
+    }, [isCollapsedControlled]);
+
+    const handleToggleCollapse = () => {
+        if (onToggleCollapse) {
+            onToggleCollapse();
+            return;
+        }
+        setInternalCollapsed((prev) => {
+            const next = !prev;
+            try {
+                window.localStorage.setItem(COLLAPSE_STORAGE_KEY, String(next));
+            } catch {
+                // Ignore storage errors
+            }
+            return next;
+        });
+    };
 
     const [internalOpen, setInternalOpen] = useState(false);
     const isControlled = typeof mobileOpen === "boolean";
@@ -138,95 +191,110 @@ export default function Sidebar({ user, mobileOpen, onMobileClose }: SidebarProp
         };
     }, [open]);
 
-    const SidebarContent = ({ isMobile }: { isMobile?: boolean }) => (
+    const SidebarContent = ({
+        isMobile,
+        isIconCollapsed,
+    }: {
+        isMobile?: boolean;
+        isIconCollapsed?: boolean;
+    }) => (
         <div
             className={cn(
                 "flex h-full flex-col bg-surface text-foreground",
-                isMobile ? "w-full" : "w-[240px]"
+                isMobile ? "w-full" : "w-full"
             )}
         >
             {/* Brand Header */}
-            <div className="flex h-14 shrink-0 items-center justify-between border-b border-border px-4">
+            <div
+                className={cn(
+                    "flex h-14 shrink-0 items-center border-b border-border",
+                    isIconCollapsed ? "justify-center px-2" : "justify-between px-3.5"
+                )}
+            >
                 <Link
-                    href={ctx === "ADMIN" ? "/admin" : "/client"}
-                    className="flex min-w-0 items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-sm"
+                    href={isAdminPath ? "/admin" : "/client"}
+                    className="flex min-w-0 items-center gap-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     aria-label="CrateHost home"
+                    title="CrateHost"
                 >
-                    <BrandWordmark />
-                    <span className="sr-only">
-                        {ctx === "ADMIN" ? "Admin Panel" : "Client Portal"}
-                    </span>
+                    <BrandWordmark collapsed={isIconCollapsed} />
                 </Link>
 
-                <div className="flex items-center gap-1.5">
-                    <span className="rounded-sm bg-surface-sunken px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-subtle-foreground border border-border">
-                        {ctx === "ADMIN" ? "Admin" : "Cloud"}
-                    </span>
-
-                    {isMobile && (
-                        <button
-                            type="button"
-                            onClick={closeDrawer}
-                            className="ml-1 flex h-8 w-8 items-center justify-center rounded-sm text-muted-foreground hover:bg-surface-hover hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                            aria-label="Close navigation menu"
-                        >
-                            <X className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                    )}
-                </div>
+                {!isIconCollapsed && (
+                    <div className="flex items-center gap-1.5">
+                        {isMobile ? (
+                            <button
+                                type="button"
+                                onClick={closeDrawer}
+                                className="flex h-8 w-8 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                aria-label="Close navigation menu"
+                            >
+                                <X className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={handleToggleCollapse}
+                                className="flex h-7 w-7 items-center justify-center rounded-sm text-subtle-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                aria-label="Collapse sidebar"
+                                title="Collapse sidebar"
+                            >
+                                <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
+                            </button>
+                        )}
+                    </div>
+                )}
             </div>
 
             {/* Navigation */}
             <nav
-                className="flex flex-1 flex-col gap-4 overflow-y-auto px-3 py-4"
+                className={cn(
+                    "flex flex-1 flex-col gap-4 overflow-y-auto py-3",
+                    isIconCollapsed ? "px-2" : "px-2.5"
+                )}
                 aria-label="Sidebar Navigation"
             >
-                {isAdmin && (
-                    <Link
-                        href={ctx === "ADMIN" ? "/client" : "/admin"}
-                        onClick={closeDrawer}
-                        className="flex h-8 items-center justify-between gap-2 rounded-sm border border-border bg-surface-sunken px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                    >
-                        <span className="flex items-center gap-2 truncate">
-                            <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
-                            <span className="truncate">
-                                {ctx === "ADMIN" ? "Switch to Client" : "Switch to Admin"}
-                            </span>
-                        </span>
-                    </Link>
-                )}
-
-                {sections.map((section) => (
-                    <div key={section.label} className="flex flex-col gap-1">
-                        <div className="px-2.5 pb-1">
-                            <span className="text-[11px] font-medium uppercase tracking-wider text-subtle-foreground">
-                                {section.label}
-                            </span>
-                        </div>
+                {sections.map((section, idx) => (
+                    <div key={section.label} className="flex flex-col gap-0.5">
+                        {isIconCollapsed ? (
+                            idx > 0 && (
+                                <div
+                                    className="mx-auto my-1.5 h-px w-6 bg-border"
+                                    aria-hidden="true"
+                                />
+                            )
+                        ) : (
+                            <div className="px-2.5 pb-1 pt-0.5">
+                                <span className="text-[11px] font-medium uppercase tracking-wider text-subtle-foreground">
+                                    {section.label}
+                                </span>
+                            </div>
+                        )}
 
                         {section.items.map((route) => {
-                            const active =
-                                pathname === route.href ||
-                                (route.href !== "/client" &&
-                                    route.href !== "/admin" &&
-                                    pathname.startsWith(route.href));
+                            const active = isRouteActive(pathname, route);
 
                             return (
                                 <Link
                                     key={route.href}
                                     href={route.href}
                                     onClick={closeDrawer}
+                                    title={isIconCollapsed ? route.name : undefined}
+                                    aria-label={isIconCollapsed ? route.name : undefined}
                                     aria-current={active ? "page" : undefined}
                                     className={cn(
-                                        "group relative flex h-9 items-center gap-2.5 rounded-sm px-2.5 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                                        "group relative flex h-9 items-center rounded-sm text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                                        isIconCollapsed
+                                            ? "mx-auto w-10 justify-center px-0"
+                                            : "gap-2.5 px-2.5",
                                         active
-                                            ? "bg-primary-soft font-medium text-[#60a5fa]"
+                                            ? "bg-primary-soft font-medium text-primary"
                                             : "font-normal text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                                     )}
                                 >
-                                    {active && (
+                                    {active && !isIconCollapsed && (
                                         <span
-                                            className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-full bg-[#3b82f6]"
+                                            className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-full bg-primary"
                                             aria-hidden="true"
                                         />
                                     )}
@@ -234,13 +302,15 @@ export default function Sidebar({ user, mobileOpen, onMobileClose }: SidebarProp
                                         className={cn(
                                             "h-4 w-4 shrink-0 transition-colors",
                                             active
-                                                ? "text-[#60a5fa]"
+                                                ? "text-primary"
                                                 : "text-subtle-foreground group-hover:text-foreground"
                                         )}
                                         strokeWidth={1.75}
                                         aria-hidden="true"
                                     />
-                                    <span className="truncate">{route.name}</span>
+                                    {!isIconCollapsed && (
+                                        <span className="truncate">{route.name}</span>
+                                    )}
                                 </Link>
                             );
                         })}
@@ -248,29 +318,72 @@ export default function Sidebar({ user, mobileOpen, onMobileClose }: SidebarProp
                 ))}
             </nav>
 
-            {/* Footer User Card */}
-            <div className="shrink-0 border-t border-border p-3">
-                <div className="flex items-center gap-2.5 rounded-sm bg-surface-sunken border border-border px-2.5 py-2">
-                    <div
-                        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-primary-soft text-xs font-semibold text-primary"
-                        aria-hidden="true"
-                    >
-                        {user?.name?.[0]?.toUpperCase() ?? "U"}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-1.5">
-                            <p className="truncate text-xs font-medium text-foreground">
-                                {user?.name || "Client User"}
-                            </p>
-                            <span className="shrink-0 rounded-sm bg-surface px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground border border-border">
-                                {formatRoleLabel(user?.role ?? undefined)}
-                            </span>
+            {/* Footer User Card + Quick Sign Out */}
+            <div
+                className={cn(
+                    "shrink-0 border-t border-border",
+                    isIconCollapsed ? "flex flex-col items-center gap-2 p-2" : "p-2.5"
+                )}
+            >
+                {isIconCollapsed ? (
+                    <>
+                        <button
+                            type="button"
+                            onClick={handleToggleCollapse}
+                            className="flex h-8 w-8 items-center justify-center rounded-sm text-subtle-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            aria-label="Expand sidebar"
+                            title="Expand sidebar"
+                        >
+                            <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                        <div
+                            className="flex h-8 w-8 items-center justify-center rounded-sm bg-primary-soft text-xs font-semibold text-primary"
+                            title={`${user?.name || "Client User"} (${formatRoleLabel(user?.role)})`}
+                        >
+                            {user?.name?.[0]?.toUpperCase() ?? "U"}
                         </div>
-                        <p className="truncate font-mono text-[10px] text-subtle-foreground">
-                            {user?.email || "Authenticated"}
-                        </p>
+                        <button
+                            type="button"
+                            onClick={() => signOut({ callbackUrl: "/login" })}
+                            className="flex h-8 w-8 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-status-stopped-bg hover:text-status-stopped focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            aria-label="Sign out"
+                            title="Sign out"
+                        >
+                            <LogOut className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                    </>
+                ) : (
+                    <div className="flex items-center gap-2 rounded-sm border border-border bg-surface-sunken px-2.5 py-2">
+                        <div
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-primary-soft text-xs font-semibold text-primary"
+                            aria-hidden="true"
+                        >
+                            {user?.name?.[0]?.toUpperCase() ?? "U"}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                                <p className="truncate text-xs font-medium text-foreground">
+                                    {user?.name || "Client User"}
+                                </p>
+                                <span className="shrink-0 rounded-sm border border-border bg-surface px-1.5 py-0.5 text-[9px] font-medium text-muted-foreground">
+                                    {formatRoleLabel(user?.role)}
+                                </span>
+                            </div>
+                            <p className="truncate font-mono text-[10px] text-subtle-foreground">
+                                {user?.email || "Authenticated"}
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => signOut({ callbackUrl: "/login" })}
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-status-stopped-bg hover:text-status-stopped focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            aria-label="Sign out"
+                            title="Sign out"
+                        >
+                            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                        </button>
                     </div>
-                </div>
+                )}
             </div>
         </div>
     );
@@ -297,8 +410,13 @@ export default function Sidebar({ user, mobileOpen, onMobileClose }: SidebarProp
                 />
             )}
 
-            <aside className="hidden h-full w-[240px] shrink-0 flex-col overflow-hidden border-r border-border bg-surface md:flex">
-                <SidebarContent />
+            <aside
+                className={cn(
+                    "hidden h-full shrink-0 flex-col overflow-hidden border-r border-border bg-surface transition-[width] duration-200 md:flex",
+                    collapsed ? "w-[64px]" : "w-[240px]"
+                )}
+            >
+                <SidebarContent isIconCollapsed={collapsed} />
             </aside>
 
             <div

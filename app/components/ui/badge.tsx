@@ -1,4 +1,5 @@
-import React from "react";
+import * as React from "react";
+import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/app/components/ui/cn";
 
 export type CrateStatusTone =
@@ -30,20 +31,33 @@ const dotClasses: Record<NormalizedTone, string> = {
     muted: "bg-subtle-foreground",
 };
 
-export type BadgeVariant = "default" | "primary" | "running" | "stopped" | "pending" | "suspended";
+export const badgeVariants = cva(
+    "inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-[11px] font-medium tracking-wide transition-colors",
+    {
+        variants: {
+            variant: {
+                default: "bg-surface-sunken text-muted-foreground border-border",
+                secondary: "bg-surface-elevated text-foreground border-border-strong",
+                outline: "bg-transparent text-foreground border-border-strong",
+                primary: "bg-primary-soft text-primary border-primary/20",
+                destructive: toneClasses.stopped,
+                running: toneClasses.running,
+                stopped: toneClasses.stopped,
+                pending: toneClasses.pending,
+                suspended: toneClasses.suspended,
+            },
+        },
+        defaultVariants: {
+            variant: "default",
+        },
+    },
+);
 
-const badgeVariantClasses: Record<BadgeVariant, string> = {
-    default: "bg-surface-sunken text-muted-foreground border-border",
-    primary: "bg-primary-soft text-primary border-primary/20",
-    running: toneClasses.running,
-    stopped: toneClasses.stopped,
-    pending: toneClasses.pending,
-    suspended: toneClasses.suspended,
-};
+export type BadgeVariant = NonNullable<VariantProps<typeof badgeVariants>["variant"]>;
 
-export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
-    variant?: BadgeVariant;
-}
+export interface BadgeProps
+    extends React.HTMLAttributes<HTMLSpanElement>,
+        VariantProps<typeof badgeVariants> {}
 
 export function Badge({
     variant = "default",
@@ -53,11 +67,8 @@ export function Badge({
 }: BadgeProps) {
     return (
         <span
-            className={cn(
-                "inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-[11px] font-medium tracking-wide",
-                badgeVariantClasses[variant],
-                className,
-            )}
+            data-slot="badge"
+            className={cn(badgeVariants({ variant }), className)}
             {...props}
         >
             {children}
@@ -74,7 +85,7 @@ function normalizeTone(tone: CrateStatusTone | "success" | "danger" | "info"): N
 }
 
 /**
- * Standard StatusBadge for VirtFusion-style server & node states:
+ * Standard StatusBadge for server & node states:
  * Running, Stopped, Pending/Provisioning, Suspended, plus muted fallback.
  */
 export function StatusBadge({

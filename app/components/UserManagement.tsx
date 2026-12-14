@@ -16,6 +16,14 @@ import { EmptyState } from "@/app/components/ui/primitives";
 // --- Types ---
 export type UserRoleType = "CLIENT" | "SUPPORT" | "ADMIN" | "SUPER_ADMIN";
 
+export interface UserQuotas {
+    maxVms?: number | null;
+    maxVcpu?: number | null;
+    maxRamGb?: number | null;
+    maxDiskGb?: number | null;
+    maxSnapshots?: number | null;
+}
+
 export interface UserData {
     id: string;
     _id?: string;
@@ -33,6 +41,7 @@ export interface UserData {
     twoFactorEnabled?: boolean;
     serversCount?: number;
     _count?: { servers: number };
+    quotas?: UserQuotas | null;
 }
 
 interface UserActivity {
@@ -71,6 +80,11 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
     const [formEmail, setFormEmail] = useState("");
     const [formPassword, setFormPassword] = useState("");
     const [formRole, setFormRole] = useState<UserRoleType>("CLIENT");
+    const [formMaxVms, setFormMaxVms] = useState("");
+    const [formMaxVcpu, setFormMaxVcpu] = useState("");
+    const [formMaxRamGb, setFormMaxRamGb] = useState("");
+    const [formMaxDiskGb, setFormMaxDiskGb] = useState("");
+    const [formMaxSnapshots, setFormMaxSnapshots] = useState("");
     const [formBusy, setFormBusy] = useState(false);
 
     // --- Password Reset State ---
@@ -196,6 +210,11 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
         setFormEmail("");
         setFormPassword(generateRandomPassword());
         setFormRole("CLIENT");
+        setFormMaxVms("");
+        setFormMaxVcpu("");
+        setFormMaxRamGb("");
+        setFormMaxDiskGb("");
+        setFormMaxSnapshots("");
         setIsFormOpen(true);
     };
 
@@ -205,8 +224,31 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
         setFormEmail(user.email);
         setFormPassword("");
         setFormRole(user.role);
+        setFormMaxVms(user.quotas?.maxVms != null ? String(user.quotas.maxVms) : "");
+        setFormMaxVcpu(user.quotas?.maxVcpu != null ? String(user.quotas.maxVcpu) : "");
+        setFormMaxRamGb(user.quotas?.maxRamGb != null ? String(user.quotas.maxRamGb) : "");
+        setFormMaxDiskGb(user.quotas?.maxDiskGb != null ? String(user.quotas.maxDiskGb) : "");
+        setFormMaxSnapshots(user.quotas?.maxSnapshots != null ? String(user.quotas.maxSnapshots) : "");
         setIsFormOpen(true);
         setActiveMenu(null);
+    };
+
+    const parseQuotaInput = (val: string): number | null => {
+        const trimmed = val.trim();
+        if (!trimmed) return null;
+        const parsed = Number(trimmed);
+        return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : null;
+    };
+
+    const formatQuotaSummary = (quotas?: UserQuotas | null): string => {
+        if (!quotas) return "Unlimited";
+        const parts: string[] = [];
+        if (quotas.maxVms != null) parts.push(`${quotas.maxVms} VMs`);
+        if (quotas.maxVcpu != null) parts.push(`${quotas.maxVcpu} vCPU`);
+        if (quotas.maxRamGb != null) parts.push(`${quotas.maxRamGb} GB RAM`);
+        if (quotas.maxDiskGb != null) parts.push(`${quotas.maxDiskGb} GB Disk`);
+        if (quotas.maxSnapshots != null) parts.push(`${quotas.maxSnapshots} Snaps`);
+        return parts.length > 0 ? parts.join(" · ") : "Unlimited";
     };
 
     const handleSubmitUser = async (e: React.FormEvent) => {
@@ -214,19 +256,28 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
         setFormBusy(true);
         try {
             if (editingUser) {
-                await axios.put(`/api/admin/users/${editingUser.id}`, {
+                const quotasPayload: UserQuotas = {
+                    maxVms: parseQuotaInput(formMaxVms),
+                    maxVcpu: parseQuotaInput(formMaxVcpu),
+                    maxRamGb: parseQuotaInput(formMaxRamGb),
+                    maxDiskGb: parseQuotaInput(formMaxDiskGb),
+                    maxSnapshots: parseQuotaInput(formMaxSnapshots),
+                };
+                const res = await axios.put(`/api/admin/users/${editingUser.id}`, {
                     name: formName,
                     email: formEmail,
                     role: formRole,
+                    quotas: quotasPayload,
                 });
+                const savedQuotas = res.data?.user?.quotas ?? quotasPayload;
                 setUsers((prev) =>
                     prev.map((u) =>
                         u.id === editingUser.id
-                            ? { ...u, name: formName, email: formEmail, role: formRole }
+                            ? { ...u, name: formName, email: formEmail, role: formRole, quotas: savedQuotas }
                             : u
                     )
                 );
-                showToast("User details updated successfully.", "success");
+                showToast("User details and quotas updated successfully.", "success");
             } else {
                 const res = await axios.post("/api/admin/users", {
                     name: formName,
@@ -570,6 +621,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                 <th className="py-3 px-4">Role</th>
                                 <th className="py-3 px-4">Security</th>
                                 <th className="py-3 px-4">Servers</th>
+                                <th className="py-3 px-4">Quotas</th>
                                 <th className="py-3 px-4">Last Login</th>
                                 <th className="py-3 px-4">Joined</th>
                                 <th className="py-3 px-4 text-right">Actions</th>
@@ -642,6 +694,14 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                             <span className="inline-flex items-center gap-1 font-mono text-[11px] tabular-nums text-foreground bg-surface-sunken px-2 py-0.5 rounded-sm border border-border">
                                                 <Server className="w-3 h-3 text-subtle-foreground" />
                                                 {user.serversCount || user._count?.servers || 0}
+                                            </span>
+                                        </td>
+                                        <td className="py-2.5 px-4">
+                                            <span
+                                                className="font-mono text-[11px] tabular-nums text-muted-foreground"
+                                                title={formatQuotaSummary(user.quotas)}
+                                            >
+                                                {formatQuotaSummary(user.quotas)}
                                             </span>
                                         </td>
                                         <td className="py-2.5 px-4">
@@ -751,6 +811,12 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                         <span className="text-muted-foreground">Last Login</span>
                                         <p className="font-mono text-foreground mt-0.5">
                                             {formatRelativeTime(user.lastLogin)}
+                                        </p>
+                                    </div>
+                                    <div className="col-span-2 pt-1 border-t border-border/60">
+                                        <span className="text-muted-foreground">Quotas</span>
+                                        <p className="font-mono tabular-nums text-foreground mt-0.5 truncate">
+                                            {formatQuotaSummary(user.quotas)}
                                         </p>
                                     </div>
                                 </div>
@@ -901,6 +967,86 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                             </div>
                         </div>
 
+                        {editingUser && (
+                            <div className="pt-2 border-t border-border space-y-2.5">
+                                <div className="flex items-center justify-between">
+                                    <label className="text-xs font-medium text-muted-foreground">
+                                        Resource Quotas
+                                    </label>
+                                    <span className="text-[10px] text-subtle-foreground">
+                                        Leave blank for unlimited
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                    <div>
+                                        <label className="block text-[10px] text-muted-foreground mb-1">
+                                            Max VMs
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={formMaxVms}
+                                            onChange={(e) => setFormMaxVms(e.target.value)}
+                                            placeholder="∞"
+                                            className="w-full h-8 bg-surface-sunken border border-border rounded-sm px-2.5 text-xs font-mono tabular-nums text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] text-muted-foreground mb-1">
+                                            Max vCPU
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={formMaxVcpu}
+                                            onChange={(e) => setFormMaxVcpu(e.target.value)}
+                                            placeholder="∞"
+                                            className="w-full h-8 bg-surface-sunken border border-border rounded-sm px-2.5 text-xs font-mono tabular-nums text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] text-muted-foreground mb-1">
+                                            Max RAM (GB)
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={formMaxRamGb}
+                                            onChange={(e) => setFormMaxRamGb(e.target.value)}
+                                            placeholder="∞"
+                                            className="w-full h-8 bg-surface-sunken border border-border rounded-sm px-2.5 text-xs font-mono tabular-nums text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] text-muted-foreground mb-1">
+                                            Max Disk (GB)
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={formMaxDiskGb}
+                                            onChange={(e) => setFormMaxDiskGb(e.target.value)}
+                                            placeholder="∞"
+                                            className="w-full h-8 bg-surface-sunken border border-border rounded-sm px-2.5 text-xs font-mono tabular-nums text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] text-muted-foreground mb-1">
+                                            Max Snapshots
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={formMaxSnapshots}
+                                            onChange={(e) => setFormMaxSnapshots(e.target.value)}
+                                            placeholder="∞"
+                                            className="w-full h-8 bg-surface-sunken border border-border rounded-sm px-2.5 text-xs font-mono tabular-nums text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
                         <div className="pt-3 flex justify-end gap-2 border-t border-border">
                             <Button
                                 type="button"
@@ -966,6 +1112,86 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                 className="w-full h-9 bg-surface-sunken border border-border rounded-sm px-3 text-xs font-mono text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                             />
                         </div>
+
+                        {editingUser && (
+                            <div className="pt-2 border-t border-border space-y-2.5">
+                                <div className="flex items-center justify-between">
+                                    <label className="text-xs font-medium text-muted-foreground">
+                                        Resource Quotas
+                                    </label>
+                                    <span className="text-[10px] text-subtle-foreground">
+                                        Leave blank for unlimited
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                    <div>
+                                        <label className="block text-[10px] text-muted-foreground mb-1">
+                                            Max VMs
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={formMaxVms}
+                                            onChange={(e) => setFormMaxVms(e.target.value)}
+                                            placeholder="∞"
+                                            className="w-full h-8 bg-surface-sunken border border-border rounded-sm px-2.5 text-xs font-mono tabular-nums text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] text-muted-foreground mb-1">
+                                            Max vCPU
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={formMaxVcpu}
+                                            onChange={(e) => setFormMaxVcpu(e.target.value)}
+                                            placeholder="∞"
+                                            className="w-full h-8 bg-surface-sunken border border-border rounded-sm px-2.5 text-xs font-mono tabular-nums text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] text-muted-foreground mb-1">
+                                            Max RAM (GB)
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={formMaxRamGb}
+                                            onChange={(e) => setFormMaxRamGb(e.target.value)}
+                                            placeholder="∞"
+                                            className="w-full h-8 bg-surface-sunken border border-border rounded-sm px-2.5 text-xs font-mono tabular-nums text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] text-muted-foreground mb-1">
+                                            Max Disk (GB)
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={formMaxDiskGb}
+                                            onChange={(e) => setFormMaxDiskGb(e.target.value)}
+                                            placeholder="∞"
+                                            className="w-full h-8 bg-surface-sunken border border-border rounded-sm px-2.5 text-xs font-mono tabular-nums text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] text-muted-foreground mb-1">
+                                            Max Snapshots
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={formMaxSnapshots}
+                                            onChange={(e) => setFormMaxSnapshots(e.target.value)}
+                                            placeholder="∞"
+                                            className="w-full h-8 bg-surface-sunken border border-border rounded-sm px-2.5 text-xs font-mono tabular-nums text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        )}
 
                         <div className="pt-3 flex justify-end gap-2 border-t border-border">
                             <Button
@@ -1059,6 +1285,86 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                             <div className="p-3 bg-status-stopped-bg border border-status-stopped/25 rounded-sm text-xs text-status-stopped">
                                 Warning: This user owns {deleteUser.serversCount || deleteUser._count?.servers} assigned server(s).
                                 The system requires servers to be reassigned or deleted before this user account can be removed.
+                            </div>
+                        )}
+
+                        {editingUser && (
+                            <div className="pt-2 border-t border-border space-y-2.5">
+                                <div className="flex items-center justify-between">
+                                    <label className="text-xs font-medium text-muted-foreground">
+                                        Resource Quotas
+                                    </label>
+                                    <span className="text-[10px] text-subtle-foreground">
+                                        Leave blank for unlimited
+                                    </span>
+                                </div>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                                    <div>
+                                        <label className="block text-[10px] text-muted-foreground mb-1">
+                                            Max VMs
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={formMaxVms}
+                                            onChange={(e) => setFormMaxVms(e.target.value)}
+                                            placeholder="∞"
+                                            className="w-full h-8 bg-surface-sunken border border-border rounded-sm px-2.5 text-xs font-mono tabular-nums text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] text-muted-foreground mb-1">
+                                            Max vCPU
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={formMaxVcpu}
+                                            onChange={(e) => setFormMaxVcpu(e.target.value)}
+                                            placeholder="∞"
+                                            className="w-full h-8 bg-surface-sunken border border-border rounded-sm px-2.5 text-xs font-mono tabular-nums text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] text-muted-foreground mb-1">
+                                            Max RAM (GB)
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={formMaxRamGb}
+                                            onChange={(e) => setFormMaxRamGb(e.target.value)}
+                                            placeholder="∞"
+                                            className="w-full h-8 bg-surface-sunken border border-border rounded-sm px-2.5 text-xs font-mono tabular-nums text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] text-muted-foreground mb-1">
+                                            Max Disk (GB)
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={formMaxDiskGb}
+                                            onChange={(e) => setFormMaxDiskGb(e.target.value)}
+                                            placeholder="∞"
+                                            className="w-full h-8 bg-surface-sunken border border-border rounded-sm px-2.5 text-xs font-mono tabular-nums text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-[10px] text-muted-foreground mb-1">
+                                            Max Snapshots
+                                        </label>
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            value={formMaxSnapshots}
+                                            onChange={(e) => setFormMaxSnapshots(e.target.value)}
+                                            placeholder="∞"
+                                            className="w-full h-8 bg-surface-sunken border border-border rounded-sm px-2.5 text-xs font-mono tabular-nums text-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                                        />
+                                    </div>
+                                </div>
                             </div>
                         )}
 

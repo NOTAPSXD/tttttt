@@ -1,10 +1,11 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* ══════════════════════════════════════════════════════════════════════
-   CRATEHOST.IN — VIRTFUSION DESIGN SYSTEM
-   Exact VirtFusion dark palette (#0b0f17 / #111827 / #1e293b / #1558a6)
-   with crisp light mode support.
+   CRATEHOST.IN — DOKPLOY DESIGN SYSTEM
+   Pure-black dark palette (#000000 / #0c0c0e / #141418) with crisp
+   light mode (#ffffff / #fafafa) and semantic status tokens.
    ══════════════════════════════════════════════════════════════════════ */
 
 @theme inline {
@@ -55,6 +56,11 @@
   --color-popover-foreground: var(--text-primary);
   --color-card: var(--bg-surface);
   --color-card-foreground: var(--text-primary);
+  --color-sidebar: var(--sidebar-background);
+  --color-sidebar-foreground: var(--text-primary);
+  --color-sidebar-border: var(--border-default);
+  --color-sidebar-accent: var(--bg-hover);
+  --color-sidebar-accent-foreground: var(--text-primary);
 
   /* Fonts */
   --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -69,19 +75,20 @@
 :root {
   color-scheme: light;
 
-  /* Light Mode (Crisp Enterprise Slate) */
-  --bg-canvas: #f8fafc;
+  /* Light Mode (Crisp Neutral / Dokploy) */
+  --bg-canvas: #ffffff;
   --bg-surface: #ffffff;
   --bg-elevated: #ffffff;
-  --bg-sunken: #f1f5f9;
-  --bg-hover: #f1f5f9;
+  --bg-sunken: #fafafa;
+  --bg-hover: hsl(240 4.8% 95.9%);
+  --sidebar-background: #fafafa;
 
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  --text-primary: hsl(240 10% 3.9%);
+  --text-secondary: hsl(240 3.8% 46.1%);
+  --text-muted: #71717a;
 
-  --border-default: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --border-default: hsl(240 5.9% 90%);
+  --border-strong: hsl(240 5.9% 82%);
 
   --accent-primary: #1558a6;
   --accent-primary-hover: #1d63b8;
@@ -136,19 +143,20 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  /* Dark Mode (Exact VirtFusion Navy-Black Palette) */
-  --bg-canvas: #0b0f17;
-  --bg-surface: #111827;
-  --bg-elevated: #141b26;
-  --bg-sunken: #0d1117;
-  --bg-hover: #1a2333;
+  /* Dark Mode (Dokploy Pure-Black Palette) */
+  --bg-canvas: #000000;
+  --bg-surface: #0c0c0e;
+  --bg-elevated: #141418;
+  --bg-sunken: #070709;
+  --bg-hover: #1a1a1f;
+  --sidebar-background: hsl(240 5.9% 10%);
 
-  --text-primary: #e5e7eb;
-  --text-secondary: #9ca3af;
-  --text-muted: #6b7280;
+  --text-primary: #fafafa;
+  --text-secondary: hsl(240 5% 64.9%);
+  --text-muted: #71717a;
 
-  --border-default: #1e293b;
-  --border-strong: #2c374b;
+  --border-default: hsl(240 3.7% 15.9%);
+  --border-strong: hsl(240 3.7% 24%);
 
   --accent-primary: #1558a6;
   --accent-primary-hover: #1d63b8;
@@ -167,9 +175,9 @@
 
   --brand-primary-press: #104585;
 
-  --auth-input-bg: #1c2536;
-  --auth-border: #2c374b;
-  --auth-border-hover: #3b4963;
+  --auth-input-bg: #111114;
+  --auth-border: hsl(240 3.7% 20%);
+  --auth-border-hover: hsl(240 3.7% 28%);
 }
 
 /* ── Base ───────────────────────────────────────────────────────────── */
@@ -277,6 +285,37 @@ table,
 
 /* ── Focus ring ─────────────────────────────────────────────────────── */
 :focus-visible { outline: 2px solid var(--accent-link); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+/* ── Dokploy Motion Transitions ─────────────────────────────────────── */
+@keyframes t-page-enter-kf {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes t-panel-slide-x-kf {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.t-page-enter {
+  animation: t-page-enter-kf 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.t-panel-slide-x {
+  animation: t-panel-slide-x-kf 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 
 /* ── Utilities ──────────────────────────────────────────────────────── */
 .safe-bottom { padding-bottom: max(env(safe-area-inset-bottom), 8px); }

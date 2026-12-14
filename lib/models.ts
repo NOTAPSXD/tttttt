@@ -41,6 +41,13 @@ export interface IUser extends Document {
     lastLoginIp?: string;
     timezone?: string;
     notes?: string;
+    quotas?: {
+        maxVms?: number | null;
+        maxVcpu?: number | null;
+        maxRamGb?: number | null;
+        maxDiskGb?: number | null;
+        maxSnapshots?: number | null;
+    };
     twoFactor?: {
         enabled: boolean;
         enabledAt?: Date | null;
@@ -253,6 +260,76 @@ export interface IMigration extends Document {
     checksum?: string;
 }
 
+export interface ISshKey extends Document {
+    _id: any;
+    userId: any;
+    name: string;
+    publicKey: string;
+    fingerprint: string;
+    createdAt: Date;
+}
+
+export interface IUserData extends Document {
+    _id: any;
+    userId: any;
+    name: string;
+    content: string;
+    description?: string;
+    createdAt: Date;
+}
+
+export interface IComputeOffering extends Document {
+    _id: any;
+    name: string;
+    description?: string;
+    vcpu: number;
+    ramMb: number;
+    diskGb: number;
+    bandwidthGb: number;
+    priceMonthly: number;
+    providerType: ProviderType;
+    active: boolean;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+export interface IVolume extends Document {
+    _id: any;
+    serverId: any;
+    userId: any;
+    name: string;
+    sizeGb: number;
+    type: 'root' | 'data';
+    status: 'available' | 'attached' | 'creating' | 'deleting' | 'error';
+    mountPoint?: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+export interface ISnapshot extends Document {
+    _id: any;
+    serverId: any;
+    userId: any;
+    name: string;
+    description?: string;
+    sizeGb: number;
+    status: 'creating' | 'ready' | 'reverting' | 'deleting' | 'error';
+    createdAt: Date;
+}
+
+export interface IFirewallRule extends Document {
+    _id: any;
+    serverId: any;
+    userId: any;
+    direction: 'ingress' | 'egress';
+    protocol: 'tcp' | 'udp' | 'icmp' | 'all';
+    portRange: string;
+    cidr: string;
+    action: 'allow' | 'deny';
+    description?: string;
+    createdAt: Date;
+}
+
 // ── Schemas ───────────────────────────────────────────────────
 
 const UserSchema = new Schema<IUser>(
@@ -278,6 +355,13 @@ const UserSchema = new Schema<IUser>(
         lastLoginIp: { type: String },
         timezone: { type: String },
         notes: { type: String },
+        quotas: {
+            maxVms: { type: Number, default: null },
+            maxVcpu: { type: Number, default: null },
+            maxRamGb: { type: Number, default: null },
+            maxDiskGb: { type: Number, default: null },
+            maxSnapshots: { type: Number, default: null },
+        },
         twoFactor: {
             enabled: { type: Boolean, default: false },
             enabledAt: { type: Date, default: null },
@@ -291,6 +375,7 @@ const UserSchema = new Schema<IUser>(
 
 UserSchema.index({ role: 1 });
 UserSchema.index({ status: 1 });
+UserSchema.index({ createdAt: 1 });
 
 const PasswordResetTokenSchema = new Schema<IPasswordResetToken>(
     {
@@ -337,6 +422,7 @@ const ServerSchema = new Schema<IServer>(
 );
 
 ServerSchema.index({ ownerId: 1, status: 1 });
+ServerSchema.index({ ownerId: 1, createdAt: -1 });
 ServerSchema.index({ status: 1 });
 ServerSchema.index({ ownerId: 1 }, { partialFilterExpression: { ownerId: null }, name: 'unassigned_owner' });
 ServerSchema.index({ providerDeletedAt: 1 }, { partialFilterExpression: { providerDeletedAt: { $exists: true } }, name: 'orphaned_servers' });
@@ -385,6 +471,8 @@ const EmailLogSchema = new Schema<IEmailLog>(
     },
     { timestamps: { createdAt: true, updatedAt: false } }
 );
+
+EmailLogSchema.index({ createdAt: -1 });
 
 const SessionSchema = new Schema<ISession>(
     {
@@ -575,6 +663,107 @@ const MigrationSchema = new Schema<IMigration>(
     { timestamps: false }
 );
 
+const SshKeySchema = new Schema<ISshKey>(
+    {
+        userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+        name: { type: String, required: true, trim: true },
+        publicKey: { type: String, required: true, trim: true },
+        fingerprint: { type: String, required: true },
+    },
+    { timestamps: { createdAt: true, updatedAt: false } }
+);
+
+SshKeySchema.index({ userId: 1, createdAt: -1 });
+SshKeySchema.index({ userId: 1, fingerprint: 1 }, { unique: true });
+
+const UserDataSchema = new Schema<IUserData>(
+    {
+        userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+        name: { type: String, required: true, trim: true },
+        content: { type: String, required: true },
+        description: { type: String, trim: true },
+    },
+    { timestamps: { createdAt: true, updatedAt: false } }
+);
+
+UserDataSchema.index({ userId: 1, createdAt: -1 });
+
+const ComputeOfferingSchema = new Schema<IComputeOffering>(
+    {
+        name: { type: String, required: true, trim: true },
+        description: { type: String, trim: true },
+        vcpu: { type: Number, required: true, min: 1 },
+        ramMb: { type: Number, required: true, min: 128 },
+        diskGb: { type: Number, required: true, min: 1 },
+        bandwidthGb: { type: Number, required: true, min: 0 },
+        priceMonthly: { type: Number, required: true, min: 0 },
+        providerType: {
+            type: String,
+            enum: ['provider_a', 'provider_b', 'manual', 'virtfusion', 'virtualizor'],
+            default: 'provider_a',
+        },
+        active: { type: Boolean, default: true },
+    },
+    { timestamps: true }
+);
+
+ComputeOfferingSchema.index({ active: 1, priceMonthly: 1 });
+
+const VolumeSchema = new Schema<IVolume>(
+    {
+        serverId: { type: Schema.Types.ObjectId, ref: 'Server', required: true },
+        userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+        name: { type: String, required: true, trim: true },
+        sizeGb: { type: Number, required: true, min: 1 },
+        type: { type: String, enum: ['root', 'data'], default: 'data' },
+        status: {
+            type: String,
+            enum: ['available', 'attached', 'creating', 'deleting', 'error'],
+            default: 'attached',
+        },
+        mountPoint: { type: String, default: null },
+    },
+    { timestamps: true }
+);
+
+VolumeSchema.index({ serverId: 1, createdAt: -1 });
+VolumeSchema.index({ userId: 1 });
+
+const SnapshotSchema = new Schema<ISnapshot>(
+    {
+        serverId: { type: Schema.Types.ObjectId, ref: 'Server', required: true },
+        userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+        name: { type: String, required: true, trim: true },
+        description: { type: String, trim: true },
+        sizeGb: { type: Number, required: true, min: 0 },
+        status: {
+            type: String,
+            enum: ['creating', 'ready', 'reverting', 'deleting', 'error'],
+            default: 'ready',
+        },
+    },
+    { timestamps: { createdAt: true, updatedAt: false } }
+);
+
+SnapshotSchema.index({ serverId: 1, createdAt: -1 });
+SnapshotSchema.index({ userId: 1 });
+
+const FirewallRuleSchema = new Schema<IFirewallRule>(
+    {
+        serverId: { type: Schema.Types.ObjectId, ref: 'Server', required: true },
+        userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+        direction: { type: String, enum: ['ingress', 'egress'], default: 'ingress' },
+        protocol: { type: String, enum: ['tcp', 'udp', 'icmp', 'all'], default: 'tcp' },
+        portRange: { type: String, required: true, trim: true },
+        cidr: { type: String, required: true, trim: true },
+        action: { type: String, enum: ['allow', 'deny'], default: 'allow' },
+        description: { type: String, trim: true },
+    },
+    { timestamps: { createdAt: true, updatedAt: false } }
+);
+
+FirewallRuleSchema.index({ serverId: 1, direction: 1, createdAt: -1 });
+
 // ── Model registration ────────────────────────────────────────
 
 export const User: Model<IUser> = mongoose.models.User || mongoose.model<IUser>('User', UserSchema);
@@ -601,6 +790,14 @@ export const SyncRun: Model<ISyncRun> = mongoose.models.SyncRun || mongoose.mode
 export const ServerAssignment: Model<IServerAssignment> =
     mongoose.models.ServerAssignment || mongoose.model<IServerAssignment>('ServerAssignment', ServerAssignmentSchema);
 export const Migration: Model<IMigration> = mongoose.models.Migration || mongoose.model<IMigration>('Migration', MigrationSchema);
+export const SshKey: Model<ISshKey> = mongoose.models.SshKey || mongoose.model<ISshKey>('SshKey', SshKeySchema);
+export const UserData: Model<IUserData> = mongoose.models.UserData || mongoose.model<IUserData>('UserData', UserDataSchema);
+export const ComputeOffering: Model<IComputeOffering> =
+    mongoose.models.ComputeOffering || mongoose.model<IComputeOffering>('ComputeOffering', ComputeOfferingSchema);
+export const Volume: Model<IVolume> = mongoose.models.Volume || mongoose.model<IVolume>('Volume', VolumeSchema);
+export const Snapshot: Model<ISnapshot> = mongoose.models.Snapshot || mongoose.model<ISnapshot>('Snapshot', SnapshotSchema);
+export const FirewallRule: Model<IFirewallRule> =
+    mongoose.models.FirewallRule || mongoose.model<IFirewallRule>('FirewallRule', FirewallRuleSchema);
 
 // All models that should be index-verified at boot.
 export const ALL_MODELS: Model<any>[] = [
@@ -621,4 +818,10 @@ export const ALL_MODELS: Model<any>[] = [
     SyncRun,
     ServerAssignment,
     Migration,
+    SshKey,
+    UserData,
+    ComputeOffering,
+    Volume,
+    Snapshot,
+    FirewallRule,
 ];

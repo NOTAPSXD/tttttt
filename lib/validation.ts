@@ -111,10 +111,19 @@ export const adminCreateUserSchema = z.object({
     role: adminRoleSchema.optional(),
 });
 
+export const userQuotasSchema = z.object({
+    maxVms: z.number().int().min(0).max(1000).nullable().optional(),
+    maxVcpu: z.number().int().min(0).max(4096).nullable().optional(),
+    maxRamGb: z.number().int().min(0).max(65536).nullable().optional(),
+    maxDiskGb: z.number().int().min(0).max(1048576).nullable().optional(),
+    maxSnapshots: z.number().int().min(0).max(1000).nullable().optional(),
+});
+
 export const adminUpdateUserSchema = z.object({
     name: z.string().trim().min(1, { error: "Name is required" }).max(120),
     email: emailSchema,
     role: adminRoleSchema.optional(),
+    quotas: userQuotasSchema.optional(),
 });
 
 export const setPasswordSchema = z.object({

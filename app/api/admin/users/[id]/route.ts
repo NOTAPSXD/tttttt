@@ -55,7 +55,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         const { id } = await params;
         const parsed = await parseBody(request, adminUpdateUserSchema);
         if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
-        const { name, email, role } = parsed.data;
+        const { name, email, role, quotas } = parsed.data;
 
         const normalizedEmail = email.toLowerCase();
 
@@ -76,13 +76,28 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
             }
             patch.role = chosenRole;
         }
+        if (quotas !== undefined) {
+            patch.quotas = {
+                maxVms: quotas.maxVms ?? null,
+                maxVcpu: quotas.maxVcpu ?? null,
+                maxRamGb: quotas.maxRamGb ?? null,
+                maxDiskGb: quotas.maxDiskGb ?? null,
+                maxSnapshots: quotas.maxSnapshots ?? null,
+            };
+        }
 
         const updatedUser = await User.findByIdAndUpdate(id, patch, { new: true });
         if (!updatedUser) return NextResponse.json({ error: "User not found" }, { status: 404 });
 
         return NextResponse.json({
             message: "User updated successfully",
-            user: { id: updatedUser.id, name: updatedUser.name, email: updatedUser.email, role: updatedUser.role },
+            user: {
+                id: updatedUser.id,
+                name: updatedUser.name,
+                email: updatedUser.email,
+                role: updatedUser.role,
+                quotas: updatedUser.quotas ?? null,
+            },
         });
     } catch (error) {
         console.error("Update user error:", error);
