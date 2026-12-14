@@ -13,10 +13,10 @@ import {
     unsupported,
 } from "./types";
 
-const rawUrl = process.env.VM1_API_URL || process.env.VIRTFUSION_API_URL || "";
+const rawUrl = process.env.VIRTFUSION_API_URL || process.env.VM1_API_URL || "";
 // Normalize API_URL: strip trailing /v1 or slashes as Upstream end-user API is mounted at /api
 const API_URL = rawUrl.replace(/\/v1\/?$/, "").replace(/\/+$/, "");
-const API_TOKEN = process.env.VM1_API_TOKEN || process.env.VIRTFUSION_API_TOKEN;
+const API_TOKEN = process.env.VIRTFUSION_API_TOKEN || process.env.VM1_API_TOKEN;
 
 interface VFState {
     status?: string;

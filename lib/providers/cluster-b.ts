@@ -18,26 +18,26 @@ import { connectDB, Server } from "@/lib/db";
 
 /**
  * Upstream cluster B adapter (secondary virtualization API).
- * Credentials come from the environment (VM2_* / legacy names supported).
+ * Credentials come from the environment (VISIHOST_* / legacy / VM2_* names supported).
  */
 const DEFAULT_URL =
-    process.env.VM2_API_URL ||
     process.env.VISIHOST_API_URL ||
     process.env.VIRTUALIZOR_API_URL ||
     process.env.ATEEX_API_URL ||
+    process.env.VM2_API_URL ||
     "";
 const API_URL = DEFAULT_URL.replace(/\/+$/, "");
 const API_KEY =
-    process.env.VM2_API_KEY ||
     process.env.VISIHOST_API_KEY ||
     process.env.VIRTUALIZOR_API_KEY ||
     process.env.ATEEX_API_KEY ||
+    process.env.VM2_API_KEY ||
     "";
 const API_PASS =
-    process.env.VM2_API_PASS ||
     process.env.VISIHOST_API_PASS ||
     process.env.VIRTUALIZOR_API_PASS ||
     process.env.ATEEX_API_PASS ||
+    process.env.VM2_API_PASS ||
     "";
 
 /** 20-char password with mixed case, digits and symbols (crypto random). */
@@ -74,7 +74,7 @@ export class ClusterBAdapter implements ProviderAdapter {
         if (!API_URL || !API_KEY || !API_PASS) {
             throw new ProviderError({
                 code: 'CONFIG',
-                message: 'Secondary cluster API is not configured. Set VM2_API_URL, VM2_API_KEY and VM2_API_PASS.',
+                message: 'Secondary cluster API is not configured. Set VISIHOST_API_URL, VISIHOST_API_KEY and VISIHOST_API_PASS.',
                 retryable: false,
             });
         }
@@ -180,7 +180,7 @@ export class ClusterBAdapter implements ProviderAdapter {
     async listUpstream(): Promise<any[]> {
         // `act=listvs` enumerates the VPS visible to this API key. Combine it
         // with already imported DB records and an optional comma separated
-        // VM2_VPS_IDS list so nothing disappears if the key is scoped.
+        // VISIHOST_VPS_IDS list so nothing disappears if the key is scoped.
         try {
             await connectDB();
             const ids = new Set<string>();
@@ -201,7 +201,7 @@ export class ClusterBAdapter implements ProviderAdapter {
             for (const s of dbServers) {
                 if (s.providerServerId) ids.add(String(s.providerServerId));
             }
-            for (const rawId of String(process.env.VM2_VPS_IDS || '').split(',')) {
+            for (const rawId of String(process.env.VISIHOST_VPS_IDS || process.env.VM2_VPS_IDS || '').split(',')) {
                 const id = rawId.trim();
                 if (id) ids.add(id);
             }

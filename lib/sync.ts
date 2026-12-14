@@ -77,7 +77,7 @@ export async function runSync(input?: { actor?: ActorRef; ip?: string; dryRun?: 
 
         const caps = await getCapabilities("provider_a");
         if (!caps.upstreamList) {
-            return { ok: false, status: 503, error: "The primary cluster catalog is unavailable. Check VM1_API_URL / VM1_API_TOKEN." };
+            return { ok: false, status: 503, error: "The primary cluster catalog is unavailable. Check VIRTFUSION_API_URL / VIRTFUSION_API_TOKEN." };
         }
 
         const adapter = getAdapter("provider_a");
