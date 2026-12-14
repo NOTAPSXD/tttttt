@@ -1,10 +1,5 @@
 /**
  * PasswordField — password input with accessible show/hide toggle.
- *
- * Accessibility:
- *  - Toggle button has aria-label and aria-pressed
- *  - Type switches between "password" and "text"
- *  - Same label/error wiring as TextField
  */
 "use client";
 
@@ -15,7 +10,7 @@ import { cn } from "@/app/components/ui/cn";
 export interface PasswordFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
     label: string;
     error?: string;
-    /** Slot rendered after the label on the same row (e.g. "Forgot password?" link) */
+    /** Slot rendered after the label on the same row */
     labelSuffix?: React.ReactNode;
 }
 
@@ -26,11 +21,11 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
         const errorId = `${inputId}-error`;
 
         return (
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
                 <div className="flex items-center justify-between">
                     <label
                         htmlFor={inputId}
-                        className="text-xs font-medium text-muted-foreground"
+                        className="text-[14px] font-normal text-foreground/90"
                     >
                         {label}
                     </label>
@@ -45,7 +40,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
                         aria-invalid={error ? "true" : undefined}
                         aria-describedby={error ? errorId : undefined}
                         className={cn(
-                            "h-9 w-full rounded-sm bg-surface-sunken border border-border px-3 pr-10 text-sm text-foreground placeholder:text-subtle-foreground transition-colors duration-150 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50",
+                            "h-11 w-full rounded-md bg-[var(--auth-input-bg)] border border-[var(--auth-border)] px-3.5 pr-10 text-[15px] text-foreground placeholder:text-subtle-foreground transition-colors duration-150 focus:outline-none focus:border-[#3b82f6] focus:ring-2 focus:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-50",
                             error && "border-status-stopped focus:border-status-stopped focus:ring-status-stopped/20",
                             className,
                         )}
@@ -57,7 +52,7 @@ export const PasswordField = forwardRef<HTMLInputElement, PasswordFieldProps>(
                         aria-pressed={visible}
                         onClick={() => setVisible((v) => !v)}
                         tabIndex={0}
-                        className="absolute right-0 top-0 flex h-full w-9 items-center justify-center rounded-r-sm text-subtle-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        className="absolute right-0 top-0 flex h-full w-10 items-center justify-center rounded-r-md text-subtle-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     >
                         {visible ? (
                             <EyeOff className="h-4 w-4" strokeWidth={1.75} />

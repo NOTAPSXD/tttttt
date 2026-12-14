@@ -1,5 +1,5 @@
 /**
- * Login page — progressive 2FA
+ * Login page — progressive 2FA (VirtFusion 1:1 layout)
  *
  * Step 1: email + password
  *   POST /api/auth/2fa-challenge { action:"issue" }
@@ -8,11 +8,7 @@
  *
  * Step 2: 6-digit TOTP / recovery code
  *   POST /api/auth/2fa-challenge { action:"verify" }
- *   → { ok: true }  → signIn() with email + password + otp
- *
- * This keeps the actual NextAuth credentials authorize() call unchanged —
- * all the same rate limiting, session registration, login history recording,
- * and password-hash-invalidation logic continues to run.
+ *   → { ok: true }  → green checkmark verified state → signIn() with email + password + otp
  */
 "use client";
 
@@ -21,47 +17,44 @@ import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import axios from "axios";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import {
     TextField,
     PasswordField,
     OtpField,
     AuthButton,
     AuthAlert,
+    LanguageSelector,
 } from "@/app/components/auth";
 
-// ── Types ──────────────────────────────────────────────────────────────────
-
-type Step = "credentials" | "otp";
+type Step = "credentials" | "otp" | "verified";
 
 interface ChallengeIssueResponse {
     requires2fa: boolean;
     challengeToken?: string;
 }
 
-// ── Component ──────────────────────────────────────────────────────────────
-
 function LoginForm() {
-    const router       = useRouter();
+    const router = useRouter();
     const searchParams = useSearchParams();
     const justRegistered = searchParams.get("registered") === "true";
 
     // Step 1 state
-    const [email, setEmail]       = useState("");
+    const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
 
     // Step 2 state
-    const [step, setStep]                   = useState<Step>("credentials");
+    const [step, setStep] = useState<Step>("credentials");
     const [challengeToken, setChallengeToken] = useState("");
-    const [otp, setOtp]                     = useState("");
+    const [otp, setOtp] = useState("");
 
     // UI state
     const [loading, setLoading] = useState(false);
-    const [error, setError]     = useState("");
+    const [error, setError] = useState("");
 
     // Focus management
     const emailRef = useRef<HTMLInputElement>(null);
-    const otpRef   = useRef<HTMLInputElement>(null);
+    const otpRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         emailRef.current?.focus();
@@ -69,12 +62,9 @@ function LoginForm() {
 
     useEffect(() => {
         if (step === "otp") {
-            // Small delay so the element has rendered
             setTimeout(() => otpRef.current?.focus(), 60);
         }
     }, [step]);
-
-    // ── Step 1: check credentials → possibly issue challenge ──────────────
 
     const handleCredentials = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -89,11 +79,9 @@ function LoginForm() {
             );
 
             if (data.requires2fa) {
-                // User has 2FA — store the challenge token and show OTP step
                 setChallengeToken(data.challengeToken!);
                 setStep("otp");
             } else {
-                // No 2FA — sign in directly via NextAuth
                 await doSignIn("");
             }
         } catch (err: any) {
@@ -101,15 +89,12 @@ function LoginForm() {
             if (err?.response?.status === 429) {
                 setError(msg ?? "Too many attempts. Please wait before trying again.");
             } else {
-                // Generic — never reveal whether account exists
                 setError("Invalid email or password.");
             }
         } finally {
             setLoading(false);
         }
     };
-
-    // ── Step 2: verify OTP → then sign in ────────────────────────────────
 
     const handleOtp = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -124,14 +109,13 @@ function LoginForm() {
                 code: otp,
             });
 
-            // OTP verified — now complete the NextAuth credentials flow
+            setStep("verified");
             await doSignIn(otp);
         } catch (err: any) {
             const msg = err?.response?.data?.error;
             if (err?.response?.status === 429) {
                 setError(msg ?? "Too many attempts. Please wait before trying again.");
             } else if (err?.response?.status === 400) {
-                // Challenge expired
                 setError("Verification expired. Please sign in again.");
                 handleBack();
             } else {
@@ -142,8 +126,6 @@ function LoginForm() {
         }
     };
 
-    // ── Shared: final NextAuth signIn call ────────────────────────────────
-
     const doSignIn = async (code: string) => {
         const res = await signIn("credentials", {
             email,
@@ -153,8 +135,6 @@ function LoginForm() {
         });
 
         if (res?.error) {
-            // Shouldn't reach here after challenge verification succeeded,
-            // but handle defensively
             setError("Invalid email or password.");
             setStep("credentials");
         } else {
@@ -162,8 +142,6 @@ function LoginForm() {
             router.refresh();
         }
     };
-
-    // ── Back to step 1 ────────────────────────────────────────────────────
 
     const handleBack = () => {
         setStep("credentials");
@@ -173,26 +151,23 @@ function LoginForm() {
         setTimeout(() => emailRef.current?.focus(), 60);
     };
 
-    // ── Render ────────────────────────────────────────────────────────────
-
     return (
         <div>
-            {/* Success banner for new registrations */}
             {justRegistered && step === "credentials" && (
                 <div className="mb-5">
                     <AuthAlert variant="success" message="Account created — you can sign in now." />
                 </div>
             )}
 
-            {/* ── Step 1: credentials ── */}
+            {/* ── Step 1: credentials (matches VirtFusion 091846 / 091849) ── */}
             {step === "credentials" && (
                 <>
-                    <div className="mb-6 text-center">
-                        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-                            Sign in
+                    <div className="mb-7">
+                        <h1 className="text-[28px] font-bold tracking-tight text-foreground leading-tight">
+                            Welcome back
                         </h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            Enter your credentials to access your account.
+                        <p className="mt-1.5 text-[15px] text-muted-foreground">
+                            Login to your dashboard.
                         </p>
                     </div>
 
@@ -202,10 +177,10 @@ function LoginForm() {
                         </div>
                     )}
 
-                    <form onSubmit={handleCredentials} noValidate className="space-y-4">
+                    <form onSubmit={handleCredentials} noValidate className="space-y-5">
                         <TextField
                             ref={emailRef}
-                            label="Email"
+                            label="Email address"
                             type="email"
                             id="login-email"
                             autoComplete="username"
@@ -215,34 +190,40 @@ function LoginForm() {
                             onChange={(e) => setEmail(e.target.value)}
                         />
 
-                        <PasswordField
-                            label="Password"
-                            id="login-password"
-                            autoComplete="current-password"
-                            required
-                            placeholder="Your password"
-                            value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            labelSuffix={
+                        <div>
+                            <PasswordField
+                                label="Password"
+                                id="login-password"
+                                autoComplete="current-password"
+                                required
+                                placeholder="••••••••••"
+                                value={password}
+                                onChange={(e) => setPassword(e.target.value)}
+                            />
+                            <div className="mt-2.5 flex justify-end">
                                 <Link
                                     href="/forgot-password"
-                                    className="text-xs font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                                    className="text-[13px] text-muted-foreground transition-colors duration-150 hover:text-foreground"
                                 >
-                                    Forgot password?
+                                    Lost password?
                                 </Link>
-                            }
-                        />
+                            </div>
+                        </div>
 
-                        <div className="pt-1">
-                            <AuthButton loading={loading}>Continue</AuthButton>
+                        <div className="pt-0.5">
+                            <AuthButton loading={loading}>Login</AuthButton>
                         </div>
                     </form>
 
+                    <div className="mt-5">
+                        <LanguageSelector />
+                    </div>
+
                     <p className="mt-6 text-center text-[13px] text-muted-foreground">
-                        No account?{" "}
+                        Don&apos;t have an account?{" "}
                         <Link
                             href="/register"
-                            className="font-medium text-foreground transition-colors duration-150 hover:text-primary"
+                            className="font-medium text-foreground transition-colors duration-150 hover:text-[#3b82f6]"
                         >
                             Create account
                         </Link>
@@ -256,21 +237,17 @@ function LoginForm() {
                     <button
                         type="button"
                         onClick={handleBack}
-                        className="mb-5 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
+                        className="mb-6 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
                     >
                         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                        Back
+                        Back to login
                     </button>
 
-                    <div className="mb-6">
-                        <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-sm border border-primary/20 bg-primary-soft text-primary">
-                            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-                        </div>
-
-                        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-                            Two-factor auth
+                    <div className="mb-7">
+                        <h1 className="text-[26px] font-bold tracking-tight text-foreground leading-tight">
+                            Two-factor authentication
                         </h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
+                        <p className="mt-1.5 text-[15px] text-muted-foreground">
                             Enter the 6-digit code from your authenticator app, or a recovery code.
                         </p>
                     </div>
@@ -281,7 +258,7 @@ function LoginForm() {
                         </div>
                     )}
 
-                    <form onSubmit={handleOtp} noValidate className="space-y-4">
+                    <form onSubmit={handleOtp} noValidate className="space-y-5">
                         <OtpField
                             ref={otpRef}
                             label="Verification code"
@@ -291,9 +268,7 @@ function LoginForm() {
                             placeholder="123456"
                         />
 
-                        <div className="pt-1">
-                            <AuthButton loading={loading}>Verify &amp; sign in</AuthButton>
-                        </div>
+                        <AuthButton loading={loading}>Verify</AuthButton>
                     </form>
 
                     <p className="mt-5 text-center text-[13px] text-muted-foreground">
@@ -303,6 +278,33 @@ function LoginForm() {
                         </span>
                     </p>
                 </>
+            )}
+
+            {/* ── Step 3: 2FA Verified Checkmark (matches VirtFusion 091923) ── */}
+            {step === "verified" && (
+                <div className="flex flex-col items-center justify-center py-12" aria-live="polite">
+                    <svg
+                        viewBox="0 0 80 80"
+                        className="h-20 w-20 text-[#16a34a]"
+                        fill="none"
+                        aria-label="Two-factor authentication verified"
+                    >
+                        <circle
+                            cx="40"
+                            cy="40"
+                            r="36"
+                            stroke="currentColor"
+                            strokeWidth="3.5"
+                        />
+                        <path
+                            d="M25 41.5L35.5 51.5L56 30"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        />
+                    </svg>
+                </div>
             )}
         </div>
     );

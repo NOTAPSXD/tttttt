@@ -12,11 +12,11 @@ const brandTiles: Record<string, { bg: string; label: string }> = {
 function UbuntuMark({ className }: { className?: string }) {
     return (
         <svg viewBox="0 0 24 24" className={className} fill="none" aria-hidden="true">
-            <circle cx="12" cy="12" r="5.6" stroke="#E95420" strokeWidth="2.2" />
-            <circle cx="12" cy="12" r="1.7" fill="#E95420" />
-            <circle cx="12" cy="3.2" r="1.15" fill="#E95420" />
-            <circle cx="20.4" cy="12" r="1.15" fill="#E95420" />
-            <circle cx="3.6" cy="12" r="1.15" fill="#E95420" />
+            <circle cx="12" cy="12" r="9.5" fill="#E95420" />
+            <circle cx="12" cy="12" r="4.2" stroke="#FFFFFF" strokeWidth="1.9" />
+            <circle cx="12" cy="5.6" r="1.2" fill="#FFFFFF" />
+            <circle cx="17.5" cy="15.2" r="1.2" fill="#FFFFFF" />
+            <circle cx="6.5" cy="15.2" r="1.2" fill="#FFFFFF" />
         </svg>
     );
 }
@@ -40,20 +40,19 @@ function WindowsMark({ className }: { className?: string }) {
     );
 }
 
-export function OsIcon({ os = "generic", className, size }: { os?: OsIconName; className?: string; size?: number }) {
+export function OsIcon({ os = "generic", className, size = 24 }: { os?: OsIconName; className?: string; size?: number }) {
     const name: OsIconName = os;
-    const sizeClass = "h-5 w-5";
 
     const inner = () => {
-        if (name === "ubuntu") return <UbuntuMark className={sizeClass} />;
-        if (name === "debian") return <DebianMark className={sizeClass} />;
-        if (name === "windows") return <WindowsMark className={sizeClass} />;
+        if (name === "ubuntu") return <UbuntuMark className="h-full w-full" />;
+        if (name === "debian") return <DebianMark className="h-full w-full" />;
+        if (name === "windows") return <WindowsMark className="h-full w-full" />;
         const tile = brandTiles[name] || null;
         if (tile) {
             return (
                 <div
                     className={cn(
-                        "flex h-5 w-5 items-center justify-center rounded-sm text-[9px] font-semibold tracking-tight",
+                        "flex h-full w-full items-center justify-center rounded-full text-[10px] font-semibold tracking-tight",
                         tile.bg,
                     )}
                 >
@@ -61,16 +60,16 @@ export function OsIcon({ os = "generic", className, size }: { os?: OsIconName; c
                 </div>
             );
         }
-        return <Terminal className={cn(sizeClass, "text-muted-foreground")} />;
+        return <Terminal className="h-4/5 w-4/5 text-muted-foreground" />;
     };
 
     return (
         <div
             className={cn(
-                "flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-border bg-surface-sunken",
+                "flex shrink-0 items-center justify-center",
                 className,
             )}
-            style={size ? { width: size, height: size } : undefined}
+            style={{ width: size, height: size }}
         >
             {inner()}
         </div>

@@ -1,11 +1,5 @@
 /**
  * OtpField — single-line numeric code input (TOTP / recovery).
- *
- * Accessibility:
- *  - autocomplete="one-time-code"
- *  - inputMode="numeric" for numeric keyboard on mobile
- *  - pattern / maxLength constrain input on-device
- *  - Same label/error wiring as TextField
  */
 "use client";
 
@@ -33,11 +27,11 @@ export const OtpField = forwardRef<HTMLInputElement, OtpFieldProps>(
         const errorId = `${inputId}-error`;
 
         return (
-            <div className="flex flex-col gap-1.5">
+            <div className="flex flex-col gap-2">
                 {label && (
                     <label
                         htmlFor={inputId}
-                        className="text-xs font-medium text-muted-foreground"
+                        className="text-[14px] font-normal text-foreground/90"
                     >
                         {label}
                     </label>
@@ -54,7 +48,7 @@ export const OtpField = forwardRef<HTMLInputElement, OtpFieldProps>(
                     aria-invalid={error ? "true" : undefined}
                     aria-describedby={error ? errorId : undefined}
                     className={cn(
-                        "h-11 w-full rounded-sm bg-surface-sunken border border-border px-3 text-center font-mono text-lg font-medium tracking-[0.35em] tabular-nums text-foreground placeholder:text-subtle-foreground/60 transition-colors duration-150 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50",
+                        "h-12 w-full rounded-md bg-[var(--auth-input-bg)] border border-[var(--auth-border)] px-3.5 text-center font-mono text-lg font-medium tracking-[0.35em] tabular-nums text-foreground placeholder:text-subtle-foreground/60 transition-colors duration-150 focus:outline-none focus:border-[#3b82f6] focus:ring-2 focus:ring-primary/25 disabled:cursor-not-allowed disabled:opacity-50",
                         error && "border-status-stopped focus:border-status-stopped focus:ring-status-stopped/20",
                         className,
                     )}

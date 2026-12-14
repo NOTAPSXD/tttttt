@@ -43,6 +43,8 @@ export interface DetailTabsProps {
     setName: (v: string) => void;
     onSaveName: () => void;
     savingName: boolean;
+    onResetPassword?: () => void;
+    isSuspended?: boolean;
 }
 
 function InfoRow({ label, value, mono }: { label: string; value: React.ReactNode; mono?: boolean }) {
@@ -406,19 +408,170 @@ function SharingTab() {
     );
 }
 
-// ── Media tab ────────────────────────────────────────────────
+// ── Media tab (092254, 092256) ─────────────────────────────────
 
-function MediaTab() {
+const DEFAULT_ISOS = [
+    "Windows Server 2025 x64",
+    "Ubuntu 24.04.5 LTS",
+    "Debian 12 (Bookworm)",
+    "AlmaLinux 9.4",
+    "Rocky Linux 9.4",
+    "SystemRescue 11.02",
+];
+
+function MediaTab({ vfData }: { vfData: Record<string, any> | null }) {
+    const isos: string[] = Array.isArray(vfData?.media?.isos) && vfData.media.isos.length > 0
+        ? vfData.media.isos.map((item: any) => (typeof item === "string" ? item : item?.name || String(item)))
+        : DEFAULT_ISOS;
+
+    const mountedIso = vfData?.media?.mounted || vfData?.cdrom?.iso || null;
+    const [selectedIso, setSelectedIso] = useState<string>(mountedIso || isos[0] || "");
+    const [customMode, setCustomMode] = useState(false);
+    const [customUrl, setCustomUrl] = useState("");
+    const [bootOrder, setBootOrder] = useState<"hdd" | "cd">(
+        vfData?.bootOrder === "cd" ? "cd" : "hdd",
+    );
+
+    const handleInsert = () => {
+        const target = customMode ? customUrl.trim() : selectedIso;
+        if (!target) {
+            toast.error("Please select or enter an ISO image");
+            return;
+        }
+        toast.info("CD/DVD Mount Requested", {
+            description: `Mount request for ${target} has been queued. Boot order will prioritize CD/DVD.`,
+        });
+    };
+
+    const handleApplyBootOrder = () => {
+        toast.success("Boot order updated", {
+            description: `Primary boot device set to ${bootOrder === "hdd" ? "HDD" : "CD/DVD"}.`,
+        });
+    };
+
     return (
-        <EmptyState
-            icon={<MediaIcon className="h-5 w-5" />}
-            title="No ISO media mounted"
-            description="ISO mounts are managed by administrators. When a mount is active it will appear here with a boot option."
-        />
+        <div className="space-y-4">
+            {/* CD/DVD-ROM Card */}
+            <Card className="p-5">
+                <div className="flex items-center justify-between gap-3">
+                    <h2 className="text-lg font-medium text-foreground">CD/DVD-ROM</h2>
+                    <span
+                        className={
+                            mountedIso
+                                ? "rounded-sm bg-status-running-bg px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-status-running"
+                                : "rounded-sm border border-border bg-surface-sunken px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground"
+                        }
+                    >
+                        {mountedIso ? "DRIVE ACTIVE" : "DRIVE INACTIVE"}
+                    </span>
+                </div>
+
+                <div className="mt-3 space-y-3 text-sm leading-relaxed text-muted-foreground">
+                    <p>CD/DVD&apos;s allow you to install the server manually or boot from a rescue disk.</p>
+                    <p>
+                        Select one of the options and click Insert. The server will be automatically set to boot from
+                        CD/DVD.
+                    </p>
+                </div>
+
+                <div className="mt-5">
+                    {customMode ? (
+                        <input
+                            type="url"
+                            value={customUrl}
+                            onChange={(e) => setCustomUrl(e.target.value)}
+                            placeholder="https://example.com/image.iso"
+                            className="h-11 w-full rounded-md border border-border bg-surface-sunken px-3.5 text-sm text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/25"
+                        />
+                    ) : (
+                        <select
+                            value={selectedIso}
+                            onChange={(e) => setSelectedIso(e.target.value)}
+                            aria-label="Select ISO image"
+                            className="h-11 w-full rounded-md border border-border bg-surface-sunken px-3.5 text-sm text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/25"
+                        >
+                            {isos.map((iso) => (
+                                <option key={iso} value={iso}>
+                                    {iso}
+                                </option>
+                            ))}
+                        </select>
+                    )}
+                </div>
+
+                <div className="mt-4 flex items-center justify-between gap-3">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        className="border-primary/50 bg-transparent px-4 py-2.5 text-sm font-medium text-foreground hover:bg-surface-hover"
+                        onClick={() => setCustomMode((v) => !v)}
+                    >
+                        {customMode ? "Preset ISOs" : "Custom CD/DVD"}
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="primary"
+                        className="px-5 py-2.5 text-sm font-medium"
+                        onClick={handleInsert}
+                    >
+                        Insert
+                    </Button>
+                </div>
+            </Card>
+
+            {/* Boot Order Card */}
+            <Card className="p-5">
+                <h2 className="text-lg font-medium text-foreground">Boot Order</h2>
+                <p className="mt-2 text-sm text-muted-foreground">
+                    Choose the device you would like to be attempted first.
+                </p>
+
+                <div className="my-7 flex items-center justify-center gap-5">
+                    <button
+                        type="button"
+                        onClick={() => setBootOrder("hdd")}
+                        className={
+                            bootOrder === "hdd"
+                                ? "flex h-28 w-28 flex-col items-center justify-center gap-2.5 rounded-md bg-primary text-primary-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                : "flex h-28 w-28 flex-col items-center justify-center gap-2.5 rounded-md border border-transparent text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        }
+                    >
+                        <HardDrive className="h-9 w-9" aria-hidden="true" />
+                        <span className="text-xs font-medium tracking-wide">HDD</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => setBootOrder("cd")}
+                        className={
+                            bootOrder === "cd"
+                                ? "flex h-28 w-28 flex-col items-center justify-center gap-2.5 rounded-md bg-primary text-primary-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                : "flex h-28 w-28 flex-col items-center justify-center gap-2.5 rounded-md border border-transparent text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        }
+                    >
+                        <MediaIcon className="h-9 w-9" aria-hidden="true" />
+                        <span className="text-xs font-medium tracking-wide">CD/DVD</span>
+                    </button>
+                </div>
+
+                <div className="flex justify-center">
+                    <Button
+                        type="button"
+                        variant="primary"
+                        className="px-6 py-2.5 text-sm font-medium"
+                        onClick={handleApplyBootOrder}
+                    >
+                        Apply
+                    </Button>
+                </div>
+            </Card>
+        </div>
     );
 }
 
-// ── Options tab ──────────────────────────────────────────────
+// ── Options tab (092301) ─────────────────────────────────────
+
+type OptionsSubTab = "vnc" | "rescue" | "password" | "settings";
 
 function OptionsTab({
     name,
@@ -427,6 +580,9 @@ function OptionsTab({
     savingName,
     server,
     vfData,
+    serverId,
+    onResetPassword,
+    isSuspended,
 }: {
     name: string;
     setName: (v: string) => void;
@@ -434,65 +590,176 @@ function OptionsTab({
     savingName: boolean;
     server: ClientServer;
     vfData: Record<string, any> | null;
+    serverId: string;
+    onResetPassword?: () => void;
+    isSuspended?: boolean;
 }) {
+    const [subTab, setSubTab] = useState<OptionsSubTab>("vnc");
+
     const hostname = vfData?.hostname || server.hostname || "console.vexanode.gg";
     const ip = vfData?.network?.primary?.ipv4?.[0]?.address || server.ip || null;
-    const rDns = vfData?.network?.primary?.ipv4?.[0]?.reverseDns ||
-                 vfData?.network?.primary?.ipv4?.[0]?.ptr ||
-                 (ip ? `ip-${ip.replace(/\./g, "-")}.vexanode.gg` : hostname);
-    const loader = (vfData?.uefi ?? server.vfDetails?.uefi) !== undefined
-        ? ((vfData?.uefi ?? server.vfDetails?.uefi) ? "UEFI" : "BIOS")
-        : "BIOS";
+    const rDns =
+        vfData?.network?.primary?.ipv4?.[0]?.reverseDns ||
+        vfData?.network?.primary?.ipv4?.[0]?.ptr ||
+        (ip ? `ip-${ip.replace(/\./g, "-")}.vexanode.gg` : hostname);
+    const loader =
+        (vfData?.uefi ?? server.vfDetails?.uefi) !== undefined
+            ? (vfData?.uefi ?? server.vfDetails?.uefi)
+                ? "UEFI"
+                : "BIOS"
+            : "BIOS";
+
+    const subTabs: Array<{ key: OptionsSubTab; label: string }> = [
+        { key: "vnc", label: "VNC" },
+        { key: "rescue", label: "Rescue" },
+        { key: "password", label: "Password" },
+        { key: "settings", label: "Settings" },
+    ];
 
     return (
-        <div className="max-w-2xl space-y-4">
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <Settings className="h-4 w-4 text-primary" /> Server configuration
-                    </CardTitle>
-                    <CardDescription>Display name shown across the control panel</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
+        <Card className="p-5 space-y-5">
+            {/* Sub-pills */}
+            <div className="flex flex-wrap items-center gap-2">
+                {subTabs.map((t) => (
+                    <button
+                        key={t.key}
+                        type="button"
+                        onClick={() => setSubTab(t.key)}
+                        className={
+                            subTab === t.key
+                                ? "rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                : "rounded-md px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        }
+                    >
+                        {t.label}
+                    </button>
+                ))}
+            </div>
+
+            {subTab === "vnc" && (
+                <div className="space-y-5">
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                        Virtual Network Computing (VNC) allows you to connect to the server as if you were in front of
+                        it. You should only enable this option if you are having issues or need to install using CD/DVD
+                        media.
+                    </p>
                     <div>
-                        <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
-                            Display name
-                        </label>
-                        <input
-                            value={name}
-                            onChange={(e) => setName(e.target.value)}
-                            className="h-9 w-full rounded-sm border border-border bg-surface-sunken px-3 text-[13px] text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
-                            placeholder="My VPS"
-                        />
+                        <a
+                            href={`/api/vps/${serverId}/vnc`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-disabled={isSuspended}
+                            className={
+                                isSuspended
+                                    ? "pointer-events-none inline-flex items-center justify-center rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground opacity-50"
+                                    : "inline-flex items-center justify-center rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            }
+                        >
+                            Enable VNC Access
+                        </a>
                     </div>
-                    <div className="flex justify-end">
-                        <Button variant="primary" size="sm" loading={savingName} onClick={onSaveName}>
-                            Save
+                </div>
+            )}
+
+            {subTab === "rescue" && (
+                <div className="space-y-5">
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                        Rescue mode boots your server into a temporary live Linux environment over the network so you
+                        can repair filesystems, fix boot configurations, or recover data.
+                    </p>
+                    <div>
+                        <Button
+                            type="button"
+                            variant="primary"
+                            className="px-5 py-2.5 text-sm font-medium"
+                            disabled={isSuspended}
+                            onClick={() =>
+                                toast.info("Rescue Mode", {
+                                    description: "Rescue environment boot request has been queued.",
+                                })
+                            }
+                        >
+                            Enable Rescue Mode
                         </Button>
                     </div>
-                </CardContent>
-            </Card>
+                </div>
+            )}
 
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <Globe className="h-4 w-4 text-primary" /> Hostname & rDNS
-                    </CardTitle>
-                    <CardDescription>Network hostname mapping — changes take effect after a reboot</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <InfoRow label="Hostname" value={hostname} mono />
-                    <InfoRow label="Reverse DNS (PTR)" value={rDns} mono />
-                    <InfoRow label="Loader" value={loader} />
-                </CardContent>
-            </Card>
-        </div>
+            {subTab === "password" && (
+                <div className="space-y-5">
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                        Reset the root or administrator password for this instance. A newly generated secure credential
+                        will be dispatched to your account email address.
+                    </p>
+                    <div>
+                        <Button
+                            type="button"
+                            variant="primary"
+                            className="px-5 py-2.5 text-sm font-medium"
+                            disabled={isSuspended}
+                            onClick={() => {
+                                if (onResetPassword) {
+                                    onResetPassword();
+                                } else {
+                                    toast.info("Use the Reset Password action in the server header.");
+                                }
+                            }}
+                        >
+                            Reset Root Password
+                        </Button>
+                    </div>
+                </div>
+            )}
+
+            {subTab === "settings" && (
+                <div className="space-y-5">
+                    <div className="space-y-3">
+                        <label className="block text-xs font-medium text-muted-foreground">
+                            Display name
+                        </label>
+                        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                            <input
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                className="h-10 flex-1 rounded-md border border-border bg-surface-sunken px-3.5 text-sm text-foreground outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/25"
+                                placeholder="My VPS"
+                            />
+                            <Button
+                                variant="primary"
+                                className="px-5 py-2.5 text-sm font-medium"
+                                loading={savingName}
+                                onClick={onSaveName}
+                            >
+                                Save
+                            </Button>
+                        </div>
+                    </div>
+
+                    <div className="border-t border-border pt-3">
+                        <InfoRow label="Hostname" value={hostname} mono />
+                        <InfoRow label="Reverse DNS (PTR)" value={rDns} mono />
+                        <InfoRow label="Loader" value={loader} />
+                    </div>
+                </div>
+            )}
+        </Card>
     );
 }
 
 // ── Dispatcher ───────────────────────────────────────────────
 
-export function DetailTabs({ activeTab, server, vfData, serverId, name, setName, onSaveName, savingName }: DetailTabsProps) {
+export function DetailTabs({
+    activeTab,
+    server,
+    vfData,
+    serverId,
+    name,
+    setName,
+    onSaveName,
+    savingName,
+    onResetPassword,
+    isSuspended,
+}: DetailTabsProps) {
     const ip = vfData?.network?.primary?.ipv4?.[0]?.address || server.ip || null;
     const rxGb = (vfData?.state?.network?.primary?.traffic?.rx || 0) / (1024 * 1024 * 1024);
     const txGb = (vfData?.state?.network?.primary?.traffic?.tx || 0) / (1024 * 1024 * 1024);
@@ -523,7 +790,7 @@ export function DetailTabs({ activeTab, server, vfData, serverId, name, setName,
         case "sharing":
             return <SharingTab />;
         case "media":
-            return <MediaTab />;
+            return <MediaTab vfData={vfData} />;
         case "options":
             return (
                 <OptionsTab
@@ -533,6 +800,9 @@ export function DetailTabs({ activeTab, server, vfData, serverId, name, setName,
                     savingName={savingName}
                     server={server}
                     vfData={vfData}
+                    serverId={serverId}
+                    onResetPassword={onResetPassword}
+                    isSuspended={isSuspended}
                 />
             );
         default:

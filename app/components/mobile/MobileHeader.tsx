@@ -1,9 +1,10 @@
 "use client";
 
-import { Menu, X, ChevronLeft } from 'lucide-react';
-import { useState } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { Menu, X, ChevronLeft } from "lucide-react";
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { cn } from "@/app/components/ui/cn";
 
 interface MobileHeaderProps {
     title: string;
@@ -15,6 +16,7 @@ interface MobileHeaderProps {
 export default function MobileHeader({ title, showBack, backHref, children }: MobileHeaderProps) {
     const [menuOpen, setMenuOpen] = useState(false);
     const router = useRouter();
+    const pathname = usePathname();
 
     const handleBack = () => {
         if (backHref) {
@@ -24,84 +26,75 @@ export default function MobileHeader({ title, showBack, backHref, children }: Mo
         }
     };
 
+    const navItems = [
+        { label: "Dashboard", href: "/client" },
+        { label: "Servers", href: "/client/servers" },
+        { label: "Settings", href: "/client/settings" },
+    ];
+
     return (
-        <>
-            <header className="md:hidden sticky top-0 z-40 bg-[var(--bg-canvas)]/95  border-b border-zinc-800">
-                <div className="flex items-center justify-between h-14 px-4">
-                    {/* Left Side */}
-                    <div className="flex items-center gap-2">
-                        {showBack ? (
-                            <button
-                                onClick={handleBack}
-                                className="p-2 -ml-2 hover:bg-zinc-800 rounded-[4px] transition-colors active:scale-95"
-                            >
-                                <ChevronLeft className="w-5 h-5 text-zinc-400" />
-                            </button>
-                        ) : (
-                            <button
-                                onClick={() => setMenuOpen(!menuOpen)}
-                                className="p-2 -ml-2 hover:bg-zinc-800 rounded-[4px] transition-colors active:scale-95"
-                            >
-                                {menuOpen ? (
-                                    <X className="w-5 h-5 text-zinc-400" />
-                                ) : (
-                                    <Menu className="w-5 h-5 text-zinc-400" />
-                                )}
-                            </button>
-                        )}
-                        <h1 className="text-base font-bold text-white truncate max-w-[200px]">
-                            {title}
-                        </h1>
-                    </div>
-
-                    {/* Right Side - Custom Actions */}
-                    <div className="flex items-center gap-2">
-                        {children}
-                    </div>
+        <header className="md:hidden sticky top-0 z-40 bg-surface border-b border-border">
+            <div className="flex items-center justify-between h-14 px-4">
+                <div className="flex items-center gap-2">
+                    {showBack && (
+                        <button
+                            type="button"
+                            onClick={handleBack}
+                            className="p-2 -ml-2 hover:bg-surface-hover rounded-md transition-colors"
+                            aria-label="Go back"
+                        >
+                            <ChevronLeft className="w-5 h-5 text-muted-foreground" />
+                        </button>
+                    )}
+                    <h1 className="text-[20px] font-normal tracking-tight text-foreground truncate max-w-[220px]">
+                        {title}
+                    </h1>
                 </div>
-            </header>
 
-            {/* Mobile Menu Overlay */}
-            {menuOpen && (
-                <div
-                    className="md:hidden fixed inset-0 bg-[rgba(11,15,23,0.72)] z-30 "
-                    onClick={() => setMenuOpen(false)}
-                >
-                    <div
-                        className="bg-[var(--bg-canvas)] w-64 h-full border-r border-zinc-800 p-4 animate-slide-in-left"
-                        onClick={(e) => e.stopPropagation()}
+                <div className="flex items-center gap-2">
+                    {children}
+                    <button
+                        type="button"
+                        onClick={() => setMenuOpen((prev) => !prev)}
+                        className="flex h-9 w-10 items-center justify-center rounded-md border border-border-strong text-muted-foreground hover:bg-surface-hover hover:text-foreground transition-colors"
+                        aria-label={menuOpen ? "Close menu" : "Open menu"}
+                        aria-expanded={menuOpen}
                     >
-                        <div className="mb-6">
-                            <h2 className="text-xl font-bold text-white">VPS Control</h2>
-                            <p className="text-sm text-zinc-500">Panel</p>
-                        </div>
+                        {menuOpen ? (
+                            <X className="w-5 h-5" />
+                        ) : (
+                            <Menu className="w-5 h-5" />
+                        )}
+                    </button>
+                </div>
+            </div>
 
-                        <nav className="space-y-2">
-                            <Link
-                                href="/client"
-                                className="block px-4 py-3 text-zinc-300 hover:bg-zinc-800 rounded-[4px] transition-colors"
-                                onClick={() => setMenuOpen(false)}
-                            >
-                                Dashboard
-                            </Link>
-                            <Link
-                                href="/client/settings"
-                                className="block px-4 py-3 text-zinc-300 hover:bg-zinc-800 rounded-[4px] transition-colors"
-                                onClick={() => setMenuOpen(false)}
-                            >
-                                Settings
-                            </Link>
-                            <Link
-                                href="/api/auth/signout"
-                                className="block px-4 py-3 text-red-400 hover:bg-red-500/10 rounded-[4px] transition-colors"
-                                onClick={() => setMenuOpen(false)}
-                            >
-                                Logout
-                            </Link>
-                        </nav>
-                    </div>
+            {menuOpen && (
+                <div className="border-t border-border/60 bg-surface px-4 pb-4 pt-2">
+                    <nav className="flex flex-col gap-1">
+                        {navItems.map((item) => {
+                            const active =
+                                pathname === item.href ||
+                                (item.href !== "/client" && pathname.startsWith(item.href));
+                            return (
+                                <Link
+                                    key={item.href}
+                                    href={item.href}
+                                    onClick={() => setMenuOpen(false)}
+                                    className={cn(
+                                        "rounded-md px-3.5 py-2.5 text-[15px] transition-colors",
+                                        active
+                                            ? "bg-primary-soft font-medium text-[#60a5fa]"
+                                            : "text-foreground/85 hover:bg-surface-hover hover:text-foreground"
+                                    )}
+                                >
+                                    {item.label}
+                                </Link>
+                            );
+                        })}
+                    </nav>
                 </div>
             )}
-        </>
+        </header>
     );
 }

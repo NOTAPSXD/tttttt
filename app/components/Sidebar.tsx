@@ -220,13 +220,13 @@ export default function Sidebar({ user, mobileOpen, onMobileClose }: SidebarProp
                                     className={cn(
                                         "group relative flex h-9 items-center gap-2.5 rounded-sm px-2.5 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                                         active
-                                            ? "bg-primary-soft font-medium text-primary"
+                                            ? "bg-primary-soft font-medium text-[#60a5fa]"
                                             : "font-normal text-muted-foreground hover:bg-surface-hover hover:text-foreground"
                                     )}
                                 >
                                     {active && (
                                         <span
-                                            className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-full bg-primary"
+                                            className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-full bg-[#3b82f6]"
                                             aria-hidden="true"
                                         />
                                     )}
@@ -234,7 +234,7 @@ export default function Sidebar({ user, mobileOpen, onMobileClose }: SidebarProp
                                         className={cn(
                                             "h-4 w-4 shrink-0 transition-colors",
                                             active
-                                                ? "text-primary"
+                                                ? "text-[#60a5fa]"
                                                 : "text-subtle-foreground group-hover:text-foreground"
                                         )}
                                         strokeWidth={1.75}

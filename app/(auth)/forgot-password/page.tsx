@@ -9,12 +9,14 @@ import { TextField, AuthButton, AuthAlert } from "@/app/components/auth";
 type Status = "idle" | "loading" | "sent";
 
 export default function ForgotPasswordPage() {
-    const [email, setEmail]   = useState("");
+    const [email, setEmail] = useState("");
     const [status, setStatus] = useState<Status>("idle");
-    const [error, setError]   = useState("");
+    const [error, setError] = useState("");
 
     const emailRef = useRef<HTMLInputElement>(null);
-    useEffect(() => { emailRef.current?.focus(); }, []);
+    useEffect(() => {
+        emailRef.current?.focus();
+    }, []);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -25,14 +27,12 @@ export default function ForgotPasswordPage() {
         try {
             await axios.post("/api/auth/forgot-password", { email });
         } catch (err: any) {
-            // Only surface rate-limit errors — everything else is silent (enumeration-safe)
             if (err?.response?.status === 429) {
                 setError(err.response.data?.error ?? "Too many requests. Please wait before trying again.");
                 setStatus("idle");
                 return;
             }
         }
-        // Always show "sent" — never confirm whether address exists
         setStatus("sent");
     };
 
@@ -43,40 +43,38 @@ export default function ForgotPasswordPage() {
                 className="mb-6 inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground"
             >
                 <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                Back to sign in
+                Back to login
             </Link>
 
             {status === "sent" ? (
-                /* ── Success state ── */
                 <div>
-                    <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-sm border border-status-running/20 bg-status-running-bg text-status-running">
+                    <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-md border border-status-running/25 bg-status-running-bg text-status-running">
                         <MailCheck className="h-5 w-5" aria-hidden="true" />
                     </div>
 
-                    <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                    <h1 className="text-[26px] font-bold tracking-tight text-foreground leading-tight">
                         Check your inbox
                     </h1>
-                    <p className="mt-1 mb-6 text-sm text-muted-foreground">
+                    <p className="mt-1.5 mb-6 text-[15px] text-muted-foreground">
                         If <span className="font-medium text-foreground">{email}</span> is
                         registered, a reset link is on its way. Check your spam folder too.
                     </p>
 
                     <Link
                         href="/login"
-                        className="inline-flex h-9 w-full items-center justify-center rounded-sm bg-primary px-4 text-sm font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+                        className="inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-4 text-[15px] font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                     >
-                        Return to sign in
+                        Return to login
                     </Link>
                 </div>
             ) : (
-                /* ── Form state ── */
                 <>
-                    <div className="mb-6">
-                        <h1 className="text-xl font-semibold tracking-tight text-foreground">
-                            Reset password
+                    <div className="mb-7">
+                        <h1 className="text-[28px] font-bold tracking-tight text-foreground leading-tight">
+                            Lost password
                         </h1>
-                        <p className="mt-1 text-sm text-muted-foreground">
-                            Enter your email and we&apos;ll send a reset link.
+                        <p className="mt-1.5 text-[15px] text-muted-foreground">
+                            Enter your email address and we&apos;ll send a reset link.
                         </p>
                     </div>
 
@@ -86,10 +84,10 @@ export default function ForgotPasswordPage() {
                         </div>
                     )}
 
-                    <form onSubmit={handleSubmit} noValidate className="space-y-4">
+                    <form onSubmit={handleSubmit} noValidate className="space-y-5">
                         <TextField
                             ref={emailRef}
-                            label="Email"
+                            label="Email address"
                             type="email"
                             id="fp-email"
                             autoComplete="username"
@@ -99,11 +97,9 @@ export default function ForgotPasswordPage() {
                             onChange={(e) => setEmail(e.target.value)}
                         />
 
-                        <div className="pt-1">
-                            <AuthButton loading={status === "loading"}>
-                                Send reset link
-                            </AuthButton>
-                        </div>
+                        <AuthButton loading={status === "loading"}>
+                            Send reset link
+                        </AuthButton>
                     </form>
                 </>
             )}

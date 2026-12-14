@@ -3,10 +3,8 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Clock, ChevronDown } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/app/components/ui/card";
-import { StatusBadge } from "@/app/components/ui/badge";
 import { Button } from "@/app/components/ui/button";
-import { ClientTask, formatDuration, ServerTone, timeAgo } from "@/lib/clientserver";
+import { ClientTask } from "@/lib/clientserver";
 
 interface TaskTableProps {
     tasks: ClientTask[];
@@ -18,22 +16,28 @@ interface TaskTableProps {
     collapsible?: boolean;
 }
 
-function taskTone(status: string): ServerTone {
-    const s = status.toLowerCase();
-    if (s.includes("complet") || s.includes("success") || s === "done" || s === "finished") return "success";
-    if (s.includes("fail") || s.includes("error") || s.includes("cancel")) return "danger";
-    if (s.includes("run") || s.includes("processing") || s.includes("in_progress")) return "info";
-    if (s.includes("wait") || s.includes("pending") || s.includes("queued")) return "warning";
-    return "muted";
+function formatRequestedDate(iso: string | null | undefined): string {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "—";
+    return d.toLocaleString("en-US", {
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+    });
 }
 
 export function TaskTable({
     tasks,
-    showServer,
-    limit = 8,
-    title = "Tasks",
+    showServer = true,
+    limit = 6,
+    title = "Recently Completed Tasks",
     description,
-    emptyText = "No tasks yet. Power operations will appear here.",
+    emptyText = "No completed tasks yet.",
     collapsible = true,
 }: TaskTableProps) {
     const [expanded, setExpanded] = useState(false);
@@ -43,60 +47,56 @@ export function TaskTable({
     );
 
     return (
-        <Card className="overflow-hidden">
+        <section>
             {(title || description) && (
-                <CardHeader className="flex-row items-center justify-between">
-                    <div className="space-y-0.5">
-                        <CardTitle>{title}</CardTitle>
-                        {description && <CardDescription>{description}</CardDescription>}
-                    </div>
-                </CardHeader>
+                <div className="mb-3">
+                    {title && (
+                        <h2 className="text-xl font-medium tracking-tight text-foreground">
+                            {title}
+                        </h2>
+                    )}
+                    {description && (
+                        <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+                    )}
+                </div>
             )}
 
-            <CardContent className="p-0">
+            <div className="overflow-hidden rounded-lg border border-border bg-surface">
                 <div className="overflow-x-auto">
-                    <table className="w-full min-w-[520px] border-collapse text-left">
+                    <table className="w-full min-w-[480px] border-collapse text-left">
                         <thead>
-                            <tr className="border-b border-border bg-surface-sunken text-[11px] font-medium uppercase tracking-wider text-subtle-foreground">
-                                <th className="px-4 py-2.5">Task</th>
-                                {showServer && <th className="px-4 py-2.5">Server</th>}
-                                <th className="px-4 py-2.5">Requested</th>
-                                <th className="px-4 py-2.5">Status</th>
-                                <th className="px-4 py-2.5 text-right">Duration</th>
+                            <tr className="border-b border-border text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                <th className="px-5 py-3.5">Task</th>
+                                {showServer && <th className="px-5 py-3.5">Server</th>}
+                                <th className="px-5 py-3.5">Requested</th>
                             </tr>
                         </thead>
-                        <tbody className="divide-y divide-border text-[13px]">
+                        <tbody className="divide-y divide-border/60 text-sm">
                             {visibleTasks.length === 0 && (
                                 <tr>
-                                    <td colSpan={showServer ? 5 : 4} className="px-4 py-10 text-center">
+                                    <td colSpan={showServer ? 3 : 2} className="px-5 py-10 text-center">
                                         <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface-sunken text-subtle-foreground">
                                             <Clock className="h-4 w-4" aria-hidden="true" />
                                         </div>
-                                        <p className="text-[13px] text-muted-foreground">{emptyText}</p>
+                                        <p className="text-xs text-muted-foreground">{emptyText}</p>
                                     </td>
                                 </tr>
                             )}
                             {visibleTasks.map((task) => (
-                                <tr key={task.id} className="h-12 transition-colors hover:bg-surface-hover">
-                                    <td className="px-4 py-3 font-medium text-foreground">{task.type}</td>
+                                <tr key={task.id} className="transition-colors hover:bg-surface-hover/50">
+                                    <td className="px-5 py-4 text-foreground">{task.type}</td>
                                     {showServer && (
-                                        <td className="px-4 py-3">
+                                        <td className="px-5 py-4">
                                             <Link
                                                 href={`/client/servers/${task.serverId}`}
-                                                className="text-primary hover:underline"
+                                                className="text-foreground underline decoration-border-strong underline-offset-4 transition-colors hover:text-primary hover:decoration-primary"
                                             >
                                                 {task.serverName}
                                             </Link>
                                         </td>
                                     )}
-                                    <td className="whitespace-nowrap px-4 py-3 text-xs tabular-nums text-muted-foreground">
-                                        {timeAgo(task.requestedAt)}
-                                    </td>
-                                    <td className="px-4 py-3">
-                                        <StatusBadge label={task.status} tone={taskTone(task.status)} />
-                                    </td>
-                                    <td className="px-4 py-3 text-right font-mono text-xs tabular-nums text-muted-foreground">
-                                        {formatDuration(task.durationSeconds)}
+                                    <td className="whitespace-nowrap px-5 py-4 text-muted-foreground">
+                                        {formatRequestedDate(task.requestedAt)}
                                     </td>
                                 </tr>
                             ))}
@@ -105,15 +105,15 @@ export function TaskTable({
                 </div>
 
                 {collapsible && tasks.length > limit && (
-                    <div className="border-t border-border bg-surface-sunken/50 p-2.5">
+                    <div className="border-t border-border bg-surface-sunken/40 p-2.5">
                         <Button variant="ghost" size="sm" className="w-full" onClick={() => setExpanded((v) => !v)}>
                             <ChevronDown className={`h-3.5 w-3.5 transition-transform ${expanded ? "rotate-180" : ""}`} />
                             {expanded ? "Show less" : `Show all (${tasks.length - limit} more)`}
                         </Button>
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </div>
+        </section>
     );
 }
 
