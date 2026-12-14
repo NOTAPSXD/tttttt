@@ -126,7 +126,7 @@ export function LanguageSelector({ className }: { className?: string }) {
                 aria-expanded={open}
                 aria-haspopup="listbox"
                 aria-label="Select language"
-                className="flex h-11 w-full items-center justify-between rounded-md border border-[var(--auth-border)] bg-surface-sunken px-3.5 text-[15px] text-foreground transition-colors hover:border-[var(--auth-border-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3b82f6]"
+                className="flex h-11 w-full items-center justify-between rounded-md border border-[var(--auth-border)] bg-surface-sunken px-3.5 text-[15px] text-foreground transition-colors hover:border-[var(--auth-border-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
                 <span className="flex items-center gap-2.5">
                     <FlagIcon flag={selected.flag} />
@@ -163,7 +163,7 @@ export function LanguageSelector({ className }: { className?: string }) {
                                         <FlagIcon flag={lang.flag} />
                                         <span>{lang.label}</span>
                                     </span>
-                                    {isSelected && <Check className="h-4 w-4 text-[#3b82f6]" aria-hidden="true" />}
+                                    {isSelected && <Check className="h-4 w-4 text-primary" aria-hidden="true" />}
                                 </button>
                             </li>
                         );

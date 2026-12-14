@@ -25,7 +25,7 @@ export const TabsList = React.forwardRef<
         ref={ref}
         data-slot="tabs-list"
         className={cn(
-            "inline-flex h-9 w-fit items-center justify-center rounded-md border border-border bg-surface-sunken p-1 text-muted-foreground",
+            "inline-flex h-9 w-fit items-center justify-center rounded-lg border border-border bg-surface-sunken p-1 text-muted-foreground",
             className,
         )}
         {...props}
@@ -41,11 +41,11 @@ export const TabsTrigger = React.forwardRef<
         ref={ref}
         data-slot="tabs-trigger"
         className={cn(
-            "inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-sm px-2.5 py-1 text-xs font-medium transition-all",
+            "inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-all duration-150",
             "text-muted-foreground hover:text-foreground",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
             "disabled:pointer-events-none disabled:opacity-50",
-            "data-[state=active]:bg-surface-elevated data-[state=active]:text-foreground data-[state=active]:shadow-xs",
+            "data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:shadow-sm",
             "[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
             className,
         )}

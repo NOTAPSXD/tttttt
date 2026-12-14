@@ -213,7 +213,7 @@ function MonitoringTab({
                         {cpuPct.toFixed(1)}%
                     </span>
                 </div>
-                <Progress value={cpuPct} className="mt-3 h-1.5" indicatorClassName="bg-blue-500" />
+                <Progress value={cpuPct} className="mt-3 h-1.5" indicatorClassName="bg-primary" />
                 <div className="mt-4 h-44 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={telemetry} margin={{ top: 6, right: 6, left: -24, bottom: 0 }}>

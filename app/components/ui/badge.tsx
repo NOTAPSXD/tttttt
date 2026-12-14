@@ -32,7 +32,7 @@ const dotClasses: Record<NormalizedTone, string> = {
 };
 
 export const badgeVariants = cva(
-    "inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-[11px] font-medium tracking-wide transition-colors",
+    "inline-flex items-center gap-1.5 rounded-sm border px-2 py-0.5 text-[11px] font-medium tracking-wide transition-colors duration-150",
     {
         variants: {
             variant: {

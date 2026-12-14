@@ -40,7 +40,7 @@ const TEMPLATES: Record<string, TemplateDef> = {
         description: "New user greeting & dashboard access",
         subject: "Welcome to CrateHost.in! 🚀",
         icon: Sparkles,
-        color: "text-blue-400",
+        color: "text-primary",
         content: `<div style="margin: 0; padding: 24px 0; background-color: #0b0f17; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
   <table align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.15);">
     <tr>

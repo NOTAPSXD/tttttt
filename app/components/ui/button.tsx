@@ -9,7 +9,7 @@ import { cn } from "@/app/components/ui/cn";
 export const buttonVariants = cva(
     [
         "inline-flex select-none items-center justify-center rounded-sm font-medium leading-none",
-        "transition-colors duration-150",
+        "transition-all duration-150",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
         "disabled:pointer-events-none disabled:opacity-50",
         "[&_svg]:pointer-events-none [&_svg]:shrink-0",
@@ -22,9 +22,9 @@ export const buttonVariants = cva(
                 primary:
                     "bg-primary text-primary-foreground border border-primary hover:bg-primary-hover hover:border-primary-hover",
                 secondary:
-                    "bg-surface text-foreground border border-border-strong hover:bg-surface-hover",
+                    "bg-surface text-foreground border border-border hover:bg-surface-hover",
                 outline:
-                    "bg-transparent text-foreground border border-border-strong hover:bg-surface-hover",
+                    "bg-surface text-foreground border border-border hover:bg-surface-hover",
                 ghost:
                     "bg-transparent text-muted-foreground border border-transparent hover:bg-surface-hover hover:text-foreground",
                 danger:

@@ -11,9 +11,9 @@ import { TrafficChart, TrafficSample } from "@/app/components/client/TrafficChar
 import { ServerCard } from "@/app/components/client/ServerCard";
 import { TaskTable } from "@/app/components/client/TaskTable";
 import { EmptyState, InlineErrorPanel } from "@/app/components/ui/primitives";
+import { Tabs, TabsList, TabsTrigger } from "@/app/components/ui/tabs";
 import { usePolling } from "@/app/hooks/usePolling";
 import { ClientDashboardData, ClientServer, ClientTask } from "@/lib/clientserver";
-import { cn } from "@/app/components/ui/cn";
 
 interface DashboardContentProps {
     initial: ClientDashboardData;
@@ -104,42 +104,32 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
                 <TrafficChart traffic={traffic} samples={samplesRef.current} />
             </div>
 
-            {/* Segmented Recent | Bookmarked Tabs + Server Cards */}
-            <section aria-label="Servers" className="rounded-xl border border-border bg-sidebar p-1.5 sm:p-2.5">
-                <div className="space-y-4 rounded-xl bg-background p-4 shadow-sm sm:p-5">
-                    <div
-                        className="grid grid-cols-2 overflow-hidden rounded-md border border-border bg-surface-sunken"
-                        role="tablist"
-                        aria-label="Server filter"
-                    >
-                        <button
-                            type="button"
-                            role="tab"
-                            aria-selected={tab === "recent"}
-                            onClick={() => setTab("recent")}
-                            className={cn(
-                                "py-2.5 text-center text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                                tab === "recent"
-                                    ? "bg-[#1558a6] text-white"
-                                    : "text-foreground hover:bg-surface-hover",
-                            )}
-                        >
-                            Recent
-                        </button>
-                        <button
-                            type="button"
-                            role="tab"
-                            aria-selected={tab === "bookmarked"}
-                            onClick={() => setTab("bookmarked")}
-                            className={cn(
-                                "border-l border-border py-2.5 text-center text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                                tab === "bookmarked"
-                                    ? "bg-[#1558a6] text-white"
-                                    : "text-foreground hover:bg-surface-hover",
-                            )}
-                        >
-                            Bookmarked
-                        </button>
+            {/* Compact Neutral Tabs + Server Cards */}
+            <section aria-label="Servers" className="rounded-xl border border-border bg-[var(--sidebar-background)] p-1.5 sm:p-2 transition-colors duration-200">
+                <div className="space-y-4 rounded-xl bg-canvas p-4 sm:p-5 transition-colors duration-200">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <Tabs value={tab} onValueChange={(v) => setTab(v as ServerTab)}>
+                            <TabsList
+                                aria-label="Server filter"
+                                className="inline-flex h-auto items-center rounded-lg border border-border bg-surface-sunken p-1"
+                            >
+                                <TabsTrigger
+                                    value="recent"
+                                    className="rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground transition-all duration-150 hover:text-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:shadow-xs"
+                                >
+                                    Recent
+                                </TabsTrigger>
+                                <TabsTrigger
+                                    value="bookmarked"
+                                    className="rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground transition-all duration-150 hover:text-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:shadow-xs"
+                                >
+                                    Bookmarked
+                                </TabsTrigger>
+                            </TabsList>
+                        </Tabs>
+                        <span className="text-xs text-muted-foreground">
+                            {visibleServers.length} {visibleServers.length === 1 ? "server" : "servers"}
+                        </span>
                     </div>
 
                     {visibleServers.length === 0 ? (
@@ -179,8 +169,8 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
             </section>
 
             {/* Recently Completed Tasks */}
-            <div className="rounded-xl border border-border bg-sidebar p-1.5 sm:p-2.5">
-                <div className="rounded-xl bg-background p-4 shadow-sm sm:p-5">
+            <div className="rounded-xl border border-border bg-[var(--sidebar-background)] p-1.5 sm:p-2 transition-colors duration-200">
+                <div className="rounded-xl bg-canvas p-4 sm:p-5 transition-colors duration-200">
                     <TaskTable
                         tasks={tasks}
                         showServer

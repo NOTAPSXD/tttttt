@@ -66,7 +66,7 @@ export default function BulkOperations({ items, type, onRefresh }: BulkOperation
                         className="p-2 hover:bg-zinc-900 rounded-[4px] transition-colors"
                     >
                         {selectedIds.size === items.length ? (
-                            <CheckSquare className="w-5 h-5 text-blue-400" />
+                            <CheckSquare className="w-5 h-5 text-primary" />
                         ) : (
                             <Square className="w-5 h-5 text-zinc-500" />
                         )}
@@ -104,7 +104,7 @@ export default function BulkOperations({ items, type, onRefresh }: BulkOperation
                                 <button
                                     onClick={() => handleBulkAction("activate")}
                                     disabled={loading}
-                                    className="flex items-center gap-2 px-3 py-2 rounded-[4px] text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-colors disabled:opacity-50"
+                                    className="flex items-center gap-2 px-3 py-2 rounded-[4px] text-xs font-semibold bg-primary-soft text-foreground border border-border hover:bg-surface-hover hover:border-border-strong transition-colors disabled:opacity-50"
                                 >
                                     {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <UserPlus className="w-4 h-4" />}
                                     Activate
@@ -130,13 +130,13 @@ export default function BulkOperations({ items, type, onRefresh }: BulkOperation
                         key={item.id}
                         onClick={() => toggleSelect(item.id)}
                         className={`flex items-center gap-3 p-3 rounded-[4px] cursor-pointer transition-colors ${selectedIds.has(item.id)
-                                ? "bg-blue-500/10 border border-blue-500/20"
+                                ? "bg-primary-soft border border-border"
                                 : "bg-zinc-900/50 border border-transparent hover:bg-zinc-900"
                             }`}
                     >
                         <div>
                             {selectedIds.has(item.id) ? (
-                                <CheckSquare className="w-5 h-5 text-blue-400" />
+                                <CheckSquare className="w-5 h-5 text-primary" />
                             ) : (
                                 <Square className="w-5 h-5 text-zinc-500" />
                             )}

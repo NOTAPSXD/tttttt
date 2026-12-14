@@ -145,7 +145,7 @@ export default function DashboardShell({
     const isAdminPath = pathname.startsWith("/admin");
 
     return (
-        <div className="flex h-screen min-h-dvh overflow-hidden bg-canvas text-foreground">
+        <div className="flex h-screen min-h-dvh overflow-hidden bg-[var(--sidebar-background)] text-foreground">
             {/* Sidebar (Desktop collapsible + Mobile Drawer) */}
             <Sidebar
                 user={user}
@@ -155,14 +155,14 @@ export default function DashboardShell({
                 onToggleCollapse={toggleSidebarCollapse}
             />
 
-            <div className="relative flex flex-1 flex-col overflow-y-auto overflow-x-hidden">
+            <div className="relative flex min-h-[calc(100svh-1rem)] flex-1 flex-col overflow-hidden bg-canvas md:my-2 md:mr-2 md:rounded-xl md:border md:border-border">
                 {/* ── Mobile Sticky Header ── */}
-                <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between border-b border-border bg-surface/95 px-4 backdrop-blur md:hidden">
+                <header className="flex h-14 shrink-0 items-center justify-between border-b border-border/60 bg-canvas/95 px-4 backdrop-blur md:hidden">
                     <div className="flex items-center gap-2.5">
                         <button
                             type="button"
                             onClick={() => setMobileDrawerOpen(true)}
-                            className="flex h-8 w-8 items-center justify-center rounded-sm border border-border bg-surface-sunken text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface-sunken text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                             aria-label="Open navigation menu"
                         >
                             <Menu className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -171,7 +171,7 @@ export default function DashboardShell({
                             href={isAdminPath ? "/admin" : "/client"}
                             className="text-[15px] font-semibold tracking-tight text-foreground"
                         >
-                            CrateHost<span className="text-primary">.in</span>
+                            CrateHost
                         </Link>
                     </div>
 
@@ -179,7 +179,7 @@ export default function DashboardShell({
                         <button
                             type="button"
                             onClick={() => setCommandOpen(true)}
-                            className="flex h-8 w-8 items-center justify-center rounded-sm border border-border bg-surface-sunken text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface-sunken text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                             aria-label="Open command palette"
                         >
                             <Search className="h-4 w-4" aria-hidden="true" />
@@ -189,8 +189,8 @@ export default function DashboardShell({
                     </div>
                 </header>
 
-                {/* ── Desktop Sticky Header (h-14) ── */}
-                <header className="sticky top-0 z-30 hidden h-14 shrink-0 items-center justify-between border-b border-border bg-surface/95 px-5 backdrop-blur md:flex">
+                {/* ── Desktop Header (h-14) ── */}
+                <header className="hidden h-14 shrink-0 items-center justify-between border-b border-border/60 bg-canvas/95 px-4 backdrop-blur md:flex">
                     <div className="flex min-w-0 items-center gap-3">
                         <button
                             type="button"
@@ -266,7 +266,7 @@ export default function DashboardShell({
                                 aria-label="User account menu"
                             >
                                 <span
-                                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm bg-primary-soft text-[11px] font-semibold text-primary"
+                                    className="flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border border-border/60 bg-surface-hover text-[11px] font-semibold text-foreground"
                                     aria-hidden="true"
                                 >
                                     {user?.name?.[0]?.toUpperCase() ?? "U"}
@@ -343,15 +343,17 @@ export default function DashboardShell({
                     </div>
                 </header>
 
-                {/* System Announcement Banner */}
-                <AnnouncementBanner />
+                <div className="flex flex-1 flex-col overflow-y-auto overflow-x-hidden">
+                    {/* System Announcement Banner */}
+                    <AnnouncementBanner />
 
-                {/* Main Page Content */}
-                <main className="t-page-enter w-full flex-1">
-                    <div className="mx-auto w-full max-w-[1440px] p-4 sm:p-6">
-                        {children}
-                    </div>
-                </main>
+                    {/* Main Page Content */}
+                    <main className="t-page-enter w-full flex-1">
+                        <div className="mx-auto w-full max-w-[1440px] p-4 sm:p-6">
+                            {children}
+                        </div>
+                    </main>
+                </div>
             </div>
 
             {/* Global Command Palette (⌘K / ⌘J) */}

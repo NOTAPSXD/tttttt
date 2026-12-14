@@ -223,7 +223,7 @@ function LoginForm() {
                         Don&apos;t have an account?{" "}
                         <Link
                             href="/register"
-                            className="font-medium text-foreground transition-colors duration-150 hover:text-[#3b82f6]"
+                            className="font-medium text-foreground transition-colors duration-150 hover:text-primary"
                         >
                             Create account
                         </Link>

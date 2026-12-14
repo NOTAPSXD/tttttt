@@ -24,6 +24,7 @@ import {
     TableRow,
 } from "@/app/components/ui/table";
 import { EmptyState, InlineErrorPanel } from "@/app/components/ui/primitives";
+import { Tabs, TabsList, TabsTrigger } from "@/app/components/ui/tabs";
 import { usePolling } from "@/app/hooks/usePolling";
 import { ClientDashboardData, ClientServer, formatGib } from "@/lib/clientserver";
 import { cn } from "@/app/components/ui/cn";
@@ -146,8 +147,8 @@ export default function ServerListContent({ initial }: ServerListContentProps) {
             )}
 
             {/* Dokploy Outer/Inner Framing */}
-            <div className="rounded-xl border border-border bg-sidebar p-1.5 sm:p-2.5">
-                <div className="space-y-5 rounded-xl bg-background p-4 shadow-sm sm:p-5">
+            <div className="rounded-xl border border-border bg-[var(--sidebar-background)] p-1.5 sm:p-2 transition-colors duration-200">
+                <div className="space-y-5 rounded-xl bg-canvas p-4 sm:p-5 transition-colors duration-200">
                     {/* Header */}
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
@@ -169,19 +170,19 @@ export default function ServerListContent({ initial }: ServerListContentProps) {
                                     value={query}
                                     onChange={(e) => setQuery(e.target.value)}
                                     placeholder="Filter by name, IP, or location..."
-                                    className="h-9 w-full rounded-md border border-border bg-surface-sunken pr-3 pl-8 text-xs text-foreground outline-none transition-colors placeholder:text-subtle-foreground focus:border-[#1558a6] focus:ring-2 focus:ring-[#1558a6]/25"
+                                    className="h-9 w-full rounded-md border border-border bg-surface-sunken pr-3 pl-8 text-xs text-foreground outline-none transition-colors placeholder:text-subtle-foreground focus:border-primary focus:ring-2 focus:ring-primary/25"
                                     aria-label="Search servers"
                                 />
                             </div>
 
-                            <div className="inline-flex items-center rounded-md border border-border bg-surface-sunken p-0.5">
+                            <div className="inline-flex items-center rounded-lg border border-border bg-surface-sunken p-0.5">
                                 <button
                                     type="button"
                                     onClick={() => updateViewMode("grid")}
                                     className={cn(
-                                        "rounded p-1.5 transition-colors",
+                                        "rounded-md p-1.5 transition-all duration-150",
                                         viewMode === "grid"
-                                            ? "bg-[#1558a6] text-white"
+                                            ? "bg-surface text-foreground shadow-xs"
                                             : "text-muted-foreground hover:text-foreground",
                                     )}
                                     aria-label="Grid view"
@@ -193,9 +194,9 @@ export default function ServerListContent({ initial }: ServerListContentProps) {
                                     type="button"
                                     onClick={() => updateViewMode("table")}
                                     className={cn(
-                                        "rounded p-1.5 transition-colors",
+                                        "rounded-md p-1.5 transition-all duration-150",
                                         viewMode === "table"
-                                            ? "bg-[#1558a6] text-white"
+                                            ? "bg-surface text-foreground shadow-xs"
                                             : "text-muted-foreground hover:text-foreground",
                                     )}
                                     aria-label="Table view"
@@ -207,40 +208,30 @@ export default function ServerListContent({ initial }: ServerListContentProps) {
                         </div>
                     </div>
 
-                    {/* Full-width 2-col Segmented Tabs */}
-                    <div
-                        className="grid grid-cols-2 overflow-hidden rounded-md border border-border bg-surface-sunken"
-                        role="tablist"
-                        aria-label="Server filter"
-                    >
-                        <button
-                            type="button"
-                            role="tab"
-                            aria-selected={tab === "recent"}
-                            onClick={() => setTab("recent")}
-                            className={cn(
-                                "py-2.5 text-center text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                                tab === "recent"
-                                    ? "bg-[#1558a6] text-white"
-                                    : "text-foreground hover:bg-surface-hover",
-                            )}
-                        >
-                            Recent
-                        </button>
-                        <button
-                            type="button"
-                            role="tab"
-                            aria-selected={tab === "bookmarked"}
-                            onClick={() => setTab("bookmarked")}
-                            className={cn(
-                                "border-l border-border py-2.5 text-center text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                                tab === "bookmarked"
-                                    ? "bg-[#1558a6] text-white"
-                                    : "text-foreground hover:bg-surface-hover",
-                            )}
-                        >
-                            Bookmarked
-                        </button>
+                    {/* Compact Neutral Tabs */}
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <Tabs value={tab} onValueChange={(v) => setTab(v as ServerTab)}>
+                            <TabsList
+                                aria-label="Server filter"
+                                className="inline-flex h-auto items-center rounded-lg border border-border bg-surface-sunken p-1"
+                            >
+                                <TabsTrigger
+                                    value="recent"
+                                    className="rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground transition-all duration-150 hover:text-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:shadow-xs"
+                                >
+                                    Recent
+                                </TabsTrigger>
+                                <TabsTrigger
+                                    value="bookmarked"
+                                    className="rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground transition-all duration-150 hover:text-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:shadow-xs"
+                                >
+                                    Bookmarked
+                                </TabsTrigger>
+                            </TabsList>
+                        </Tabs>
+                        <span className="text-xs text-muted-foreground">
+                            {filtered.length} {filtered.length === 1 ? "server" : "servers"}
+                        </span>
                     </div>
 
                     {/* Server Display */}
@@ -305,12 +296,12 @@ export default function ServerListContent({ initial }: ServerListContentProps) {
 
                                         const statusClasses =
                                             server.status === "RUNNING"
-                                                ? "bg-emerald-500/10 text-emerald-600 dark:bg-[#0a292a] dark:text-[#14b8a6]"
+                                                ? "bg-status-running-bg text-status-running"
                                                 : server.status === "STOPPED" || server.status === "OFFLINE"
-                                                  ? "bg-red-500/10 text-red-600 dark:bg-[#2b1215] dark:text-[#f87171]"
+                                                  ? "bg-status-stopped-bg text-status-stopped"
                                                   : server.status === "SUSPENDED"
-                                                    ? "bg-surface-sunken text-muted-foreground"
-                                                    : "bg-amber-500/10 text-amber-600 dark:bg-[#2d1e0f] dark:text-[#d97706]";
+                                                    ? "bg-status-suspended-bg text-status-suspended"
+                                                    : "bg-status-pending-bg text-status-pending";
 
                                         return (
                                             <TableRow key={server.id}>
@@ -353,7 +344,7 @@ export default function ServerListContent({ initial }: ServerListContentProps) {
                                                 <TableCell className="px-5 py-3.5 text-right">
                                                     <Link
                                                         href={`/client/servers/${server.id}`}
-                                                        className="inline-flex items-center justify-center rounded-md bg-[#1558a6] px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#1d63b8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                                        className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-1.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                                     >
                                                         Manage
                                                     </Link>

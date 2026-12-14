@@ -129,13 +129,13 @@ export default function BackupManagement({ serverId }: { serverId: string }) {
                                     <div className={`w-10 h-10 rounded-[4px] flex items-center justify-center border ${backup.status === "completed"
                                         ? "bg-emerald-950/30 border-emerald-900/50"
                                         : backup.status === "in_progress"
-                                            ? "bg-blue-950/30 border-blue-900/50"
+                                            ? "bg-primary-soft border-border"
                                             : "bg-red-950/30 border-red-900/50"
                                         }`}>
                                         {backup.status === "completed" ? (
                                             <CheckCircle className="w-5 h-5 text-emerald-400" />
                                         ) : backup.status === "in_progress" ? (
-                                            <Loader2 className="w-5 h-5 text-blue-400 animate-spin" />
+                                            <Loader2 className="w-5 h-5 text-primary animate-spin" />
                                         ) : (
                                             <Database className="w-5 h-5 text-red-400" />
                                         )}
@@ -160,7 +160,7 @@ export default function BackupManagement({ serverId }: { serverId: string }) {
                                             className="p-2 hover:bg-zinc-800 rounded-[4px] transition-colors group"
                                             title="Restore backup"
                                         >
-                                            <Upload className="w-4 h-4 text-zinc-500 group-hover:text-blue-400" />
+                                            <Upload className="w-4 h-4 text-zinc-500 group-hover:text-foreground" />
                                         </button>
                                         <button
                                             onClick={() => deleteBackup(backup.id)}

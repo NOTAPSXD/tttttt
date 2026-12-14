@@ -42,7 +42,7 @@ export function CompactNotificationsPanel() {
                             Mark all read
                         </button>
                     )}
-                    <span className="inline-flex min-w-[28px] items-center justify-center rounded bg-emerald-500/10 px-2 py-1 text-xs font-semibold tabular-nums text-emerald-600 dark:bg-[#0a292a] dark:text-[#14b8a6]">
+                    <span className="inline-flex min-w-[28px] items-center justify-center rounded bg-status-running-bg px-2 py-1 text-xs font-semibold tabular-nums text-status-running">
                         {unreadCount}
                     </span>
                 </div>
@@ -51,7 +51,7 @@ export function CompactNotificationsPanel() {
             {notifications.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-8 text-center">
                     <CheckCheck
-                        className="mb-2.5 h-11 w-11 text-emerald-600/60 dark:text-[#0f5e59]"
+                        className="mb-2.5 h-11 w-11 text-status-running/60"
                         strokeWidth={2}
                         aria-hidden="true"
                     />

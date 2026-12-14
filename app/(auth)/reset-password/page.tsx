@@ -32,7 +32,7 @@ function ResetForm() {
                 />
                 <Link
                     href="/forgot-password"
-                    className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-4 text-[15px] font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                    className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-4 text-[15px] font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                 >
                     Request new link
                 </Link>
@@ -78,7 +78,7 @@ function ResetForm() {
                 <AuthAlert variant="success" message="Password updated. Redirecting you to login…" />
                 <Link
                     href="/login"
-                    className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-4 text-[15px] font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3b82f6] focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+                    className="mt-5 inline-flex h-11 w-full items-center justify-center rounded-md bg-primary px-4 text-[15px] font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
                 >
                     Login now
                 </Link>

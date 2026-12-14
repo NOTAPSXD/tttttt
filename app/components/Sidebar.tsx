@@ -200,14 +200,14 @@ export default function Sidebar({
     }) => (
         <div
             className={cn(
-                "flex h-full flex-col bg-surface text-foreground",
+                "flex h-full flex-col bg-[var(--sidebar-background)] text-foreground",
                 isMobile ? "w-full" : "w-full"
             )}
         >
             {/* Brand Header */}
             <div
                 className={cn(
-                    "flex h-14 shrink-0 items-center border-b border-border",
+                    "flex h-14 shrink-0 items-center",
                     isIconCollapsed ? "justify-center px-2" : "justify-between px-3.5"
                 )}
             >
@@ -283,26 +283,20 @@ export default function Sidebar({
                                     aria-label={isIconCollapsed ? route.name : undefined}
                                     aria-current={active ? "page" : undefined}
                                     className={cn(
-                                        "group relative flex h-9 items-center rounded-sm text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                                        "group relative flex h-8 items-center rounded-md text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                                         isIconCollapsed
                                             ? "mx-auto w-10 justify-center px-0"
                                             : "gap-2.5 px-2.5",
                                         active
-                                            ? "bg-primary-soft font-medium text-primary"
-                                            : "font-normal text-muted-foreground hover:bg-surface-hover hover:text-foreground"
+                                            ? "bg-surface-hover font-medium text-foreground"
+                                            : "font-normal text-muted-foreground hover:bg-surface-hover/70 hover:text-foreground"
                                     )}
                                 >
-                                    {active && !isIconCollapsed && (
-                                        <span
-                                            className="absolute left-0 top-1.5 bottom-1.5 w-0.5 rounded-r-full bg-primary"
-                                            aria-hidden="true"
-                                        />
-                                    )}
                                     <route.icon
                                         className={cn(
                                             "h-4 w-4 shrink-0 transition-colors",
                                             active
-                                                ? "text-primary"
+                                                ? "text-foreground"
                                                 : "text-subtle-foreground group-hover:text-foreground"
                                         )}
                                         strokeWidth={1.75}
@@ -321,7 +315,7 @@ export default function Sidebar({
             {/* Footer User Card + Quick Sign Out */}
             <div
                 className={cn(
-                    "shrink-0 border-t border-border",
+                    "shrink-0",
                     isIconCollapsed ? "flex flex-col items-center gap-2 p-2" : "p-2.5"
                 )}
             >
@@ -330,14 +324,14 @@ export default function Sidebar({
                         <button
                             type="button"
                             onClick={handleToggleCollapse}
-                            className="flex h-8 w-8 items-center justify-center rounded-sm text-subtle-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            className="flex h-8 w-8 items-center justify-center rounded-md text-subtle-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                             aria-label="Expand sidebar"
                             title="Expand sidebar"
                         >
                             <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
                         </button>
                         <div
-                            className="flex h-8 w-8 items-center justify-center rounded-sm bg-primary-soft text-xs font-semibold text-primary"
+                            className="flex h-8 w-8 items-center justify-center rounded-md border border-border/60 bg-surface-hover text-xs font-semibold text-foreground"
                             title={`${user?.name || "Client User"} (${formatRoleLabel(user?.role)})`}
                         >
                             {user?.name?.[0]?.toUpperCase() ?? "U"}
@@ -345,7 +339,7 @@ export default function Sidebar({
                         <button
                             type="button"
                             onClick={() => signOut({ callbackUrl: "/login" })}
-                            className="flex h-8 w-8 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-status-stopped-bg hover:text-status-stopped focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-status-stopped-bg hover:text-status-stopped focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                             aria-label="Sign out"
                             title="Sign out"
                         >
@@ -353,9 +347,9 @@ export default function Sidebar({
                         </button>
                     </>
                 ) : (
-                    <div className="flex items-center gap-2 rounded-sm border border-border bg-surface-sunken px-2.5 py-2">
+                    <div className="flex items-center gap-2 rounded-md border border-border/60 bg-surface-hover/40 px-2.5 py-2">
                         <div
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-primary-soft text-xs font-semibold text-primary"
+                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border/60 bg-surface-hover text-xs font-semibold text-foreground"
                             aria-hidden="true"
                         >
                             {user?.name?.[0]?.toUpperCase() ?? "U"}
@@ -412,7 +406,7 @@ export default function Sidebar({
 
             <aside
                 className={cn(
-                    "hidden h-full shrink-0 flex-col overflow-hidden border-r border-border bg-surface transition-[width] duration-200 md:flex",
+                    "hidden h-full shrink-0 flex-col overflow-hidden bg-[var(--sidebar-background)] transition-[width] duration-200 ease-out md:flex",
                     collapsed ? "w-[64px]" : "w-[240px]"
                 )}
             >
@@ -421,7 +415,7 @@ export default function Sidebar({
 
             <div
                 className={cn(
-                    "fixed inset-y-0 left-0 z-50 h-full w-[260px] max-w-[85vw] transform border-r border-border bg-surface transition-transform duration-200 md:hidden",
+                    "fixed inset-y-0 left-0 z-50 h-full w-[260px] max-w-[85vw] transform border-r border-border bg-[var(--sidebar-background)] transition-transform duration-200 md:hidden",
                     open ? "translate-x-0" : "-translate-x-full pointer-events-none"
                 )}
                 role="dialog"

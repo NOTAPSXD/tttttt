@@ -4,8 +4,8 @@
 
 /* ══════════════════════════════════════════════════════════════════════
    CRATEHOST.IN — DOKPLOY DESIGN SYSTEM
-   Pure-black dark palette (#000000 / #0c0c0e / #141418) with crisp
-   light mode (#ffffff / #fafafa) and semantic status tokens.
+   Monochrome pure-black dark palette (#000000 / hsl(240 4% 10%)) with
+   crisp light mode (#ffffff / #fafafa) and semantic status tokens.
    ══════════════════════════════════════════════════════════════════════ */
 
 @theme inline {
@@ -25,7 +25,7 @@
   --color-border: var(--border-default);
   --color-border-strong: var(--border-strong);
 
-  /* Brand / Accent (VirtFusion Blue) */
+  /* Brand / Accent (Dokploy Monochrome Primary) */
   --color-primary: var(--accent-primary);
   --color-primary-hover: var(--accent-primary-hover);
   --color-primary-foreground: var(--accent-primary-fg);
@@ -59,7 +59,7 @@
   --color-sidebar: var(--sidebar-background);
   --color-sidebar-foreground: var(--text-primary);
   --color-sidebar-border: var(--border-default);
-  --color-sidebar-accent: var(--bg-hover);
+  --color-sidebar-accent: var(--sidebar-accent);
   --color-sidebar-accent-foreground: var(--text-primary);
 
   /* Fonts */
@@ -81,7 +81,8 @@
   --bg-elevated: #ffffff;
   --bg-sunken: #fafafa;
   --bg-hover: hsl(240 4.8% 95.9%);
-  --sidebar-background: #fafafa;
+  --sidebar-background: hsl(0 0% 98%);
+  --sidebar-accent: hsl(240 4.8% 95.9%);
 
   --text-primary: hsl(240 10% 3.9%);
   --text-secondary: hsl(240 3.8% 46.1%);
@@ -90,25 +91,25 @@
   --border-default: hsl(240 5.9% 90%);
   --border-strong: hsl(240 5.9% 82%);
 
-  --accent-primary: #1558a6;
-  --accent-primary-hover: #1d63b8;
-  --accent-primary-fg: #ffffff;
-  --accent-primary-soft: rgba(21, 88, 166, 0.10);
-  --accent-link: #1d63b8;
+  --accent-primary: #18181b;
+  --accent-primary-hover: #27272a;
+  --accent-primary-fg: #fafafa;
+  --accent-primary-soft: rgba(24, 24, 27, 0.06);
+  --accent-link: #18181b;
 
-  --status-running: #0d9488;
-  --status-running-bg: rgba(13, 148, 136, 0.12);
+  --status-running: #059669;
+  --status-running-bg: rgba(5, 150, 105, 0.12);
   --status-stopped: #dc2626;
   --status-stopped-bg: rgba(239, 68, 68, 0.10);
   --status-pending: #d97706;
   --status-pending-bg: rgba(245, 158, 11, 0.12);
-  --status-suspended: #64748b;
-  --status-suspended-bg: rgba(100, 116, 139, 0.12);
+  --status-suspended: #71717a;
+  --status-suspended-bg: rgba(113, 113, 122, 0.12);
 
   /* Compatibility aliases */
   --brand-primary: var(--accent-primary);
   --brand-primary-hover: var(--accent-primary-hover);
-  --brand-primary-press: #104585;
+  --brand-primary-press: #09090b;
   --brand-on-primary: var(--accent-primary-fg);
   --brand-tint: var(--accent-primary-soft);
   --bg-subtle: var(--bg-sunken);
@@ -145,39 +146,40 @@
 
   /* Dark Mode (Dokploy Pure-Black Palette) */
   --bg-canvas: #000000;
-  --bg-surface: #0c0c0e;
-  --bg-elevated: #141418;
-  --bg-sunken: #070709;
-  --bg-hover: #1a1a1f;
+  --bg-surface: hsl(240 4% 10%);
+  --bg-elevated: hsl(240 10% 3.9%);
+  --bg-sunken: #050506;
+  --bg-hover: hsl(240 3.7% 15.9%);
   --sidebar-background: hsl(240 5.9% 10%);
+  --sidebar-accent: hsl(240 3.7% 15.9%);
 
-  --text-primary: #fafafa;
+  --text-primary: hsl(0 0% 98%);
   --text-secondary: hsl(240 5% 64.9%);
   --text-muted: #71717a;
 
   --border-default: hsl(240 3.7% 15.9%);
   --border-strong: hsl(240 3.7% 24%);
 
-  --accent-primary: #1558a6;
-  --accent-primary-hover: #1d63b8;
-  --accent-primary-fg: #ffffff;
-  --accent-primary-soft: rgba(21, 88, 166, 0.22);
-  --accent-link: #3b82f6;
+  --accent-primary: #fafafa;
+  --accent-primary-hover: #e4e4e7;
+  --accent-primary-fg: #09090b;
+  --accent-primary-soft: rgba(255, 255, 255, 0.08);
+  --accent-link: #fafafa;
 
-  --status-running: #2dd4bf;
-  --status-running-bg: rgba(20, 184, 166, 0.14);
+  --status-running: #10b981;
+  --status-running-bg: rgba(16, 185, 129, 0.14);
   --status-stopped: #f87171;
   --status-stopped-bg: rgba(239, 68, 68, 0.14);
   --status-pending: #fbbf24;
   --status-pending-bg: rgba(245, 158, 11, 0.14);
-  --status-suspended: #94a3b8;
-  --status-suspended-bg: rgba(148, 163, 184, 0.14);
+  --status-suspended: #a1a1aa;
+  --status-suspended-bg: rgba(161, 161, 170, 0.14);
 
-  --brand-primary-press: #104585;
+  --brand-primary-press: #d4d4d8;
 
-  --auth-input-bg: #111114;
-  --auth-border: hsl(240 3.7% 20%);
-  --auth-border-hover: hsl(240 3.7% 28%);
+  --auth-input-bg: hsl(240 4% 10%);
+  --auth-border: hsl(240 3.7% 15.9%);
+  --auth-border-hover: hsl(240 3.7% 24%);
 }
 
 /* ── Base ───────────────────────────────────────────────────────────── */
@@ -212,7 +214,7 @@ h1, h2, h3, h4, h5, h6 {
 ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
 
-::selection { background: var(--accent-primary); color: #ffffff; }
+::selection { background: var(--accent-primary); color: var(--accent-primary-fg); }
 
 /* ── Data / typography helpers ──────────────────────────────────────── */
 .mono,
@@ -287,34 +289,82 @@ table,
 :focus-visible { outline: 2px solid var(--accent-link); outline-offset: 2px; border-radius: var(--radius-sm); }
 
 /* ── Dokploy Motion Transitions ─────────────────────────────────────── */
-@keyframes t-page-enter-kf {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+:root {
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --duration-medium: 350ms;
+  --duration-slow: 400ms;
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --distance-base: 8px;
+  --blur-medium: 3px;
+  --panel-open-dur: 400ms;
+  --panel-close-dur: 350ms;
+  --panel-translate-x: 32px;
+  --panel-blur: 2px;
+  --panel-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes t-panel-slide-x-kf {
+.t-panel-slide-x {
+  transform: translateX(var(--panel-translate-x));
+  opacity: 0;
+  filter: blur(var(--panel-blur));
+  pointer-events: none;
+  transition:
+    transform var(--panel-close-dur) var(--panel-ease),
+    opacity var(--panel-close-dur) var(--panel-ease),
+    filter var(--panel-close-dur) var(--panel-ease);
+  will-change: transform, opacity, filter;
+}
+
+.t-panel-slide-x[data-open="true"] {
+  transform: translateX(0);
+  opacity: 1;
+  filter: blur(0);
+  pointer-events: auto;
+  transition:
+    transform var(--panel-open-dur) var(--panel-ease),
+    opacity var(--panel-open-dur) var(--panel-ease),
+    filter var(--panel-open-dur) var(--panel-ease);
+}
+
+.t-panel-track {
+  transition:
+    grid-template-columns var(--panel-open-dur) var(--panel-ease),
+    grid-template-rows var(--panel-open-dur) var(--panel-ease);
+}
+
+.t-page-enter {
+  animation: t-page-enter var(--duration-fast) var(--ease-smooth-out) both;
+}
+
+.t-page-enter[data-direction="back"] {
+  animation-name: t-page-enter-back;
+}
+
+@keyframes t-page-enter {
   from {
     opacity: 0;
-    transform: translateX(12px);
+    transform: translateX(var(--distance-base));
+    filter: blur(var(--blur-medium));
   }
   to {
     opacity: 1;
     transform: translateX(0);
+    filter: blur(0);
   }
 }
 
-.t-page-enter {
-  animation: t-page-enter-kf 250ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.t-panel-slide-x {
-  animation: t-panel-slide-x-kf 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
+@keyframes t-page-enter-back {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--distance-base) * -1));
+    filter: blur(var(--blur-medium));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+    filter: blur(0);
+  }
 }
 
 /* ── Utilities ──────────────────────────────────────────────────────── */
