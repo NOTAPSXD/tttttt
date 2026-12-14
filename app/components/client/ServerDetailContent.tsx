@@ -70,7 +70,6 @@ import {
     clampPercent,
     parseMemoryMb,
     parseMemUsedMb,
-    locationLabel,
 } from "@/lib/clientserver";
 
 interface ServerDetailContentProps {
@@ -497,7 +496,7 @@ export default function ServerDetailContent({
         vfData?.network?.primary?.ipv4?.[0]?.address ||
         "";
     const ipv6 = vfData?.network?.primary?.ipv6?.[0]?.address || vfData?.ipv6 || "";
-    const loc = locationLabel(initial.location);
+    const loc = initial.location || "Not reported";
     const cores = parseCpuCoresSafe(
         initial.cpuCores > 0 ? initial.cpuCores : vfData?.cpu,
         1,

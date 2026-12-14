@@ -181,6 +181,20 @@ export function resolveCountryCode(country?: string | null): string | null {
     return COUNTRY_ALIASES[upper] ?? null;
 }
 
+/** Convert an ISO country code to a readable name (works server and client). */
+export function countryDisplayName(code?: string | null): string | null {
+    if (!code) return null;
+    const upper = code.trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(upper)) return null;
+    try {
+        const display = new Intl.DisplayNames(["en"], { type: "region" });
+        const name = display.of(upper);
+        return name && name !== upper ? name : upper;
+    } catch {
+        return upper;
+    }
+}
+
 export function flagForCountry(country?: string | null, ip?: string | null): string {
     // `ip` is only kept for backwards compatibility with existing callers;
     // flags must come from an actual resolved country, never from an IP guess.
@@ -224,11 +238,14 @@ export function extractProviderLocation(raw?: Record<string, any> | null): Serve
     );
     const region = cleanText(rawLocation?.region ?? nodeLocation?.region ?? raw.region);
 
-    if (!city && !country && !countryCode) return null;
+    const resolvedCode = countryCode ? countryCode.toUpperCase() : resolveCountryCode(country);
+    const resolvedCountry = country ?? countryDisplayName(resolvedCode);
+
+    if (!city && !resolvedCountry && !resolvedCode) return null;
     return {
         city,
-        country,
-        countryCode: countryCode ? countryCode.toUpperCase() : resolveCountryCode(country),
+        country: resolvedCountry,
+        countryCode: resolvedCode,
         region,
         source: "provider",
     };
