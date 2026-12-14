@@ -175,6 +175,24 @@ function CopyIpInline({ ip }: { ip: string }) {
 
 // ── Monitoring Tab (Dokploy 2-col AreaChart grid) ────────────
 
+function formatTelemetryTime(value: number): string {
+    return new Date(value).toLocaleTimeString("en-US", {
+        hour12: false,
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+    });
+}
+
+function MonitoringUnavailable({ message }: { message: string }) {
+    return (
+        <div className="flex h-44 w-full flex-col items-center justify-center gap-2 text-center">
+            <Activity className="h-5 w-5 text-subtle-foreground" aria-hidden="true" />
+            <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">{message}</p>
+        </div>
+    );
+}
+
 function MonitoringTab({
     telemetry,
     cpuPct,
@@ -212,13 +230,20 @@ function MonitoringTab({
                 <div className="flex items-center justify-between gap-2">
                     <div>
                         <p className="text-sm font-semibold text-foreground">CPU Utilization</p>
-                        <p className="text-xs text-muted-foreground">Live processor load</p>
+                        <p className="text-xs text-muted-foreground">
+                            {cpuPct == null ? "Not reported by provider" : "Live processor load"}
+                        </p>
                     </div>
                     <span className="font-mono text-lg font-semibold tabular-nums text-foreground">
-                        {cpuPct.toFixed(1)}%
+                        {cpuPct == null ? "—" : `${cpuPct.toFixed(1)}%`}
                     </span>
                 </div>
-                <Progress value={cpuPct} className="mt-3 h-1.5" indicatorClassName="bg-primary" />
+                {cpuPct != null ? (
+                    <Progress value={cpuPct} className="mt-3 h-1.5" indicatorClassName="bg-primary" />
+                ) : (
+                    <div className="mt-3 h-1.5 rounded-full bg-surface-sunken" aria-hidden="true" />
+                )}
+                {hasCpuData ? (
                 <div className="mt-4 h-44 w-full">
                     <ResponsiveContainer width="100%" height="100%">
                         <AreaChart data={telemetry} margin={{ top: 6, right: 6, left: -24, bottom: 0 }}>
@@ -229,9 +254,20 @@ function MonitoringTab({
                                 </linearGradient>
                             </defs>
                             <CartesianGrid strokeDasharray="3 3" stroke="hsl(240 3.7% 20% / 0.35)" vertical={false} />
-                            <XAxis dataKey="time" tick={{ fontSize: 10, fill: "#71717a" }} tickLine={false} axisLine={false} />
+                            <XAxis
+                                dataKey="timestamp"
+                                type="number"
+                                scale="time"
+                                domain={["dataMin", "dataMax"]}
+                                tickFormatter={(value: number) => formatTelemetryTime(value)}
+                                tick={{ fontSize: 10, fill: "#71717a" }}
+                                tickLine={false}
+                                axisLine={false}
+                                minTickGap={40}
+                            />
                             <YAxis domain={[0, 100]} tick={{ fontSize: 10, fill: "#71717a" }} tickLine={false} axisLine={false} />
                             <RechartsTooltip
+                                labelFormatter={(value: number) => formatTelemetryTime(value)}
                                 contentStyle={{
                                     backgroundColor: "var(--bg-elevated)",
                                     borderColor: "var(--border-strong)",
@@ -251,6 +287,9 @@ function MonitoringTab({
                         </AreaChart>
                     </ResponsiveContainer>
                 </div>
+                ) : (
+                    <MonitoringUnavailable message="This provider does not expose live CPU utilisation for this server." />
+                )}
             </Card>
 
             {/* Memory */}
