@@ -107,7 +107,7 @@ export const adminRoleSchema = z.enum(["CLIENT", "SUPPORT", "ADMIN", "SUPER_ADMI
 export const adminCreateUserSchema = z.object({
     name: z.string().trim().min(1, { error: "Name is required" }).max(120),
     email: emailSchema,
-    password: passwordSchema,
+    password: passwordSchema.optional().or(z.literal("")),
     role: adminRoleSchema.optional(),
 });
 
@@ -155,9 +155,11 @@ const providerServerIdRef = z.union([
 ]);
 
 export const assignSchema = z.object({
+    serverId: z.string().regex(/^[a-f0-9]{24}$/i).optional(),
+    expectedOwnerId: z.string().regex(/^[a-f0-9]{24}$/i).nullable().optional(),
     providerServerId: providerServerIdRef.optional(),
     legacyServerId: providerServerIdRef.optional(),
-    providerType: z.enum(['provider_a', 'provider_b', 'manual', 'virtfusion', 'virtualizor']).optional(),
+    providerType: z.enum(['provider_a', 'provider_b', 'provider_c', 'manual', 'virtfusion', 'virtualizor']).optional(),
     userId: z.string().trim().min(1, { error: "A user must be selected" }),
     reason: z.string().trim().max(200).optional(),
     notify: z.boolean().optional(),

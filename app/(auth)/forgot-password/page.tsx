@@ -32,6 +32,9 @@ export default function ForgotPasswordPage() {
                 setStatus("idle");
                 return;
             }
+            setError(err.response?.data?.error ?? "Unable to request a link. Please try again.");
+            setStatus("idle");
+            return;
         }
         setStatus("sent");
     };
@@ -71,10 +74,10 @@ export default function ForgotPasswordPage() {
                 <>
                     <div className="mb-7">
                         <h1 className="text-[28px] font-bold tracking-tight text-foreground leading-tight">
-                            Lost password
+                            Reset your password
                         </h1>
                         <p className="mt-1.5 text-[15px] text-muted-foreground">
-                            Enter your email address and we&apos;ll send a reset link.
+                            Enter your account email to request a fresh one-hour link, even if you never finished setup.
                         </p>
                     </div>
 

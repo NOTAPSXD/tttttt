@@ -27,13 +27,13 @@ export async function POST(req: Request) {
         }
 
         // F-009: Hash the incoming raw token and atomically consume it.
-        // Also supports unhashed fallback for in-flight tokens during rollout.
+
         const crypto = await import("crypto");
         const tokenHash = crypto.createHash("sha256").update(parsed.data.token).digest("hex");
 
         const resetToken = await PasswordResetToken.findOneAndUpdate(
             {
-                $or: [{ token: tokenHash }, { token: parsed.data.token }],
+                token: tokenHash,
                 used: false,
                 expiresAt: { $gt: new Date() },
             },
@@ -42,12 +42,13 @@ export async function POST(req: Request) {
         );
 
         if (!resetToken) {
-            return NextResponse.json({ error: "Invalid or expired reset link" }, { status: 400 });
+            return NextResponse.json({ error: "Invalid or expired reset link", code: "EXPIRED_LINK" }, { status: 400 });
         }
 
         const hashed = await bcrypt.hash(parsed.data.password, 10);
         const user = await User.findByIdAndUpdate(resetToken.userId, { password: hashed });
 
+        if (!user) return NextResponse.json({ error: "Invalid reset link", code: "EXPIRED_LINK" }, {status:400});
         if (user) {
             // Escalating a possibly-compromised account: notify the owner.
             revokeAllUserSessions(String(resetToken.userId)).catch(() => {});

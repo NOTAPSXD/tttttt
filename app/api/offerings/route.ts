@@ -9,7 +9,7 @@ export async function GET() {
 
     await connectDB();
     const offerings = await ComputeOffering.find({ active: true })
-        .select("name description vcpu ramMb diskGb bandwidthGb priceMonthly providerType")
+        .select("name description vcpu ramMb diskGb bandwidthGb priceMonthly")
         .sort({ priceMonthly: 1, vcpu: 1 })
         .lean();
 
@@ -23,7 +23,7 @@ export async function GET() {
             diskGb: o.diskGb,
             bandwidthGb: o.bandwidthGb,
             priceMonthly: o.priceMonthly,
-            providerType: o.providerType,
+
         }))
     );
 }

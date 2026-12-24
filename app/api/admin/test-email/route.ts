@@ -1,17 +1,20 @@
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { isAdmin } from "@/lib/permissions";
+import { emailSchema } from "@/lib/validation";
 import { sendEmail } from "@/lib/email";
 
 export async function POST(req: Request) {
     const session = await getServerSession(authOptions);
-    if (!session || session.user.role !== 'ADMIN') {
+    if (!session || !isAdmin(session.user.role)) {
         return new NextResponse("Unauthorized", { status: 401 });
     }
 
-    const { email } = await req.json();
-    if (!email) return new NextResponse("Email required", { status: 400 });
+    const parsed = emailSchema.safeParse((await req.json().catch(() => null))?.email);
+    if (!parsed.success) return new NextResponse("Email required", { status: 400 });
 
+    const email = parsed.data;
     const success = await sendEmail(
         email,
         "CrateHost.in SMTP Test",

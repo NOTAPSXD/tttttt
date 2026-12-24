@@ -1,17 +1,18 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { adminAccess } from "@/lib/admin-access";
+import { panelOrigin } from "@/lib/account-mail";
 import { connectDB, Server, User } from "@/lib/db";
 import { assignServer } from "@/lib/ownership";
-import { getAdapter } from "@/lib/providers";
+import { getAdapter, normalizeProviderType } from "@/lib/providers";
 import { isAdmin } from "@/lib/permissions";
-import { sendEmail } from "@/lib/email";
+import { sendEmail, htmlText } from "@/lib/email";
 import { parseBody, assignSchema } from "@/lib/validation";
 import { invalidateClientCache } from "@/lib/client-data";
 
 export async function POST(req: Request) {
-    const session = await getServerSession(authOptions);
-    if (!session || !isAdmin(String(session.user.role))) return new NextResponse("Unauthorized", { status: 403 });
+    const session = await adminAccess(req);
+    if (!session || !isAdmin(String(session.user.role)))
+        return new NextResponse("Unauthorized", { status: 403 });
 
     try {
         await connectDB();
@@ -19,27 +20,63 @@ export async function POST(req: Request) {
         if (!parsed.ok) return new NextResponse(parsed.error, { status: 400 });
         const { providerServerId, legacyServerId, userId, reason, notify } = parsed.data;
 
-        const resolvedId = String(providerServerId || legacyServerId || "");
-        if (!resolvedId) return new NextResponse("Missing server id", { status: 400 });
-
-        // Look up the server record first; if it isn't mapped yet, create it
-        // from the provider catalog so assignments work for brand-new assets.
-        const providerType = (parsed.data.providerType || 'provider_a') as any;
-        let server = await Server.findOne({ providerServerId: resolvedId });
+        const { serverId, expectedOwnerId } = parsed.data;
+        const providerType = normalizeProviderType(parsed.data.providerType);
+        let resolvedId = String(providerServerId || legacyServerId || "");
+        if (serverId && resolvedId)
+            return NextResponse.json({ error: "Specify one server identifier." }, { status: 400 });
+        if (!serverId && providerType === "provider_c") resolvedId = "c:" + resolvedId.replace(/^c:/, "");
+        if (
+            !serverId &&
+            !(
+                providerType === "provider_c"
+                    ? /^c:[1-9]\d*$/
+                    : providerType === "manual"
+                      ? /^[\w.-]+$/
+                      : /^[1-9]\d*$/
+            ).test(resolvedId)
+        ) {
+            return NextResponse.json({ error: "Invalid server identifier." }, { status: 400 });
+        }
+        if (!/^[a-f0-9]{24}$/i.test(userId))
+            return NextResponse.json({ error: "Invalid account." }, { status: 400 });
+        let server = serverId
+            ? await Server.findById(serverId)
+            : await Server.findOne({ providerServerId: resolvedId });
+        if (serverId && !server) return NextResponse.json({ error: "Server not found." }, { status: 404 });
+        if (
+            server &&
+            (!serverId || parsed.data.providerType) &&
+            normalizeProviderType(server.providerType) !== providerType
+        ) {
+            return NextResponse.json({ error: "Server ID belongs to another cluster." }, { status: 409 });
+        }
+        if (server?.providerDeletedAt)
+            return NextResponse.json({ error: "Server missing from inventory." }, { status: 409 });
         if (!server) {
+            if (
+                !(await User.exists({ _id: userId, suspended: { $ne: true }, status: { $ne: "suspended" } }))
+            ) {
+                return NextResponse.json({ error: "Account unavailable." }, { status: 400 });
+            }
             const adapter = getAdapter(providerType);
             const upstream = await adapter.getUpstream(resolvedId);
             if (!upstream) return new NextResponse("Server not found on the provider", { status: 404 });
 
             const name = upstream.name || upstream.hostname || `Server-${resolvedId}`;
-            const ip = upstream.ip || upstream.network?.primary?.ipv4?.[0]?.address || upstream.network?.primary?.ipv4?.[0] || "";
+            const ip =
+                upstream.ip ||
+                upstream.network?.primary?.ipv4?.[0]?.address ||
+                upstream.network?.primary?.ipv4?.[0] ||
+                "";
             server = await Server.create({
                 providerServerId: resolvedId,
                 providerType,
                 name: String(name),
                 ip: String(ip),
                 ipLower: ip ? String(ip).toLowerCase() : undefined,
-                status: (upstream.state?.running === true || upstream.status === "RUNNING") ? "RUNNING" : "UNKNOWN",
+                status:
+                    upstream.state?.running === true || upstream.status === "RUNNING" ? "RUNNING" : "UNKNOWN",
                 ownerId: null,
             });
         }
@@ -48,7 +85,12 @@ export async function POST(req: Request) {
         const result = await assignServer({
             serverId: String(server._id),
             toUserId: userId,
-            actor: { id: session.user.id, role: String(session.user.role), email: session.user.email ?? undefined },
+            expectedOwnerId,
+            actor: {
+                id: session.user.id,
+                role: String(session.user.role),
+                email: session.user.email ?? undefined,
+            },
             reason,
             ip,
         });
@@ -57,50 +99,35 @@ export async function POST(req: Request) {
             return NextResponse.json({ error: result.error }, { status: result.status });
         }
 
-        if (notify) {
-            try {
-                const assignedUser = await User.findById(userId).select("name email").lean();
-                if (assignedUser?.email) {
-                    const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:2004";
-                    const emailHtml = `
-                    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 550px; margin: 0 auto; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
-                        <div style="background: linear-gradient(135deg, var(--bg-canvas) 0%, #18181b 100%); padding: 28px 36px; border-bottom: 2px solid var(--brand-primary-hover);">
-                            <span style="font-size: 18px; font-weight: 800; color: #f8fafc;">CRATEHOST<span style="color: #F26B1D;">.in</span></span>
-                        </div>
-                        <div style="padding: 32px 36px; color: #1e293b;">
-                            <h2 style="margin: 0 0 12px 0; font-size: 20px; font-weight: 700; color: #0f172a;">Server Assigned 🚀</h2>
-                            <p style="font-size: 14px; line-height: 1.6; color: #475569; margin: 0 0 20px 0;">
-                                Hello <strong>${assignedUser.name || "User"}</strong>, a VPS instance has been provisioned and assigned to your account.
-                            </p>
-                            <table width="100%" border="0" cellpadding="0" cellspacing="0" style="background-color: #f8fafc; border-left: 4px solid var(--brand-primary); border-radius: 6px; margin: 20px 0;">
-                                <tr>
-                                    <td style="padding: 14px 18px;">
-                                        <p style="margin: 0; font-size: 13px; color: #0f172a;"><strong>Server Name:</strong> ${server.name}</p>
-                                        ${server.ip ? `<p style="margin: 4px 0 0 0; font-size: 13px; color: #64748b;"><strong>Primary IP:</strong> ${server.ip}</p>` : ""}
-                                    </td>
-                                </tr>
-                            </table>
-                            <div style="text-align: center; margin: 28px 0 16px 0;">
-                                <a href="${baseUrl}/client" style="background: var(--brand-primary-hover); color: #ffffff; font-size: 14px; font-weight: 600; text-decoration: none; padding: 12px 28px; border-radius: 8px; display: inline-block;">
-                                    Manage Server in Dashboard &rarr;
-                                </a>
-                            </div>
-                        </div>
-                        <div style="background-color: #f8fafc; padding: 18px 36px; border-top: 1px solid #e2e8f0; text-align: center;">
-                            <p style="margin: 0; font-size: 12px; color: #94a3b8;">&copy; CrateHost.in VPS Platform</p>
-                        </div>
-                    </div>`;
-                    await sendEmail(assignedUser.email, `Server Assigned: ${server.name}`, emailHtml, session.user.id);
-                }
-            } catch (err) {
-                console.warn("[assign] failed to send email notification:", err);
-            }
-        }
-
+        const previous = server.ownerId ? String(server.ownerId) : null;
+        if (previous) invalidateClientCache(previous, result.serverId);
         invalidateClientCache(userId, result.serverId);
 
+        let emailed = false;
+        if (notify && result.status !== "unchanged") {
+            const origin = panelOrigin();
+            const recipient = await User.findById(userId)
+                .select("email")
+                .lean()
+                .catch(() => null);
+            if (origin && recipient?.email) {
+                emailed = await sendEmail(
+                    recipient.email,
+                    "CrateHost · Server assigned",
+                    "<h2>Server assigned</h2><p>" +
+                        htmlText(server.name) +
+                        ' is now available in your account.</p><a href="' +
+                        origin +
+                        "/client/servers/" +
+                        result.serverId +
+                        '">Manage server</a>',
+                    session.user.id,
+                ).catch(() => false);
+            }
+        }
         return NextResponse.json({
             success: true,
+            emailed,
             status: result.status,
             server: {
                 id: result.serverId,

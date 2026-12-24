@@ -16,29 +16,21 @@ import {
 } from "./types";
 import { connectDB, Server } from "@/lib/db";
 
-/**
- * Upstream cluster B adapter (secondary virtualization API).
- * Credentials come from the environment (VISIHOST_* / legacy / VM2_* names supported).
- */
-const DEFAULT_URL =
-    process.env.VISIHOST_API_URL ||
-    process.env.VIRTUALIZOR_API_URL ||
-    process.env.ATEEX_API_URL ||
-    process.env.VM2_API_URL ||
-    "";
-const API_URL = DEFAULT_URL.replace(/\/+$/, "");
-const API_KEY =
-    process.env.VISIHOST_API_KEY ||
-    process.env.VIRTUALIZOR_API_KEY ||
-    process.env.ATEEX_API_KEY ||
-    process.env.VM2_API_KEY ||
-    "";
-const API_PASS =
-    process.env.VISIHOST_API_PASS ||
-    process.env.VIRTUALIZOR_API_PASS ||
-    process.env.ATEEX_API_PASS ||
-    process.env.VM2_API_PASS ||
-    "";
+function account(type: 'provider_b' | 'provider_c') {
+    const third = type === 'provider_c';
+    const prefixes = third ? ['ATEEX', 'VM3'] : ['VISIHOST', 'VM2', 'VIRTUALIZOR'];
+    const prefix = prefixes.find(p => process.env[p + '_API_KEY'] || process.env[p + '_API_PASS']) ?? prefixes[0];
+    return {
+        url: (process.env[prefix + '_API_URL'] || (third ? 'https://vps.ateex.cloud:4083' : '')).replace(/(?:\/index\.php)?\/*$/, ''),
+        key: process.env[prefix + '_API_KEY'],
+        pass: process.env[prefix + '_API_PASS'],
+        ids: process.env[prefix + '_VPS_IDS'] || '',
+    };
+}
+
+function confirmed(data: any) {
+    return data.done === true || data.done === 1 || data.done === '1' || Boolean(data.done?.msg);
+}
 
 /** 20-char password with mixed case, digits and symbols (crypto random). */
 function generateSecurePassword(length = 20): string {
@@ -52,14 +44,16 @@ function generateSecurePassword(length = 20): string {
 }
 
 export class ClusterBAdapter implements ProviderAdapter {
-    readonly providerType = 'provider_b' as const;
+    private readonly config: ReturnType<typeof account>;
     private client: AxiosInstance;
     private capabilities: ProviderCapabilities | null = null;
     private capabilitiesAt = 0;
 
-    constructor() {
+    constructor(readonly providerType: 'provider_b' | 'provider_c' = 'provider_b') {
+        this.config = account(providerType);
         this.client = axios.create({
-            baseURL: API_URL,
+            baseURL: this.config.url,
+            maxRedirects: 0,
             timeout: 25000,
             httpsAgent: new https.Agent({ keepAlive: true }),
             headers: {
@@ -71,10 +65,10 @@ export class ClusterBAdapter implements ProviderAdapter {
 
     /** Fail fast instead of silently calling an empty or wrong endpoint. */
     private assertConfigured() {
-        if (!API_URL || !API_KEY || !API_PASS) {
+        if (!this.config.url.startsWith('https://') || !this.config.key || !this.config.pass) {
             throw new ProviderError({
                 code: 'CONFIG',
-                message: 'Secondary cluster API is not configured. Set VISIHOST_API_URL, VISIHOST_API_KEY and VISIHOST_API_PASS.',
+                message: 'Server connection is not configured.',
                 retryable: false,
             });
         }
@@ -83,22 +77,35 @@ export class ClusterBAdapter implements ProviderAdapter {
     private bandwidthToTraffic(bandwidth: any): { rx: number; tx: number; total: number } {
         const mbToBytes = (mb: number) => Math.round((Number(mb) || 0) * 1024 * 1024);
         const sum = (map: any) =>
-            Object.values(map || {}).reduce((total: number, value: any) => total + (Number(value) || 0), 0);
+            typeof map !== "object" ? Number(map) || 0 : Object.values(map || {}).reduce((total: number, value: any) => total + (Number(value) || 0), 0);
 
         return {
             rx: mbToBytes(sum(bandwidth?.in)),
             tx: mbToBytes(sum(bandwidth?.out)),
-            total: mbToBytes(Number(bandwidth?.used)) || mbToBytes(sum(bandwidth?.usage)),
+            total: mbToBytes(Number(bandwidth?.used)) || mbToBytes(sum(bandwidth?.usage)) || mbToBytes(sum(bandwidth?.in) + sum(bandwidth?.out)),
         };
     }
 
     private async callApi(act: string, extraParams: Record<string, any> = {}, method: 'GET' | 'POST' = 'GET', data?: any) {
         this.assertConfigured();
+        if ('svs' in extraParams) {
+            const id = String(extraParams.svs).replace(this.providerType === 'provider_c' ? /^c:/ : /^b:/, '');
+            if (!/^[1-9]\d*$/.test(id)) throw new ProviderError({code:'NOT_FOUND', message:'Invalid server ID.'});
+            extraParams = { ...extraParams, svs: id };
+        }
+        const check = (data: any) => {
+            if (!data || typeof data !== 'object' || Array.isArray(data) ||
+                (data.error && Object.keys(data.error).length) || data.error === true ||
+                (data.vpsid && extraParams.svs && String(data.vpsid) !== extraParams.svs)) {
+                throw new ProviderError({ code: 'UNKNOWN', message: 'The server request was rejected.' });
+            }
+            return data;
+        };
         try {
             const params = {
                 api: 'json',
-                apikey: API_KEY,
-                apipass: API_PASS,
+                apikey: this.config.key,
+                apipass: this.config.pass,
                 act,
                 ...extraParams,
             };
@@ -114,19 +121,14 @@ export class ClusterBAdapter implements ProviderAdapter {
                     params,
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                 });
-                return res.data;
+                return check(res.data);
             } else {
                 const res = await this.client.get('/index.php', { params });
-                return res.data;
+                return check(res.data);
             }
         } catch (err: any) {
-            console.error(`[providers:cluster-b] API call error act=${act}:`, err?.message || err);
-            throw new ProviderError({
-                code: 'NETWORK',
-                message: `Failed to connect to secondary cluster API: ${err?.message || 'timeout'}`,
-                retryable: true,
-                raw: err?.message,
-            });
+            if (err instanceof ProviderError) throw err;
+            throw new ProviderError({code:'NETWORK', message:'Server connection failed.', retryable:true});
         }
     }
 
@@ -152,7 +154,7 @@ export class ClusterBAdapter implements ProviderAdapter {
             osList: false,
             storageDetail: true,
             networkInfo: true,
-            vnc: true,
+            vnc: false,
             tasks: false,
             detail: true,
             upstreamList: true,
@@ -193,19 +195,19 @@ export class ClusterBAdapter implements ProviderAdapter {
                 const data = await this.callApi('listvs', {});
                 const vs = data?.vs;
                 if (vs && typeof vs === 'object') {
-                    Object.keys(vs).forEach((id) => ids.add(String(id)));
+                    Object.entries(vs).forEach(([key, value]: [string, any]) => ids.add(String(value?.vpsid || key)));
                 }
             } catch (e) {
                 console.warn('[providers:cluster-b] list unavailable, falling back to known IDs:', e);
             }
 
-            const dbServers = await Server.find({ providerType: { $in: ['provider_b','virtualizor'] } })
+            const dbServers = await Server.find({ providerType: { $in: this.providerType === 'provider_c' ? ['provider_c'] : ['provider_b','virtualizor'] } })
                 .select('providerServerId')
                 .lean();
             for (const s of dbServers) {
-                if (s.providerServerId) ids.add(String(s.providerServerId));
+                if (s.providerServerId) ids.add(String(s.providerServerId).replace(/^[bc]:/, ''));
             }
-            for (const rawId of String(process.env.VISIHOST_VPS_IDS || process.env.VM2_VPS_IDS || '').split(',')) {
+            for (const rawId of String(this.config.ids).split(',')) {
                 const id = rawId.trim();
                 if (id) ids.add(id);
             }
@@ -215,7 +217,7 @@ export class ClusterBAdapter implements ProviderAdapter {
             const results = await Promise.all(
                 Array.from(ids).map(async (id) => {
                     try {
-                        return await this.getUpstream(id);
+                        return await this.getUpstream(id, false);
                     } catch (e) {
                         console.warn(`[providers:cluster-b] Failed to fetch upstream for id=${id}:`, e);
                         return null;
@@ -229,13 +231,16 @@ export class ClusterBAdapter implements ProviderAdapter {
         }
     }
 
-    async getUpstream(id: string): Promise<any | null> {
+    async getUpstream(id: string, metrics = true): Promise<any | null> {
         const data = await this.callApi('vpsmanage', { svs: id });
         if (!data || !data.info || typeof data.info !== 'object') {
             return null;
         }
 
         const info = data.info;
+        id = id.replace(/^[bc]:/, '');
+        const actual = info.vps?.vpsid ?? info.vpsid;
+        if ((actual != null && String(actual) !== id) || (!info.vps && !info.hostname)) return null;
         const vps = info.vps || {};
         const hostname = info.hostname || vps.hostname || `vps-${id}`;
         const ipList = Array.isArray(info.ip)
@@ -244,10 +249,23 @@ export class ClusterBAdapter implements ProviderAdapter {
               ? [info.ip]
               : [];
         const ip = ipList[0] || (vps.ips && Object.values(vps.ips)[0]) || null;
-        const isRunning = Number(info.status) === 1;
-        const cores = Number(vps.cores) || 1;
-        const ramMb = Number(vps.ram) || 1024;
-        const diskGb = Number(vps.space) || 20;
+        const status = info.status ?? vps.status ?? data.status;
+        if (status == null || status === '') return null;
+        const isRunning = Number(status) === 1;
+        const [cpu, ram] = isRunning && metrics ? await Promise.all([
+            this.callApi('cpu', { svs:id }).catch(() => null),
+            this.callApi('ram', { svs:id }).catch(() => null),
+        ]) : [null, null];
+        const reading = (value: unknown) => {
+            const n = typeof value === 'string' && value.trim() ? Number(value) : value;
+            return typeof n === 'number' && Number.isFinite(n) && n >= 0 ? n : null;
+        };
+        const cpuPct = reading(cpu?.cpu?.percent);
+        const memUsedMb = reading(ram?.ram?.used);
+        const memPct = reading(ram?.ram?.percent);
+        const cores = Number(vps.cores) || 0;
+        const ramMb = Number(vps.ram) || Number(ram?.ram?.limit) || 0;
+        const diskGb = Number(vps.space) || 0;
         const traffic = this.bandwidthToTraffic(info.bandwidth);
         const bandwidthLimit = info.bandwidth?.limit
             ? `${Math.round(Number(info.bandwidth.limit) / 1024)} GB`
@@ -292,11 +310,10 @@ export class ClusterBAdapter implements ProviderAdapter {
                 running: isRunning,
                 cpu: null,
                 memory: null,
-                cpuPct: null,
-                memUsedMb: null,
-                cpuAvailable: false,
-                memAvailable: false,
-                trafficAvailable: Boolean(info.bandwidth),
+                cpuPct, memUsedMb, memPct,
+                cpuAvailable: cpuPct != null,
+                memAvailable: memUsedMb != null || memPct != null,
+                trafficAvailable: Boolean(info.bandwidth && [info.bandwidth.used, info.bandwidth.in, info.bandwidth.out, info.bandwidth.usage].some(v => v != null)),
             },
             network: { primary: { ipv4: ip ? [{ address: ip }] : [], limit: bandwidthLimit } },
             cpu: `${cores} Cores`,
@@ -310,7 +327,7 @@ export class ClusterBAdapter implements ProviderAdapter {
 
         // Shape normalized to match legacy UI expectations
         return {
-            id: String(id),
+            id: this.providerType === 'provider_c' ? 'c:' + id : id,
             vpsid: String(id),
             name: hostname,
             hostname,
@@ -318,16 +335,12 @@ export class ClusterBAdapter implements ProviderAdapter {
             state: {
                 status: isRunning ? 'running' : 'stopped',
                 running: isRunning,
-                // The upstream API does not report live CPU/RAM utilisation
-                // through the end-user API. Null + availability flags let the
-                // UI say "not reported" instead of inventing 0% / 0 MB.
                 cpu: null,
                 memory: null,
-                cpuPct: null,
-                memUsedMb: null,
-                cpuAvailable: false,
-                memAvailable: false,
-                trafficAvailable: Boolean(info.bandwidth),
+                cpuPct, memUsedMb, memPct,
+                cpuAvailable: cpuPct != null,
+                memAvailable: memUsedMb != null || memPct != null,
+                trafficAvailable: Boolean(info.bandwidth && [info.bandwidth.used, info.bandwidth.in, info.bandwidth.out, info.bandwidth.usage].some(v => v != null)),
                 cpu_count: cores,
                 network: { primary: { traffic } },
             },
@@ -368,16 +381,16 @@ export class ClusterBAdapter implements ProviderAdapter {
             createdAt: null,
             ipv4: raw.ip ? [raw.ip] : [],
             bandwidthLimitGb: raw.bandwidth?.limit ? Math.round(Number(raw.bandwidth.limit) / 1024) : null,
-            disks: [{ id: 'primary', primary: true, capacity: raw.disk || '20 GB' }],
+            disks: [{ id: 'primary', primary: true, capacity: raw.disk || null }],
             state: {
                 status: isRunning ? 'running' : 'stopped',
                 running: isRunning,
-                cpuPct: null,
-                cpuAvailable: false,
-                memUsedMb: null,
-                memPct: null,
-                memAvailable: false,
-                memTotalMb: Number(raw.ram) || 1024,
+                cpuPct: raw.state.cpuPct,
+                cpuAvailable: raw.state.cpuAvailable,
+                memUsedMb: raw.state.memUsedMb,
+                memPct: raw.state.memPct,
+                memAvailable: raw.state.memAvailable,
+                memTotalMb: Number(raw.ram) || 0,
                 traffic: raw.traffic || { rx: 0, tx: 0, total: 0 },
                 trafficAvailable: raw.state?.trafficAvailable ?? Boolean(raw.bandwidth),
             },
@@ -390,15 +403,15 @@ export class ClusterBAdapter implements ProviderAdapter {
         if (!raw) return null;
 
         const isRunning = raw.state?.running ?? false;
-        const ram = Number(raw.ram) || 1024;
+        const ram = Number(raw.ram) || 0;
         return {
             status: isRunning ? 'running' : 'stopped',
             running: isRunning,
-            cpuPct: null,
-            cpuAvailable: false,
-            memUsedMb: null,
-            memPct: null,
-            memAvailable: false,
+            cpuPct: raw.state.cpuPct,
+            cpuAvailable: raw.state.cpuAvailable,
+            memUsedMb: raw.state.memUsedMb,
+            memPct: raw.state.memPct,
+            memAvailable: raw.state.memAvailable,
             memTotalMb: ram,
             // The upstream end-user API does not expose live CPU/RAM usage.
             // Report bandwidth only instead of inventing utilisation figures.
@@ -419,10 +432,9 @@ export class ClusterBAdapter implements ProviderAdapter {
             throw new ProviderError({ code: 'UNSUPPORTED', message: `Unknown power action: ${action}` });
         }
 
-        const data = await this.callApi(act, { svs: serverId, action: act });
+        const data = await this.callApi(act, { svs: serverId, do: 1 });
         return {
-            success: data?.status === 1 || !data?.error,
-            data,
+            success: confirmed(data),
         };
     }
 
@@ -440,25 +452,12 @@ export class ClusterBAdapter implements ProviderAdapter {
         };
 
         const res = await this.callApi('changepassword', { svs: serverId }, 'POST', postData);
-        if (res?.error && Object.keys(res.error).length > 0) {
-            throw new ProviderError({
-                code: 'UNKNOWN',
-                message: Object.values(res.error).join(', ') || 'Failed to change password on the upstream server',
-            });
-        }
-
+        if (!confirmed(res)) throw new ProviderError({code:'UNKNOWN', message:'Password change was not confirmed.'});
         return { expectedPassword: newpass };
     }
 
-    async getVNC(serverId: string): Promise<{ url: string } | null> {
-        // Fetching act=vnc validates that the VPS exists and returns the VNC
-        // endpoint details. The interactive console itself is the panel's
-        // noVNC viewer page.
-        const data = await this.callApi('vnc', { svs: serverId });
-        if (!data?.info) return null;
-
-        const url = `${API_URL}/index.php?act=vnc&svs=${encodeURIComponent(serverId)}&novnc=1`;
-        return { url };
+    async getVNC(_serverId: string): Promise<{url:string} | null> {
+        return null;
     }
 
     async getTasks(serverId: string): Promise<any[]> {
@@ -507,4 +506,5 @@ export class ClusterBAdapter implements ProviderAdapter {
     }
 }
 
+export const clusterCAdapter = new ClusterBAdapter('provider_c');
 export const clusterBAdapter = new ClusterBAdapter();

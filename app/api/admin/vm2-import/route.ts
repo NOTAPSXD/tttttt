@@ -13,11 +13,13 @@ export async function GET(req: Request) {
 
     try {
         await connectDB();
-        const adapter = getAdapter("provider_b");
+        const third = new URL(req.url).searchParams.get('vm') === '3';
+        const provider = third ? 'provider_c' : 'provider_b';
+        const adapter = getAdapter(provider);
         const upstream = await adapter.listUpstream().catch(() => []);
 
         // Also fetch mapped DB servers
-        const dbServers = await Server.find({ providerType: { $in: ["provider_b","virtualizor"] } }).populate("ownerId").lean();
+        const dbServers = await Server.find({ providerType: { $in: third ? [provider] : [provider,"virtualizor"] } }).populate("ownerId","name email role status suspended").lean();
         const mapped = dbServers.map((s: any) => ({
             id: String(s._id),
             providerServerId: s.providerServerId,
@@ -50,16 +52,18 @@ export async function POST(req: Request) {
         const body = await req.json().catch(() => ({}));
         const svs = String(body.svs || "").trim();
 
-        if (!svs) {
+        if (!/^[1-9]\d*$/.test(svs)) {
             return NextResponse.json({ error: "SVS (VPS ID) is required" }, { status: 400 });
         }
 
-        // Fetch VPS info from secondary cluster
-        const adapter = getAdapter("provider_b");
+        // Fetch VPS info from selected cluster
+        const third = new URL(req.url).searchParams.get('vm') === '3';
+        const provider = third ? 'provider_c' : 'provider_b';
+        const adapter = getAdapter(provider);
         const upstream = await adapter.getUpstream(svs);
 
         if (!upstream) {
-            return NextResponse.json({ error: `Could not fetch VPS ${svs} from the secondary cluster. Verify the ID.` }, { status: 404 });
+            return NextResponse.json({ error: `Could not fetch VPS ${svs} from the selected cluster. Verify the ID.` }, { status: 404 });
         }
 
         const name = upstream.name || upstream.hostname || `VPS-${svs}`;
@@ -68,9 +72,9 @@ export async function POST(req: Request) {
         // IDs are only unique inside a provider, but the database index is
         // global. Never convert an existing different-cluster/manual record into a
         // secondary-cluster one just because the numeric ID happens to match.
-        let server = await Server.findOne({ providerServerId: svs, providerType: { $in: ["provider_b","virtualizor"] } });
+        let server = await Server.findOne({ providerServerId: upstream.id, providerType: { $in: third ? [provider] : [provider,"virtualizor"] } });
         if (!server) {
-            const conflict = await Server.findOne({ providerServerId: svs }).lean();
+            const conflict = await Server.findOne({ providerServerId: upstream.id }).lean();
             if (conflict) {
                 return NextResponse.json(
                     { error: `SVS ${svs} is already used by a ${(conflict as any).providerType || "different"} server.` },
@@ -79,8 +83,8 @@ export async function POST(req: Request) {
             }
 
             server = await Server.create({
-                providerServerId: svs,
-                providerType: "provider_b",
+                providerServerId: upstream.id,
+                providerType: provider,
                 name: String(name),
                 ip: String(ip),
                 ipLower: ip ? String(ip).toLowerCase() : undefined,
@@ -89,7 +93,7 @@ export async function POST(req: Request) {
             });
         } else {
             // Update providerType and details if it was previously unmapped
-            server.providerType = "provider_b";
+            server.providerType = provider;
             server.name = String(name);
             if (ip) {
                 server.ip = String(ip);

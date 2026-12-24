@@ -49,7 +49,7 @@ import {
     TableRow,
 } from "@/app/components/ui/table";
 
-type ProviderType = "provider_a" | "provider_b" | "manual";
+type ProviderType = "provider_a" | "provider_b" | "provider_c" | "manual";
 
 interface ComputeOffering {
     id: string;
@@ -68,6 +68,7 @@ interface ComputeOffering {
 const PROVIDER_LABELS: Record<string, string> = {
     provider_a: "Provider A",
     provider_b: "Provider B",
+    provider_c: "Provider C",
     manual: "Manual",
     virtfusion: "VirtFusion",
     virtualizor: "Virtualizor",
@@ -82,7 +83,7 @@ function formatRam(ramMb: number): string {
 
 function getProviderBadgeVariant(provider: string) {
     if (provider === "provider_a" || provider === "virtfusion") return "primary" as const;
-    if (provider === "provider_b" || provider === "virtualizor") return "secondary" as const;
+    if (provider === "provider_c" || provider === "provider_b" || provider === "virtualizor") return "secondary" as const;
     return "outline" as const;
 }
 
@@ -305,6 +306,7 @@ export default function AdminOfferingsPage() {
                                     <SelectItem value="all">All Providers</SelectItem>
                                     <SelectItem value="provider_a">Provider A</SelectItem>
                                     <SelectItem value="provider_b">Provider B</SelectItem>
+                                    <SelectItem value="provider_c">Provider C</SelectItem>
                                     <SelectItem value="manual">Manual</SelectItem>
                                 </SelectContent>
                             </Select>
@@ -555,6 +557,7 @@ export default function AdminOfferingsPage() {
                                     <SelectContent>
                                         <SelectItem value="provider_a">Provider A</SelectItem>
                                         <SelectItem value="provider_b">Provider B</SelectItem>
+                                    <SelectItem value="provider_c">Provider C</SelectItem>
                                         <SelectItem value="manual">Manual</SelectItem>
                                     </SelectContent>
                                 </Select>

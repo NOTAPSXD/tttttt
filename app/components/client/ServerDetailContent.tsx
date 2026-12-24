@@ -303,6 +303,7 @@ export default function ServerDetailContent({
     const [powerOffOpen, setPowerOffOpen] = useState(false);
     const [passwordOpen, setPasswordOpen] = useState(false);
     const [resettingPassword, setResettingPassword] = useState(false);
+    const [fallbackPassword, setFallbackPassword] = useState<string | null>(null);
     const [passwordDispatched, setPasswordDispatched] = useState(false);
 
     // Rebuild OS dialog
@@ -514,18 +515,7 @@ export default function ServerDetailContent({
         null;
     const osLabel = vfData?.os?.name || vfData?.osName || initial.os.label;
     const osKernel = vfData?.os?.kernel || vfData?.kernel || "Linux";
-    const loader =
-        (vfData?.uefi ?? initial.vfDetails?.uefi) !== undefined
-            ? (vfData?.uefi ?? initial.vfDetails?.uefi)
-                ? "UEFI"
-                : "BIOS"
-            : "BIOS";
-    const systemNode =
-        vfData?.node?.name ||
-        vfData?.hypervisor?.name ||
-        vfData?.nodeName ||
-        vfData?.hypervisorHostname ||
-        null;
+    const loader = vfData?.uefi == null ? '—' : vfData.uefi ? 'UEFI' : 'BIOS';
 
     const executePower = async (pAction: PowerAction) => {
         setAction(pAction);
@@ -569,13 +559,16 @@ export default function ServerDetailContent({
     };
 
     const resetPassword = async () => {
+        if (!window.confirm("Reset the root password for " + name + "? The current password may stop working.")) return;
+        setFallbackPassword(null);
         setResettingPassword(true);
         setPasswordDispatched(false);
         setPasswordOpen(true);
         try {
-            await axios.post(`/api/vps/${serverId}/reset-password`);
+            const {data} = await axios.post("/api/vps/" + serverId + "/reset-password");
+            setFallbackPassword(data.expectedPassword ?? null);
             setPasswordDispatched(true);
-            toast.success("Password reset instructions dispatched");
+            toast.success("Password reset requested");
         } catch (e) {
             toast.error(extractErrorMessage(e));
             setPasswordOpen(false);
@@ -708,10 +701,10 @@ export default function ServerDetailContent({
                         <div className="overflow-x-auto pb-1">
                             <TabsList className="w-max min-w-full justify-start sm:w-fit">
                                 <TabsTrigger value="general">
-                                    <ServerIcon className="h-3.5 w-3.5" /> General
+                                    <ServerIcon className="h-3.5 w-3.5" /> Overview
                                 </TabsTrigger>
                                 <TabsTrigger value="monitoring">
-                                    <Activity className="h-3.5 w-3.5" /> Monitoring
+                                    <Activity className="h-3.5 w-3.5" /> Performance
                                 </TabsTrigger>
                                 <TabsTrigger value="storage">
                                     <HardDrive className="h-3.5 w-3.5" /> Storage
@@ -732,13 +725,14 @@ export default function ServerDetailContent({
                         </div>
 
                         <TabsContent value="general" className="mt-4 space-y-5">
-                            {/* Power & Lifecycle Toolbar */}
+                            <UsageStrip points={telemetry} updated={metricsUpdatedAt} stale={Boolean(metricsError)} />
+
                             <Card className="p-4">
                                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                     <div>
-                                        <h2 className="text-sm font-semibold text-foreground">Power &amp; Lifecycle</h2>
+                                        <h2 className="text-sm font-semibold text-foreground">Power controls</h2>
                                         <p className="text-xs text-muted-foreground">
-                                            Manage power state, console access, and OS provisioning
+                                            Force stop skips the operating system shutdown.
                                         </p>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-2">
@@ -778,7 +772,7 @@ export default function ServerDetailContent({
                                         >
                                             <PowerOff className="h-3.5 w-3.5" /> Force Stop
                                         </Button>
-                                        <a
+                                        {caps.vnc && <a
                                             href={`/api/vps/${serverId}/vnc`}
                                             target="_blank"
                                             rel="noopener noreferrer"
@@ -790,15 +784,15 @@ export default function ServerDetailContent({
                                             }
                                         >
                                             <Terminal className="h-3.5 w-3.5" /> Open VNC Console
-                                        </a>
-                                        <Button
+                                        </a>}
+                                        {caps.resetPassword && <Button
                                             size="sm"
                                             variant="outline"
                                             disabled={isSuspended || resettingPassword}
                                             onClick={resetPassword}
                                         >
                                             <Lock className="h-3.5 w-3.5" /> Reset Password
-                                        </Button>
+                                        </Button>}
                                         {caps.rebuild && (
                                             <Button
                                                 size="sm"
@@ -905,8 +899,8 @@ export default function ServerDetailContent({
                                             <span className="font-mono font-medium text-foreground">{loader}</span>
                                         </div>
                                         <div className="flex items-center justify-between py-2.5 text-xs">
-                                            <span className="text-muted-foreground">Compute Node</span>
-                                            <span className="font-mono font-medium text-foreground">{systemNode || "—"}</span>
+                                            <span className="text-muted-foreground">Server ID</span>
+                                            <span className="font-mono font-medium text-foreground">{serverId.slice(-8)}</span>
                                         </div>
                                         <div className="flex items-center justify-between py-2.5 text-xs">
                                             <span className="text-muted-foreground">Provisioned</span>
@@ -1023,8 +1017,8 @@ export default function ServerDetailContent({
             {/* Root Password Notification Dialog */}
             <ConfirmDialog
                 open={passwordOpen}
-                onCancel={() => setPasswordOpen(false)}
-                onConfirm={() => setPasswordOpen(false)}
+                onCancel={() => { setPasswordOpen(false); setFallbackPassword(null); }}
+                onConfirm={() => { setPasswordOpen(false); setFallbackPassword(null); }}
                 title="Root Password Reset"
                 confirmLabel="Done"
                 cancelLabel="Close"
@@ -1041,7 +1035,9 @@ export default function ServerDetailContent({
                                 <CheckCircle2 className="h-4 w-4" /> Password Reset Requested
                             </p>
                             <p className="text-xs text-muted-foreground">
-                                A secure credential notification has been dispatched to your verified account email address.
+                                {fallbackPassword ? <>Email unavailable. Save this password before closing.
+                                    <code className="mt-2 block select-all break-all text-sm text-foreground">{fallbackPassword}</code></>
+                                    : "Check your account email for instructions."} A restart may be required.
                             </p>
                         </div>
                     ) : (
@@ -1051,4 +1047,45 @@ export default function ServerDetailContent({
             </ConfirmDialog>
         </div>
     );
+}
+
+function UsageStrip({points, updated, stale}: {points: TelemetryPoint[]; updated: number | null; stale: boolean}) {
+    const metrics = [
+        ['CPU', 'cpuPct', '%', '#0ea5e9'],
+        ['Memory', 'memPct', '%', '#14b8a6'],
+        ['Inbound', 'netRxMiBps', ' MiB/s', '#818cf8'],
+        ['Outbound', 'netTxMiBps', ' MiB/s', '#f59e0b'],
+    ] as const;
+    return <section aria-label="Resource usage" className="overflow-hidden rounded-xl border border-border bg-surface">
+        <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+            <h2 className="text-sm font-semibold">Resource usage</h2>
+            <span className="text-xs text-muted-foreground">
+                {stale ? 'Refresh delayed' : updated ? 'Updated ' + formatTimeLabel(new Date(updated)) : 'Connecting…'}
+            </span>
+        </header>
+        <div className="grid grid-cols-2 gap-px bg-border lg:grid-cols-4">
+            {metrics.map(([title,key,unit,color]) => {
+                const value = points.at(-1)?.[key];
+                const max = unit === '%' ? 100 : Math.max(0.01, ...points.map(p => p[key] ?? 0));
+                const y = (n:number) => 44 - 40 * Math.min(n/max, 1);
+                const path = points.map((p,i) => {
+                    const n = p[key];
+                    if (n == null) return '';
+                    return (points[i-1]?.[key] == null ? 'M' : 'L') + (176 - (points.length-1-i)*5) + ',' + y(n);
+                }).join(' ');
+                return <div className="min-w-0 bg-surface p-4" key={key}>
+                    <div className="text-xs text-muted-foreground">{title}</div>
+                    <div className="mt-1 text-xl font-medium tracking-tight tabular-nums">
+                        {value == null ? '—' : value.toFixed(unit === '%' ? 1 : 2)}
+                        <span className="text-xs text-muted-foreground">{value != null && unit}</span>
+                    </div>
+                    <svg aria-hidden="true" className="mt-2 h-12 w-full" viewBox="0 0 180 48" preserveAspectRatio="none">
+                        <path d="M0 4H180 M0 24H180 M0 44H180" stroke="currentColor" strokeOpacity=".1" strokeDasharray="2 3" />
+                        <path d={path} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" />
+                        {value != null && <circle cx="176" cy={y(value)} r="3" fill={color} />}
+                    </svg>
+                </div>;
+            })}
+        </div>
+    </section>;
 }

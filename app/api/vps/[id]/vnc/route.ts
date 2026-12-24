@@ -20,6 +20,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const server: any = await Server.findOne(query);
     if (!server) return new NextResponse("Not Found", { status: 404 });
 
+    if (server.suspended && !admin) return new NextResponse("Suspended", {status:403});
     try {
         const adapter = getAdapterForServer(server);
         const vncData = await adapter.getVNC(server.providerServerId);
@@ -28,7 +29,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
             return new NextResponse("VNC Request Failed or Not Ready", { status: 400 });
         }
 
-        const apiUrl = process.env.VIRTFUSION_API_URL || "";
+        const apiUrl = process.env.VIRTFUSION_API_URL || process.env.VM1_API_URL || "";
         let baseUrl = apiUrl;
         try {
             const urlObj = new URL(apiUrl);

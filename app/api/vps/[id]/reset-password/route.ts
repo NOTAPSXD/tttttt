@@ -40,33 +40,35 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
         await logAudit(actor, "SERVER_PASSWORD_RESET", { id, type: "server", name: server.name }, undefined, { user: "root" }, { ip });
 
+        let emailed = false;
         if (user?.email && newPassword) {
-            sendEmail(
+            emailed = await sendEmail(
                 user.email,
                 `Password Reset: ${server.name}`,
                 `
                 <div style="font-family: sans-serif; padding: 20px; border: 1px solid #e5e7eb; border-radius: 12px;">
-                    <h2 style="color: #0f172a;">Password Reset Successful</h2>
-                    <p style="color: #475569;">Hello <b>${user.name}</b>, the root password for your server <b>${server.name}</b> has been reset.</p>
+                    <h2 style="color: #0f172a;">Password reset requested</h2>
+                    <p style="color: #475569;">Hello <b>${user.name}</b>, the root password for your server <b>${server.name}</b> has been requested. A restart may be required.</p>
                     <div style="background: #eff6ff; padding: 20px; border-radius: 8px; border: 1px solid #dbeafe; text-align: center;">
                         <p style="margin: 0 0 10px 0; text-transform: uppercase; font-size: 11px; letter-spacing: 1px; color: #1e40af; font-weight: bold;">New Root Password</p>
                         <code style="font-size: 24px; font-weight: bold; color: #1e3a8a; background: #fff; padding: 10px 20px; border-radius: 6px; border: 1px solid #bfdbfe; display: inline-block;">${newPassword}</code>
                     </div>
                     <p style="color: var(--status-danger); font-size: 13px;"><strong>Security Warning:</strong> Please login and change this password immediately. Do not share this email.</p>
                 </div>
-                `
-            ).catch(() => {});
+                `,
+                "SYSTEM", undefined, true
+            ).catch(() => false);
         }
         await notifyUser(
             String(server.ownerId || ""),
             "Password reset",
-            `The root password for "${server.name}" was reset. Check your email for the new credentials.`,
+            `The root password for "${server.name}" was requested.`,
             { type: "warning" }
         ).catch(() => {});
 
-        return NextResponse.json(data);
+        return NextResponse.json({ emailed, expectedPassword: emailed ? undefined : newPassword }, { headers: { "Cache-Control": "no-store" } });
     } catch (e) {
         const mapped = providerErrorToResponse(e);
-        return NextResponse.json({ error: mapped.message, raw: mapped.raw }, { status: mapped.status });
+        return NextResponse.json({ error: mapped.message }, { status: mapped.status });
     }
 }

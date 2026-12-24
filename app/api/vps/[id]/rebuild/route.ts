@@ -75,6 +75,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         return NextResponse.json(result.data ?? { ok: true });
     } catch (e) {
         const mapped = providerErrorToResponse(e);
-        return NextResponse.json({ error: mapped.message, raw: mapped.raw }, { status: mapped.status });
+        return NextResponse.json({ error: mapped.message }, { status: mapped.status });
     }
 }

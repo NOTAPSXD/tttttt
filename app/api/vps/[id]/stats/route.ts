@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { connectDB, Server } from "@/lib/db";
+import { publicStats } from "@/lib/public-stats";
 import { getAdapterForServer } from "@/lib/providers";
 import { isAdmin } from "@/lib/permissions";
 
@@ -30,9 +31,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
         // a synthesized payload from the DB record + health state.
         const raw = await adapter.getUpstream(server.providerServerId);
         if (raw) {
-            return NextResponse.json(raw);
+            return NextResponse.json(publicStats(raw));
         }
 
+        if (server.providerType !== "manual") return NextResponse.json({error:"Statistics unavailable"}, {status:502});
         const state = await adapter.getState(server.providerServerId);
 
         return NextResponse.json({

@@ -18,17 +18,29 @@ function ResetForm() {
     const [error, setError] = useState("");
     const [succeeded, setSucceeded] = useState(false);
 
+    const [expired, setExpired] = useState(false);
+    const [checking, setChecking] = useState(Boolean(token));
+    useEffect(() => {
+        if (!token) return;
+        const controller = new AbortController();
+        axios.post('/api/auth/reset-password/check', {token}, {signal:controller.signal})
+            .then(res => setExpired(!res.data.valid)).catch(() => {})
+            .finally(() => { if (!controller.signal.aborted) setChecking(false); });
+        return () => controller.abort();
+    }, [token]);
+
     const passwordRef = useRef<HTMLInputElement>(null);
     useEffect(() => {
         passwordRef.current?.focus();
-    }, []);
+    }, [checking]);
 
-    if (!token) {
+    if (checking && token) return <p role="status" className="text-sm text-muted-foreground">Checking link…</p>;
+    if (!token || (expired && !succeeded)) {
         return (
             <div>
                 <AuthAlert
                     variant="error"
-                    message="This reset link is invalid or has already been used. Request a new one."
+                    message="This link expired or was already used. Your account is still available. Request a new link using the same email."
                 />
                 <Link
                     href="/forgot-password"
@@ -59,9 +71,10 @@ function ResetForm() {
         try {
             await axios.post("/api/auth/reset-password", { token, password });
             setSucceeded(true);
-            setTimeout(() => router.push("/login"), 3000);
+            setTimeout(() => router.replace("/login"), 3000);
         } catch (err: any) {
             const msg = err?.response?.data?.error;
+            if (err?.response?.data?.code === "EXPIRED_LINK") setExpired(true);
             if (err?.response?.status === 429) {
                 setError(msg ?? "Too many attempts. Please wait before trying again.");
             } else {

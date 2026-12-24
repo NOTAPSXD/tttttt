@@ -66,6 +66,7 @@ const adminSection: NavSection = {
         { name: "Admin Overview", icon: Shield, href: "/admin" },
         { name: "Cluster A", icon: Server, href: "/admin/cluster-a" },
         { name: "Cluster B", icon: Cloud, href: "/admin/cluster-b" },
+        { name: "Cluster C", icon: Cloud, href: "/admin/cluster-c" },
         { name: "Offerings", icon: Layers, href: "/admin/offerings" },
         { name: "Users & Quotas", icon: Users, href: "/admin/users" },
         { name: "Events & Audit", icon: Activity, href: "/admin/events" },

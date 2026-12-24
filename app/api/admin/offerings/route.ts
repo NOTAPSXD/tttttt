@@ -15,7 +15,7 @@ const createOfferingSchema = z.object({
     diskGb: z.number().int().min(1).max(100000),
     bandwidthGb: z.number().min(0).max(1000000).default(1000),
     priceMonthly: z.number().min(0).max(100000),
-    providerType: z.enum(["provider_a", "provider_b", "manual", "virtfusion", "virtualizor"]).default("provider_a"),
+    providerType: z.enum(["provider_a", "provider_b", "provider_c", "manual", "virtfusion", "virtualizor"]).default("provider_a"),
     active: z.boolean().default(true),
 });
 

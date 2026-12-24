@@ -85,12 +85,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
             }
             await notifyUser(String(server.ownerId || ""), "Server action", `"${server.name}" was ${actionText.toLowerCase()}.`).catch(() => {});
 
-            return NextResponse.json(result.data ?? { success: true });
+            return NextResponse.json({ success: true });
         }
 
         return NextResponse.json({ error: result.error?.message || "The provider rejected this action." }, { status: 500 });
     } catch (e) {
         const mapped = providerErrorToResponse(e);
-        return NextResponse.json({ error: mapped.message, raw: mapped.raw }, { status: mapped.status });
+        return NextResponse.json({ error: mapped.message }, { status: mapped.status });
     }
 }

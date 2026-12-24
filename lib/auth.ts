@@ -124,7 +124,7 @@ export const authOptions: NextAuthOptions = {
                     $or: [{ email }, { emailLower }],
                 });
 
-                if (!user || !user.password) return null; // Discord-only user
+                if (!user || !user.password || user.suspended || user.status === "suspended") return null;
 
                 const isValid = await bcrypt.compare(password, user.password);
 

@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { Badge } from "@/app/components/ui/badge";
 import { Button } from "@/app/components/ui/button";
 
-export default function VmImporter() {
+export default function VmImporter({third = false}: {third?: boolean}) {
     const [svs, setSvs] = useState("");
     const [loading, setLoading] = useState(false);
     const router = useRouter();
@@ -23,7 +23,7 @@ export default function VmImporter() {
 
         setLoading(true);
         try {
-            const res = await axios.post("/api/admin/vm2-import", { svs: trimmed });
+            const res = await axios.post(third ? "/api/admin/vm2-import?vm=3" : "/api/admin/vm2-import", { svs: trimmed });
             if (res.data.success) {
                 toast.success(`VPS "${res.data.server.name}" (ID: ${trimmed}) imported successfully!`);
                 setSvs("");
@@ -47,8 +47,8 @@ export default function VmImporter() {
                         <Plus className="w-4 h-4" />
                     </div>
                     <div>
-                        <h4 className="text-sm font-semibold text-foreground">Import Cluster B VPS</h4>
-                        <p className="text-xs text-muted-foreground">Fetch an instance by ID from the secondary cluster and register it</p>
+                        <h4 className="text-sm font-semibold text-foreground">Import {third ? "VM3" : "VM2"} VPS</h4>
+                        <p className="text-xs text-muted-foreground">Fetch an instance by ID from the selected cluster and register it</p>
                     </div>
                 </div>
                 <Badge variant="default" className="font-mono">SVS Auto-Fetch</Badge>

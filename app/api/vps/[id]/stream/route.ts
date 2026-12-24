@@ -1,6 +1,7 @@
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { connectDB, Server } from "@/lib/db";
+import { publicStats } from "@/lib/public-stats";
 import { getAdapterForServer } from "@/lib/providers";
 import { isAdmin } from "@/lib/permissions";
 import { providerStateFromRaw } from "@/lib/status";
@@ -49,7 +50,7 @@ async function buildPayload(server: any) {
     }
 
     const raw = await adapter.getUpstream(server.providerServerId);
-    if (raw) return raw;
+    if (raw) return publicStats(raw);
 
     // Provider unreachable but we still have a cached record.
     const cached = providerStateFromRaw(null);
@@ -90,7 +91,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
             // Initial send
             try {
                 const payload = await buildPayload(server);
-                send({ ...payload, _provider: server.providerType });
+                send({ ...payload });
             } catch (e) {
                 console.error("Stream initial fetch failed:", e);
             }
@@ -98,7 +99,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
             const interval = setInterval(async () => {
                 try {
                     const payload = await buildPayload(server);
-                    send({ ...payload, _provider: server.providerType });
+                    send({ ...payload });
                 } catch (e) {
                     console.error("Stream error:", e);
                 }

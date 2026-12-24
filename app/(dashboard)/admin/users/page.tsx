@@ -3,12 +3,9 @@ import UserManagement from "@/app/components/UserManagement";
 
 export default async function AdminUsersPage() {
     await connectDB();
-    const usersData = await User.find().sort({ createdAt: -1 }).lean();
-
-    // Aggregation to count provider servers per user (ownerId post-migration,
-    // userId for any legacy records not yet migrated).
-    const serverCounts = await Server.aggregate([
-        { $group: { _id: { $ifNull: ["$ownerId", "$userId"] }, count: { $sum: 1 } } }
+    const [usersData,serverCounts] = await Promise.all([
+        User.find().select("name email role status suspended verified balance discordId lastLogin lastLoginIp createdAt updatedAt twoFactor.enabled").sort({ createdAt:-1 }).lean(),
+        Server.aggregate([{ $group:{ _id:{ $ifNull:["$ownerId","$userId"] }, count:{ $sum:1 } } }]),
     ]);
 
     const countMap = new Map<string, number>();

@@ -6,6 +6,7 @@ export interface AssignInput {
     serverId?: string;
     providerServerId?: string;
     toUserId: string;
+    expectedOwnerId?: string | null;
     actor?: ActorRef;
     reason?: string;
     ip?: string;
@@ -54,11 +55,20 @@ export async function assignServer(input: AssignInput): Promise<AssignResult> {
         return { ok: true, status: "unchanged", serverId, ownerId: input.toUserId };
     }
 
+    if (input.expectedOwnerId !== undefined && input.expectedOwnerId !== currentOwner) {
+        return {ok:false,status:409,error:'The owner changed. Refresh before transferring.'};
+    }
     const action = currentOwner ? "SERVER_TRANSFERRED" : "SERVER_ASSIGNED";
     const fromUserId = currentOwner || null;
 
     const result = await withTransaction(async (session) => {
         const opts = session ? { session } : {};
+        const updated = await Server.updateOne(
+            { _id: server._id, ownerId: currentOwner },
+            { $set: { ownerId: input.toUserId, ownerEmail: toUser.email, ownerName: toUser.name } },
+            opts
+        );
+        if (!updated.matchedCount) throw new Error('OWNER_CHANGED');
         if (currentOwner) {
             await ServerAssignment.updateMany({ serverId: server._id, active: true }, { $set: { active: false } }, opts);
         }
@@ -75,11 +85,6 @@ export async function assignServer(input: AssignInput): Promise<AssignResult> {
             ],
             session ? { session } : {}
         );
-        await Server.updateOne(
-            { _id: server._id },
-            { $set: { ownerId: input.toUserId, ownerEmail: toUser.email, ownerName: toUser.name } },
-            opts
-        );
         await logAudit(
             input.actor || {},
             action,
@@ -91,6 +96,9 @@ export async function assignServer(input: AssignInput): Promise<AssignResult> {
     });
 
     if (!result.ok) {
+        if (result.error instanceof Error && result.error.message === 'OWNER_CHANGED') {
+            return {ok:false,status:409,error:'Ownership changed. Refresh before retrying.'};
+        }
         console.error("assignServer transaction failed:", result.error);
         return { ok: false, status: 500, error: "Ownership change failed. Please try again." };
     }

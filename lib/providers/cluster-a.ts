@@ -15,7 +15,8 @@ import {
 
 const rawUrl = process.env.VIRTFUSION_API_URL || process.env.VM1_API_URL || "";
 // Normalize API_URL: strip trailing /v1 or slashes as Upstream end-user API is mounted at /api
-const API_URL = rawUrl.replace(/\/v1\/?$/, "").replace(/\/+$/, "");
+const base = rawUrl.replace(/\/+$/, "").replace(/\/v1$/, "");
+const API_URL = /^https:\/\/[^/]+$/i.test(base) ? base + "/api" : base;
 const API_TOKEN = process.env.VIRTFUSION_API_TOKEN || process.env.VM1_API_TOKEN;
 
 interface VFState {
@@ -79,6 +80,7 @@ export class ClusterAAdapter implements ProviderAdapter {
         this.client = axios.create({
             baseURL: API_URL,
             timeout: 15000,
+            maxRedirects: 0,
             headers: {
                 Authorization: `Bearer ${API_TOKEN}`,
                 Accept: 'application/json',
@@ -100,13 +102,17 @@ export class ClusterAAdapter implements ProviderAdapter {
 
     private async request<T>(config: { method: 'get' | 'post' | 'delete'; url: string; data?: unknown; retries?: number }): Promise<T> {
         this.configured();
-        const maxRetries = config.retries ?? 2;
+        const maxRetries = config.method === 'get' ? config.retries ?? 2 : 0;
         let attempt = 0;
         while (true) {
             try {
                 const res = await this.client!.request<any>({ method: config.method, url: config.url, data: config.data });
+                if (res.data?.success === false || res.data?.error || typeof res.data === 'string' && res.data.trim()) {
+                    throw new ProviderError({code:'UNKNOWN',message:'The server request was rejected.'});
+                }
                 return res.data as T;
             } catch (e: any) {
+                if (e instanceof ProviderError) throw e;
                 const status = e?.response?.status;
                 const retryable = !status || status >= 500 || status === 429;
                 if (attempt < maxRetries && retryable) {
@@ -178,8 +184,24 @@ export class ClusterAAdapter implements ProviderAdapter {
     // ── Catalog ───────────────────────────────────────────────
 
     private async fetchServers(): Promise<VFServer[]> {
-        const res = await this.request<{ data?: VFServer[] }>({ method: 'get', url: '/server?results=100', retries: 2 });
-        return Array.isArray(res?.data) ? res.data : [];
+        const rows: VFServer[] = [];
+        const seen = new Set<string>();
+        for (let page = 1; page <= 1000; page++) {
+            const res = await this.request<{ data?: VFServer[]; meta?: { last_page?: number }; links?: {next?: string | null} }>({
+                method: 'get', url: '/server?results=100&page=' + page, retries: 2,
+            });
+            if (!Array.isArray(res?.data)) break;
+            for (const server of res.data) {
+                if (!server.id || seen.has(String(server.id))) throw new ProviderError({code:'UNKNOWN',message:'Invalid inventory page.'});
+                seen.add(String(server.id));
+                rows.push(server);
+            }
+            const more = res.meta?.last_page != null ? page < res.meta.last_page :
+                res.links && 'next' in res.links ? Boolean(res.links.next) : res.data.length === 100;
+            if (!more) return rows;
+            if (!res.data.length) break;
+        }
+        throw new ProviderError({code:'UNKNOWN', message:'Incomplete inventory.'});
     }
 
     private async fetchServer(serverId: string): Promise<VFServer | null> {
@@ -205,11 +227,11 @@ export class ClusterAAdapter implements ProviderAdapter {
     async listSummary(): Promise<ProviderServerSummary[]> {
         const servers = await this.fetchServers();
         return servers.map((s) => ({
-            id: s.id,
+            id: String(s.id),
             name: s.name,
             memory: s.memory ?? null,
             cpu: s.cpu ?? null,
-            state: s.state ? { status: String(s.state.status || ''), running: !!s.state.running } : null,
+            state: s.state ? { status: String(s.state.status || ''), running: s.state.running ?? s.state.status?.toLowerCase() === 'running' } : null,
             ip: s.network?.primary?.ipv4?.[0]?.address ?? null,
             city: s.node?.location?.city ?? null,
             country: s.node?.location?.country ?? null,
@@ -277,7 +299,7 @@ export class ClusterAAdapter implements ProviderAdapter {
         const trafficAvailable = traffic != null && ['rx', 'tx', 'total'].some((key) => Number.isFinite(Number((traffic as any)[key])));
         return {
             status: String(raw.state.status || ''),
-            running: !!raw.state.running,
+            running: raw.state.running ?? raw.state.status?.toLowerCase() === 'running',
             cpuPct,
             cpuAvailable,
             memUsedMb,
@@ -287,7 +309,7 @@ export class ClusterAAdapter implements ProviderAdapter {
             traffic: {
                 rx: Number(traffic?.rx || 0),
                 tx: Number(traffic?.tx || 0),
-                total: Number(traffic?.total || 0),
+                total: Number(traffic?.total ?? (Number(traffic?.rx || 0) + Number(traffic?.tx || 0))),
             },
             trafficAvailable,
         };

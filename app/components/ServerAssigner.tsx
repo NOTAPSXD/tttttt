@@ -53,7 +53,7 @@ export default function ServerAssigner({
 }: {
     servers: ServerProps[];
     users: UserProps[];
-    providerType?: 'provider_a' | 'provider_b' | 'manual';
+    providerType?: 'provider_a' | 'provider_b' | 'provider_c' | 'manual';
 }) {
     const [servers, setServers] = useState(initialServers);
     const [viewMode, setViewMode] = useState<'UNASSIGNED' | 'ASSIGNED'>('UNASSIGNED');

@@ -56,6 +56,7 @@ export interface ClientDisk {
 
 export interface ClientServer {
     id: string;
+    consoleAvailable?: boolean;
     upstreamId: string;
     providerServerId: string;
     providerType?: string | null;

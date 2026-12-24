@@ -4,12 +4,17 @@ import { connectDB, EmailLog } from '@/lib/db';
 let transporter: nodemailer.Transporter | null = null;
 
 function getTransporter(): nodemailer.Transporter | null {
-    if (!process.env.SMTP_HOST || !process.env.SMTP_USER) return null;
+    if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) return null;
     if (!transporter) {
+        const port = Number(process.env.SMTP_PORT || 587);
+        if (!Number.isInteger(port) || port < 1 || port > 65535) return null;
+        const secure = port === 465 || process.env.SMTP_SECURE === 'true';
         transporter = nodemailer.createTransport({
+            pool: true, maxConnections: 3,
+            connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 15000,
+            requireTLS: !secure,
             host: process.env.SMTP_HOST,
-            port: parseInt(process.env.SMTP_PORT || '587', 10),
-            secure: process.env.SMTP_SECURE === 'true',
+            port, secure,
             auth: {
                 user: process.env.SMTP_USER,
                 pass: process.env.SMTP_PASS,
@@ -81,7 +86,8 @@ export const sendEmail = async (
     subject: string,
     html: string,
     sentBy: string = 'SYSTEM',
-    text?: string
+    text?: string,
+    sensitive = false
 ) => {
     const t = getTransporter();
     if (!t) {
@@ -91,7 +97,7 @@ export const sendEmail = async (
 
     try {
         const sender = getFormattedSender();
-        await t.sendMail({
+        const result = await t.sendMail({
             from: sender,
             replyTo: sender,
             to,
@@ -99,13 +105,14 @@ export const sendEmail = async (
             html,
             text: text || undefined,
         });
+        if (!result.accepted?.length || result.rejected?.length) throw new Error("SMTP rejected the recipient");
 
         try {
             await connectDB();
             await EmailLog.create({
                 recipient: to,
                 subject,
-                content: sanitizeEmailContentForAudit(html),
+                content: sensitive ? "[REDACTED]" : sanitizeEmailContentForAudit(html),
                 status: 'SENT',
                 sentBy,
             });
@@ -123,7 +130,7 @@ export const sendEmail = async (
             await EmailLog.create({
                 recipient: to,
                 subject,
-                content: sanitizeEmailContentForAudit(html),
+                content: sensitive ? "[REDACTED]" : sanitizeEmailContentForAudit(html),
                 status: 'FAILED',
                 error: message,
                 sentBy,
@@ -134,3 +141,17 @@ export const sendEmail = async (
         return false;
     }
 };
+export async function verifySmtp() {
+    const client = getTransporter();
+    if (!client) return 'unconfigured';
+    try {
+        await client.verify();
+        return 'connected';
+    } catch {
+        return 'failed';
+    }
+}
+
+export function htmlText(value: string) {
+    return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+}

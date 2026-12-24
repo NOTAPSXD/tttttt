@@ -206,7 +206,21 @@ export function ServerCard({ server, onBookmark, onActionComplete }: ServerCardP
                         </div>
                     </div>
 
-                    {/* Footer row */}
+                    <div className="mt-5 grid grid-cols-2 gap-5">
+                        {[
+                            {label:'CPU', value:server.state?.cpuPct, color:'bg-sky-500'},
+                            {label:'Memory', value:server.state?.memPct, color:'bg-teal-500'}
+                        ].map(({label, value, color}) => (
+                            <div key={label}>
+                                <div className="flex justify-between text-xs text-muted-foreground">
+                                    {label}<span className="font-mono text-foreground">{value == null ? '—' : Math.round(value) + '%'}</span>
+                                </div>
+                                <div className="mt-2 h-1 overflow-hidden rounded-full bg-border">
+                                    {value != null && <div className={'h-full transition-[width] ' + color} style={{width:Math.min(100,value)+'%'}} />}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
                     <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/50 pt-3 text-xs text-subtle-foreground">
                         <span className="font-medium text-muted-foreground">
                             {statusText}
@@ -233,7 +247,7 @@ export function ServerCard({ server, onBookmark, onActionComplete }: ServerCardP
                                     )}
                                 </button>
                             )}
-                            <span className="font-medium text-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                            <span className="font-medium text-foreground transition-colors group-hover:text-sky-500">
                                 Manage →
                             </span>
                         </div>
@@ -267,10 +281,10 @@ export function ServerCard({ server, onBookmark, onActionComplete }: ServerCardP
                     Stop
                 </ContextMenuItem>
                 <ContextMenuSeparator />
-                <ContextMenuItem disabled={isSuspended} onSelect={openConsole}>
+                {server.consoleAvailable && <ContextMenuItem disabled={isSuspended} onSelect={openConsole}>
                     <Terminal className="h-3.5 w-3.5" />
                     Open Console
-                </ContextMenuItem>
+                </ContextMenuItem>}
                 <ContextMenuItem disabled={!server.ip} onSelect={copyIpv4}>
                     <Copy className="h-3.5 w-3.5" />
                     Copy IPv4

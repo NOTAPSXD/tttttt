@@ -1,6 +1,6 @@
 import { ProviderAdapter, ProviderCapabilities, ProviderType } from './types';
 import { clusterAAdapter } from './cluster-a';
-import { clusterBAdapter } from './cluster-b';
+import { clusterBAdapter, clusterCAdapter } from './cluster-b';
 import { manualAdapter } from './manual';
 
 export * from './types';
@@ -8,28 +8,22 @@ export { clusterAAdapter } from './cluster-a';
 export { clusterBAdapter } from './cluster-b';
 export { manualAdapter } from './manual';
 
-const capabilitiesCache = new Map<ProviderType, ProviderCapabilities>();
-
-/** Capability probe, cached 15 minutes so boot-time probes stay cheap. */
 export async function getCapabilities(providerType: ProviderType = 'provider_a'): Promise<ProviderCapabilities> {
-    const hit = capabilitiesCache.get(providerType);
-    if (hit) return hit;
-    const adapter = getAdapter(providerType);
-    const caps = await adapter.probeCapabilities();
-    capabilitiesCache.set(providerType, caps);
-    return caps;
+    return getAdapter(providerType).getCapabilities();
 }
 
-function normalizeProviderType(providerType?: string | null): ProviderType {
+export function normalizeProviderType(providerType?: string | null): ProviderType {
     const type = String(providerType || 'provider_a').toLowerCase();
     if (type === 'manual') return 'manual';
-    if (['provider_b', 'virtualizor', 'visihost', 'ateex', 'ateexcloud'].includes(type)) return 'provider_b';
+    if (['provider_c', 'ateex', 'ateexcloud'].includes(type)) return 'provider_c';
+    if (['provider_b', 'virtualizor', 'visihost'].includes(type)) return 'provider_b';
     return 'provider_a';
 }
 
 export function getAdapter(providerType?: string | null): ProviderAdapter {
     const type = normalizeProviderType(providerType);
     if (type === 'manual') return manualAdapter;
+    if (type === 'provider_c') return clusterCAdapter;
     if (type === 'provider_b') return clusterBAdapter;
     return clusterAAdapter;
 }

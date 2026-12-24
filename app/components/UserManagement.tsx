@@ -208,7 +208,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
         setEditingUser(null);
         setFormName("");
         setFormEmail("");
-        setFormPassword(generateRandomPassword());
+        setFormPassword("");
         setFormRole("CLIENT");
         setFormMaxVms("");
         setFormMaxVcpu("");
@@ -282,7 +282,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                 const res = await axios.post("/api/admin/users", {
                     name: formName,
                     email: formEmail,
-                    password: formPassword,
+                    password: formPassword || undefined,
                     role: formRole,
                 });
                 const created = res.data?.user || res.data;
@@ -297,7 +297,7 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                     createdAt: new Date().toISOString(),
                 };
                 setUsers((prev) => [newUser, ...prev]);
-                showToast("New user account created successfully.", "success");
+                showToast(created.emailed ? "Account created. Email accepted by SMTP." : "Account created. Email failed. Retry from Overview.", created.emailed ? "success" : "error");
             }
             setIsFormOpen(false);
             router.refresh();
@@ -926,11 +926,11 @@ export default function UserManagement({ users: initialUsers }: { users: UserDat
                                     </button>
                                 </div>
                                 <input
-                                    type="text"
-                                    required
+                                    type="password"
+                                    autoComplete="new-password"
                                     value={formPassword}
                                     onChange={(e) => setFormPassword(e.target.value)}
-                                    placeholder="Enter initial password"
+                                    placeholder="Optional · leave blank to email a setup link"
                                     className="w-full h-9 bg-surface-sunken border border-border rounded-sm px-3 text-xs text-foreground font-mono focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                                 />
                             </div>

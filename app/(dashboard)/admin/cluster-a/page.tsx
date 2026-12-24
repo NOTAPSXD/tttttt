@@ -12,8 +12,10 @@ export default async function Vm1Page() {
     await connectDB();
 
     // 1. Users for assigner modal
-    const usersData = await User.find().select("name email role status suspended").lean();
-    const serverCounts = await Server.aggregate([{ $group: { _id: "$ownerId", count: { $sum: 1 } } }]);
+    const [usersData, serverCounts] = await Promise.all([
+        User.find().select("name email role status suspended").lean(),
+        Server.aggregate([{ $group: { _id: "$ownerId", count: { $sum: 1 } } }]),
+    ]);
     const countMap = new Map(serverCounts.map((s: any) => [s._id ? String(s._id) : null, s.count]));
 
     const users = usersData.map((u: any) => ({
@@ -31,11 +33,11 @@ export default async function Vm1Page() {
     try {
         const rawDbServers = await Server.find({
             $or: [
-                { providerType: "provider_a" },
+                { providerType: { $in:["provider_a","virtfusion"] } },
                 { providerType: { $exists: false } },
                 { providerType: null },
             ],
-        }).populate("ownerId").lean();
+        }).populate("ownerId","name email role status suspended").lean();
 
         dbServers = rawDbServers.map((s: any) => ({
             ...s,
@@ -65,7 +67,7 @@ export default async function Vm1Page() {
     );
 
     const combinedServers = vfServers.map((vf: any) => {
-        const db = dbServerMap.get(vf.id);
+        const db = dbServerMap.get(String(vf.id));
         return {
             ...vf,
             assignedTo: db?.user || null,

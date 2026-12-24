@@ -26,10 +26,10 @@ export default async function AdminVPSDetailPage({ params }: { params: Promise<{
 
         // Try by MongoDB ObjectId first, then by provider server id.
         if (isValidObjectId(id)) {
-            serverDoc = await Server.findById(id).populate("ownerId").lean();
+            serverDoc = await Server.findById(id).populate("ownerId","name email role status suspended").lean();
         }
         if (!serverDoc) {
-            serverDoc = await Server.findOne({ providerServerId: id }).populate("ownerId").lean();
+            serverDoc = await Server.findOne({ providerServerId: id }).populate("ownerId","name email role status suspended").lean();
         }
 
         if (serverDoc) {

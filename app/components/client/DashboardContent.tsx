@@ -1,13 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import axios from "axios";
 import { toast } from "sonner";
 import { Server as ServerIcon, Bookmark } from "lucide-react";
-import { AccountCard } from "@/app/components/client/AccountCard";
-import { CompactNotificationsPanel } from "@/app/components/client/NotificationsCard";
-import { TrafficChart, TrafficSample } from "@/app/components/client/TrafficChart";
 import { ServerCard } from "@/app/components/client/ServerCard";
 import { TaskTable } from "@/app/components/client/TaskTable";
 import { EmptyState, InlineErrorPanel } from "@/app/components/ui/primitives";
@@ -27,18 +24,16 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
     const [tasks, setTasks] = useState<ClientTask[]>(initial.tasks || []);
     const [tab, setTab] = useState<ServerTab>("recent");
     const [pollError, setPollError] = useState<string | null>(null);
-    const samplesRef = useRef<TrafficSample[]>([]);
-    const [, forceTick] = useState(0);
     const [, startTransition] = useTransition();
 
     const { data: polled, refresh } = usePolling<ClientDashboardData>(
         async () => {
             try {
-                const res = await axios.get<ClientDashboardData>("/api/client/stats");
+                const res = await axios.get<ClientDashboardData>("/api/client/stats?fresh=true");
                 setPollError(null);
                 return res.data;
             } catch (err: unknown) {
-                setPollError("Telemetry feed unavailable. Cached metrics shown.");
+                setPollError("Could not refresh server usage. Showing the last readings.");
                 throw err;
             }
         },
@@ -54,14 +49,6 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
             if (polled.tasks) {
                 setTasks(polled.tasks);
             }
-            const sample: TrafficSample = {
-                t: Date.now(),
-                rxGb: polled.traffic?.rxGb || 0,
-                txGb: polled.traffic?.txGb || 0,
-                totalGb: polled.traffic?.totalGb || 0,
-            };
-            samplesRef.current = [...samplesRef.current.slice(-40), sample];
-            forceTick((n) => n + 1);
         });
     }, [polled]);
 
@@ -97,16 +84,23 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
                 />
             )}
 
-            {/* Top Cards: Account, Notifications, Traffic Consumption */}
-            <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
-                <AccountCard account={initial.user} />
-                <CompactNotificationsPanel />
-                <TrafficChart traffic={traffic} samples={samplesRef.current} />
-            </div>
-
-            {/* Compact Neutral Tabs + Server Cards */}
-            <section aria-label="Servers" className="rounded-xl border border-border bg-[var(--sidebar-background)] p-1.5 sm:p-2 transition-colors duration-200">
-                <div className="space-y-4 rounded-xl bg-canvas p-4 sm:p-5 transition-colors duration-200">
+            <header className="flex flex-wrap items-center justify-between gap-3">
+                <h1 className="text-2xl font-semibold tracking-tight">Server overview</h1>
+                <Link href="/client/servers" className="text-sm font-medium hover:underline">All servers →</Link>
+            </header>
+            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-4">
+                {[
+                    ["Running", servers.filter(s => s.status === 'RUNNING').length + ' / ' + servers.length],
+                    ["Allocated vCPUs", servers.reduce((sum,s) => sum + s.cpuCores, 0)],
+                    ["Memory allocated", (servers.reduce((sum,s) => sum + s.memoryTotalMb, 0)/1024).toLocaleString() + ' GiB'],
+                    ["Data transferred", servers.some(s => s.state?.trafficAvailable) ? traffic.totalGb.toFixed(2) + ' GiB' : '—'],
+                ].map(([label,value]) => <div key={label} className="bg-surface p-4 md:p-5">
+                    <dt className="text-xs text-muted-foreground">{label}</dt>
+                    <dd className="mt-2 text-xl font-medium tracking-tight tabular-nums md:text-2xl">{value}</dd>
+                </div>)}
+            </dl>
+            <section aria-label="Servers">
+                <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <Tabs value={tab} onValueChange={(v) => setTab(v as ServerTab)}>
                             <TabsList
@@ -117,7 +111,7 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
                                     value="recent"
                                     className="rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground transition-all duration-150 hover:text-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:shadow-xs"
                                 >
-                                    Recent
+                                    All
                                 </TabsTrigger>
                                 <TabsTrigger
                                     value="bookmarked"
@@ -168,32 +162,9 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
                 </div>
             </section>
 
-            {/* Recently Completed Tasks */}
-            <div className="rounded-xl border border-border bg-[var(--sidebar-background)] p-1.5 sm:p-2 transition-colors duration-200">
-                <div className="rounded-xl bg-canvas p-4 sm:p-5 transition-colors duration-200">
-                    <TaskTable
-                        tasks={tasks}
-                        showServer
-                        limit={6}
-                        title="Recently Completed Tasks"
-                        emptyText="No recently completed tasks."
-                    />
-                </div>
+            <div className="border-t border-border pt-5">
+                <TaskTable tasks={tasks} showServer limit={6} title="Recent activity" emptyText="No recent tasks." />
             </div>
-
-            {/* Clean Footer */}
-            <footer className="pt-4 pb-2 text-center text-xs text-muted-foreground">
-                <p>
-                    © {new Date().getFullYear()} CrateHost. All rights reserved |{" "}
-                    <Link
-                        href="/terms"
-                        className="transition-colors hover:text-foreground"
-                    >
-                        Terms of Service
-                    </Link>
-                </p>
-                <p className="mt-1 text-subtle-foreground">Powered by CrateHost</p>
-            </footer>
         </div>
     );
 }

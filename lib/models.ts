@@ -3,7 +3,7 @@ import mongoose, { Schema, Model, Document } from 'mongoose';
 // ── Enums ─────────────────────────────────────────────────────
 
 export type UserRole = 'CLIENT' | 'SUPPORT' | 'ADMIN' | 'SUPER_ADMIN';
-export type ProviderType = 'provider_a' | 'provider_b' | 'manual' | 'virtfusion' | 'virtualizor';
+export type ProviderType = 'provider_a' | 'provider_b' | 'provider_c' | 'manual' | 'virtfusion' | 'virtualizor';
 export type ServerStatusValue =
     | 'RUNNING'
     | 'STOPPED'
@@ -398,7 +398,7 @@ PasswordResetTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 const ServerSchema = new Schema<IServer>(
     {
         providerServerId: { type: String, required: true, unique: true },
-        providerType: { type: String, enum: ['provider_a', 'provider_b', 'manual', 'virtfusion', 'virtualizor'], default: 'provider_a' },
+        providerType: { type: String, enum: ['provider_a', 'provider_b', 'provider_c', 'manual', 'virtfusion', 'virtualizor'], default: 'provider_a' },
         name: { type: String, required: true },
         hostname: { type: String, default: null },
         status: { type: String, default: 'UNKNOWN' },
@@ -709,7 +709,7 @@ const ComputeOfferingSchema = new Schema<IComputeOffering>(
         priceMonthly: { type: Number, required: true, min: 0 },
         providerType: {
             type: String,
-            enum: ['provider_a', 'provider_b', 'manual', 'virtfusion', 'virtualizor'],
+            enum: ['provider_a', 'provider_b', 'provider_c', 'manual', 'virtfusion', 'virtualizor'],
             default: 'provider_a',
         },
         active: { type: Boolean, default: true },

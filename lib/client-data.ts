@@ -1,3 +1,4 @@
+import { publicStats } from "./public-stats";
 import { connectDB, Server, User } from "@/lib/db";
 import { getAdapterForServer } from "@/lib/providers";
 import type { ProviderState } from "@/lib/providers";
@@ -115,16 +116,21 @@ export async function buildServerProviderPayload(
     }
 
     const adapter = getAdapterForServer(db);
-    const [raw, state] = await Promise.all([
-        adapter.getUpstream(db.providerServerId).catch(() => null),
-        adapter.getState(db.providerServerId).catch(() => null),
-    ]);
-    const payload = { raw, state };
+    const detail = await adapter.getDetail(db.providerServerId).catch(() => null);
+    const state = db.providerType === 'manual'
+        ? await adapter.getState(db.providerServerId).catch(() => null)
+        : detail?.state ?? null;
+    const payload = { raw: detail?.raw ?? null, state };
     serverPayloadCache.set(cacheKey, { data: payload, timestamp: Date.now() });
     return payload;
 }
 
 // ── Low-level server mapping ─────────────────────────────────
+
+function publicServer(server: ClientServer): ClientServer {
+    const {providerType, ...rest} = server;
+    return { ...rest, consoleAvailable: providerType === 'provider_a' || providerType === 'virtfusion', upstreamId: server.id, providerServerId: server.id };
+}
 
 function mapServer(
     db: Record<string, any>,
@@ -182,7 +188,7 @@ function mapServer(
                 trafficAvailable: state.trafficAvailable ?? true,
             }
             : null,
-        vfDetails: raw,
+        vfDetails: publicStats(raw),
     };
 }
 
@@ -264,11 +270,11 @@ function buildTrafficSummary(servers: ClientServer[]): TrafficSummary {
         tx += s.state?.traffic?.tx || 0;
         total += s.state?.traffic?.total || 0;
         const limit = s.vfDetails?.network?.primary?.limit;
-        if (limit && allowanceGb == null) {
+        if (limit) {
             const str = String(limit).toUpperCase();
             const num = parseFloat(str);
             if (!Number.isNaN(num)) {
-                allowanceGb = str.includes("TB") ? num * 1024 : num;
+                allowanceGb = (allowanceGb ?? 0) + (str.includes("TB") ? num * 1024 : num);
             }
         }
     });
@@ -326,7 +332,7 @@ export async function fetchClientDashboardData(
         const traffic = buildTrafficSummary(servers);
 
         const data: ClientDashboardData = {
-            servers,
+            servers: servers.map(publicServer),
             totalCpu,
             totalRamMb,
             runningServers,
@@ -340,7 +346,7 @@ export async function fetchClientDashboardData(
     } catch (e) {
         console.error("fetchClientDashboardData error:", e);
         const stale = dashboardCache.get(userId);
-        if (stale) return stale.data;
+        if (stale && !options?.forceFresh) return stale.data;
         return null;
     }
 }
@@ -367,7 +373,7 @@ export async function fetchClientServer(
     // Opening a server detail page always corrects a missing/stale location
     // and persists the result on the Server document.
     const location = await resolveAndPersistServerLocation(doc, payload.raw);
-    const initial = mapServer(doc, payload, location);
+    const initial = publicServer(mapServer(doc, payload, location));
     const result = { initial, providerServerId: doc.providerServerId!, providerType: doc.providerType! };
 
     serverDetailCache.set(cacheKey, { data: result, timestamp: Date.now() });
