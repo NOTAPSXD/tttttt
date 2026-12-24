@@ -1,3 +1,4 @@
+import { activeServer } from "@/lib/removal-policy";
 import mongoose from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     await connectDB();
     const admin = isAdmin(String(session.user.role));
     const query = admin ? { _id: id } : { _id: id, ownerId: session.user.id };
-    const server = await Server.findOne(query).select("_id name ownerId providerServerId providerType suspended").lean();
+    const server = await Server.findOne({...query,...activeServer}).select("_id name ownerId providerServerId providerType suspended").lean();
     if (!server) return NextResponse.json({ error: "Server not found" }, { status: 404 });
 
     if (server.suspended && !admin) {

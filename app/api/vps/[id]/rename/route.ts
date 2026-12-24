@@ -1,3 +1,4 @@
+import { activeServer } from "@/lib/removal-policy";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -18,7 +19,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         if (!parsed.ok) return NextResponse.json({ error: parsed.error }, { status: 400 });
         const { name } = parsed.data;
 
-        const server: any = await Server.findById(id);
+        const server: any = await Server.findOne({_id:id,...activeServer});
         if (!server) return NextResponse.json({ error: "Server not found" }, { status: 404 });
 
         const admin = isAdmin(String(session.user.role));
@@ -29,7 +30,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         }
 
         const trimmed = name.trim();
-        const updatedServer = await Server.findByIdAndUpdate(id, { name: trimmed }, { new: true });
+        const updatedServer = await Server.findOneAndUpdate({_id:id,...activeServer,ownerId:server.ownerId}, { name: trimmed }, { new: true });
         invalidateClientCache(String(server.ownerId || ""), id);
 
         const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || undefined;
@@ -42,7 +43,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
             { ip }
         );
 
-        return NextResponse.json({ success: true, server: updatedServer });
+        if (!updatedServer) return NextResponse.json({error:"Server no longer available"},{status:409});
+        return NextResponse.json({ success: true, server: {id, name:updatedServer.name,hostname:updatedServer.hostname} });
     } catch (error) {
         console.error("Error renaming server:", error);
         return NextResponse.json({ error: "Failed to rename server" }, { status: 500 });

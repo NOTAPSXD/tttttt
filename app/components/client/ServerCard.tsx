@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import { toast } from "sonner";
 import {
-    Bookmark,
+    Bookmark, ArrowUpRight, Cpu, MemoryStick,
     Check,
     Copy,
     Play,
@@ -65,9 +65,10 @@ export function ServerCard({ server, onBookmark, onActionComplete }: ServerCardP
 
     const isRunning = server.status === "RUNNING";
     const isStopped = server.status === "STOPPED" || server.status === "OFFLINE";
+    const verifying=server.status==="VERIFYING";
     const isSuspended = server.suspended || server.status === "SUSPENDED";
 
-    const statusText = isRunning
+    const statusText = verifying ? "Verifying" : server.status==="UNKNOWN" ? "Unavailable" : isRunning
         ? "Running"
         : isStopped
           ? "Stopped"
@@ -139,9 +140,15 @@ export function ServerCard({ server, onBookmark, onActionComplete }: ServerCardP
     };
 
     const handleCardClick = () => {
+        if (verifying) return;
         router.push(href);
     };
 
+    if(verifying) return <div className="rounded-xl border border-border bg-surface p-5">
+        <h3 className="truncate font-semibold">{server.name}</h3>
+        <p className="mt-4 text-sm text-amber-600 dark:text-amber-400">Verifying availability</p>
+        <p className="mt-2 text-xs text-muted-foreground">Controls are paused while we check this server.</p>
+    </div>;
     return (
         <ContextMenu>
             <ContextMenuTrigger asChild>
@@ -150,36 +157,28 @@ export function ServerCard({ server, onBookmark, onActionComplete }: ServerCardP
                     tabIndex={0}
                     onClick={handleCardClick}
                     onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
+                        if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
                             e.preventDefault();
                             handleCardClick();
                         }
                     }}
-                    className="group relative flex h-full cursor-pointer flex-col justify-between rounded-xl border border-border bg-surface p-4 transition-all duration-200 hover:border-border-strong hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="instance-card group relative flex h-full min-w-0 cursor-pointer flex-col rounded-xl border border-border bg-surface p-5 outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
                 >
-                    {/* Top-right status dot */}
-                    <span
-                        title={statusText}
-                        aria-label={`Status: ${statusText}`}
-                        className={cn(
-                            "absolute top-2.5 right-2.5 size-2.5 rounded-full ring-2 ring-surface",
-                            statusDotClass,
-                        )}
-                    />
-
-                    {/* Header row */}
-                    <div className="flex items-start justify-between gap-3 pr-4">
+                    <div className="flex items-center gap-3">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-canvas">
+                            <OsIcon os={server.os.icon} size={24} className="size-6" />
+                        </span>
                         <div className="min-w-0 flex-1">
-                            <h3 className="truncate text-sm font-medium text-foreground">
+                            <h3 title={server.name} className="truncate text-[15px] font-semibold tracking-tight text-foreground">
                                 {server.name}
                             </h3>
-                            <p className="mt-1 truncate text-xs text-muted-foreground">
+                            <p title={subtitle} className="mt-1 truncate text-xs text-muted-foreground">
                                 {subtitle || "Cloud VPS"}
                             </p>
                         </div>
 
                         <div className="flex shrink-0 items-center gap-1.5">
-                            <OsIcon os={server.os.icon} size={28} className="size-7" />
+
                             {onBookmark && (
                                 <button
                                     type="button"
@@ -206,27 +205,27 @@ export function ServerCard({ server, onBookmark, onActionComplete }: ServerCardP
                         </div>
                     </div>
 
-                    <div className="mt-5 grid grid-cols-2 gap-5">
+                    <div className="my-6 grid grid-cols-2 gap-6">
                         {[
                             {label:'CPU', value:server.state?.cpuPct, color:'bg-sky-500'},
                             {label:'Memory', value:server.state?.memPct, color:'bg-teal-500'}
                         ].map(({label, value, color}) => (
                             <div key={label}>
                                 <div className="flex justify-between text-xs text-muted-foreground">
-                                    {label}<span className="font-mono text-foreground">{value == null ? '—' : Math.round(value) + '%'}</span>
+                                    <span className="flex items-center gap-1.5">{label==="CPU"?<Cpu size={14}/>:<MemoryStick size={14}/>}{label}</span><span className="font-mono text-foreground">{value == null ? '—' : Math.round(value) + '%'}</span>
                                 </div>
-                                <div className="mt-2 h-1 overflow-hidden rounded-full bg-border">
+                                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border">
                                     {value != null && <div className={'h-full transition-[width] ' + color} style={{width:Math.min(100,value)+'%'}} />}
                                 </div>
                             </div>
                         ))}
                     </div>
-                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-border/50 pt-3 text-xs text-subtle-foreground">
-                        <span className="font-medium text-muted-foreground">
-                            {statusText}
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs text-subtle-foreground">
+                        <span className="inline-flex items-center gap-2 font-medium text-muted-foreground">
+                            <span className={cn("size-2 rounded-full",statusDotClass)}/>{statusText}
                         </span>
 
-                        <div className="flex items-center gap-2.5">
+                        <div className="flex min-w-0 items-center gap-2">
                             {server.ip && (
                                 <button
                                     type="button"
@@ -235,11 +234,11 @@ export function ServerCard({ server, onBookmark, onActionComplete }: ServerCardP
                                         e.stopPropagation();
                                         copyIpv4();
                                     }}
-                                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground transition-colors hover:bg-surface-sunken hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                    className="inline-flex min-w-0 items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground transition-colors hover:bg-surface-sunken hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                     title="Copy IPv4"
                                     aria-label={`Copy IPv4 ${server.ip}`}
                                 >
-                                    <span>{server.ip}</span>
+                                    <span className="truncate">{server.ip}</span>
                                     {copiedIp ? (
                                         <Check className="h-3 w-3 text-emerald-500" aria-hidden="true" />
                                     ) : (
@@ -247,8 +246,8 @@ export function ServerCard({ server, onBookmark, onActionComplete }: ServerCardP
                                     )}
                                 </button>
                             )}
-                            <span className="font-medium text-foreground transition-colors group-hover:text-sky-500">
-                                Manage →
+                            <span className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground transition-colors group-hover:text-orange-500">
+                                Manage <ArrowUpRight size={14} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"/>
                             </span>
                         </div>
                     </div>

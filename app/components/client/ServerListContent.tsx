@@ -98,7 +98,7 @@ export default function ServerListContent({ initial }: ServerListContentProps) {
 
     const { data: polled, error, refresh } = usePolling<ClientDashboardData>(
         async () => {
-            const res = await axios.get<ClientDashboardData>("/api/client/stats");
+            const res = await axios.get<ClientDashboardData>("/api/client/stats?fresh=true");
             return res.data;
         },
         6000,
@@ -147,8 +147,8 @@ export default function ServerListContent({ initial }: ServerListContentProps) {
             )}
 
             {/* Dokploy Outer/Inner Framing */}
-            <div className="rounded-xl border border-border bg-[var(--sidebar-background)] p-1.5 sm:p-2 transition-colors duration-200">
-                <div className="space-y-5 rounded-xl bg-canvas p-4 sm:p-5 transition-colors duration-200">
+            <div className="min-w-0">
+                <div className="space-y-5">
                     {/* Header */}
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
@@ -260,7 +260,7 @@ export default function ServerListContent({ initial }: ServerListContentProps) {
                             }
                         />
                     ) : viewMode === "grid" ? (
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                        <div className="instance-grid">
                             {filtered.map((server) => (
                                 <ServerCard
                                     key={server.id}
@@ -285,7 +285,7 @@ export default function ServerListContent({ initial }: ServerListContentProps) {
                                 </TableHeader>
                                 <TableBody>
                                     {filtered.map((server) => {
-                                        const statusLabel =
+                                        const statusLabel = server.status==="VERIFYING" ? "VERIFYING" : server.status==="UNKNOWN" ? "UNAVAILABLE" :
                                             server.status === "RUNNING"
                                                 ? "ACTIVE"
                                                 : server.status === "STOPPED" || server.status === "OFFLINE"
@@ -377,7 +377,7 @@ export default function ServerListContent({ initial }: ServerListContentProps) {
 }
 
 export const ServerListSkeletonGrid = () => (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+    <div className="instance-grid">
         {Array.from({ length: 6 }).map((_, i) => (
             <ServerCardSkeleton key={i} variant="list" />
         ))}

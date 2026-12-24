@@ -139,6 +139,7 @@ export default function ServerAssigner({
                 providerServerId: selectedServer.id,
                 providerType,
                 userId: selectedUserId,
+                expectedOwnerId: selectedServer.assignedTo?.id || null,
                 notify: notifyUser
             });
 

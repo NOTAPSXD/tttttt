@@ -40,6 +40,7 @@ export async function assignServer(input: AssignInput): Promise<AssignResult> {
     }
 
     if (!server) return { ok: false, status: 404, error: "Server not found." };
+    if (server.providerDeletedAt || server.missingSince) return {ok:false,status:409,error:"Server unavailable."};
     if (!validId(input.toUserId)) return { ok: false, status: 400, error: "Invalid user id." };
 
     const toUser = await User.findById(input.toUserId).lean();
@@ -64,7 +65,7 @@ export async function assignServer(input: AssignInput): Promise<AssignResult> {
     const result = await withTransaction(async (session) => {
         const opts = session ? { session } : {};
         const updated = await Server.updateOne(
-            { _id: server._id, ownerId: currentOwner },
+            { _id: server._id, ownerId: currentOwner, providerDeletedAt:null,missingSince:null },
             { $set: { ownerId: input.toUserId, ownerEmail: toUser.email, ownerName: toUser.name } },
             opts
         );

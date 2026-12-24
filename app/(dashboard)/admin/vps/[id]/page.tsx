@@ -32,6 +32,7 @@ export default async function AdminVPSDetailPage({ params }: { params: Promise<{
             serverDoc = await Server.findOne({ providerServerId: id }).populate("ownerId","name email role status suspended").lean();
         }
 
+        if (serverDoc?.providerDeletedAt || serverDoc?.missingSince) return <p>Server unavailable. Review Removed Servers.</p>;
         if (serverDoc) {
             const owner = serverDoc.ownerId as any;
             server = {

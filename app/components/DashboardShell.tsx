@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, Fragment } from "react";
 import Link from "next/link";
+import { BrandWordmark } from "./BrandLogo";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
@@ -29,15 +30,17 @@ interface BreadcrumbSegment {
 const COLLAPSE_STORAGE_KEY = "cratehost_sidebar_collapsed";
 
 const SEGMENT_LABELS: Record<string, string> = {
-    client: "Compute & Cloud",
+    client: "Cloud console",
     admin: "Administration",
-    servers: "Instances",
+    servers: "Servers",
     vps: "Instance",
     "ssh-keys": "SSH Keys & Cloud-Init",
     settings: "Settings",
     notifications: "Notifications",
     "cluster-a": "Cluster A",
     "cluster-b": "Cluster B",
+    "cluster-c": "Cluster C",
+    "removed-servers": "Removed Servers",
     offerings: "Offerings",
     analytics: "Analytics",
     events: "Events & Audit",
@@ -61,7 +64,7 @@ function buildBreadcrumbs(pathname: string): BreadcrumbSegment[] {
         currentPath += `/${part}`;
         const label =
             SEGMENT_LABELS[part] ??
-            (part.length > 16 ? `${part.slice(0, 8)}...` : part.charAt(0).toUpperCase() + part.slice(1));
+            (part.length > 16 ? "Server controls" : part.charAt(0).toUpperCase() + part.slice(1));
         crumbs.push({ label, href: currentPath });
     }
 
@@ -155,7 +158,7 @@ export default function DashboardShell({
                 onToggleCollapse={toggleSidebarCollapse}
             />
 
-            <div className="relative flex min-h-[calc(100svh-1rem)] flex-1 flex-col overflow-hidden bg-canvas md:my-2 md:mr-2 md:rounded-xl md:border md:border-border">
+            <div className="relative flex min-h-[calc(100svh-1rem)] flex-1 flex-col overflow-hidden bg-canvas md:border-l md:border-border">
                 {/* ── Mobile Sticky Header ── */}
                 <header className="flex h-14 shrink-0 items-center justify-between border-b border-border/60 bg-canvas/95 px-4 backdrop-blur md:hidden">
                     <div className="flex items-center gap-2.5">
@@ -171,7 +174,7 @@ export default function DashboardShell({
                             href={isAdminPath ? "/admin" : "/client"}
                             className="text-[15px] font-semibold tracking-tight text-foreground"
                         >
-                            CrateHost
+                            <BrandWordmark />
                         </Link>
                     </div>
 
@@ -190,7 +193,7 @@ export default function DashboardShell({
                 </header>
 
                 {/* ── Desktop Header (h-14) ── */}
-                <header className="hidden h-14 shrink-0 items-center justify-between border-b border-border/60 bg-canvas/95 px-4 backdrop-blur md:flex">
+                <header className="hidden h-16 shrink-0 items-center justify-between gap-3 border-b border-border bg-surface/90 px-6 backdrop-blur md:flex">
                     <div className="flex min-w-0 items-center gap-3">
                         <button
                             type="button"
@@ -238,13 +241,13 @@ export default function DashboardShell({
                         <button
                             type="button"
                             onClick={() => setCommandOpen(true)}
-                            className="flex h-8 items-center gap-2 rounded-sm border border-border bg-surface-sunken px-2.5 text-xs text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            className="flex h-9 items-center gap-2.5 rounded-lg border border-border bg-canvas px-3 lg:w-60 text-xs text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                             aria-label="Search commands and instances"
                         >
                             <Search className="h-3.5 w-3.5 text-subtle-foreground" aria-hidden="true" />
-                            <span className="hidden lg:inline">Search...</span>
+                            <span className="hidden flex-1 text-left lg:inline">Search or jump to…</span>
                             <kbd className="rounded-sm border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-subtle-foreground">
-                                ⌘K
+                                Ctrl K
                             </kbd>
                         </button>
 
@@ -292,7 +295,7 @@ export default function DashboardShell({
                                                 {user?.name || "Client User"}
                                             </p>
                                             <span className="shrink-0 rounded-sm border border-border bg-surface-sunken px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
-                                                {formatRoleBadge(user?.role)}
+                                                {isAdminPath ? formatRoleBadge(user?.role) : "Client"}
                                             </span>
                                         </div>
                                         {user?.email && (
@@ -313,7 +316,7 @@ export default function DashboardShell({
                                             Account Settings
                                         </Link>
 
-                                        {isStaff && (
+                                        {isStaff && isAdminPath && (
                                             <Link
                                                 href={isAdminPath ? "/client" : "/admin"}
                                                 role="menuitem"
@@ -348,19 +351,19 @@ export default function DashboardShell({
                     <AnnouncementBanner />
 
                     {/* Main Page Content */}
-                    <main className="t-page-enter w-full flex-1">
-                        <div className="mx-auto w-full max-w-[1440px] p-4 sm:p-6">
+                    <main key={pathname} className="t-page-enter w-full flex-1">
+                        <div className="mx-auto w-full max-w-[1480px] p-4 sm:p-6 xl:p-8">
                             {children}
                         </div>
                     </main>
                 </div>
             </div>
 
-            {/* Global Command Palette (⌘K / ⌘J) */}
+            {/* Global Command Palette (Ctrl K / ⌘J) */}
             <CommandPalette
                 open={commandOpen}
                 onOpenChange={setCommandOpen}
-                userRole={user?.role}
+                userRole={isAdminPath ? user?.role : "CLIENT"}
             />
         </div>
     );

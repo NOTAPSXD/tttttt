@@ -66,7 +66,7 @@ export default function CommandPalette({ open, onOpenChange, userRole }: Command
     const hasFetchedRef = useRef(false);
 
     const isStaff =
-        userRole === "ADMIN" || userRole === "SUPER_ADMIN" || userRole === "SUPPORT";
+        userRole === "ADMIN" || userRole === "SUPER_ADMIN";
 
     // Global Cmd/Ctrl+K and Cmd/Ctrl+J shortcut
     useEffect(() => {
@@ -86,6 +86,7 @@ export default function CommandPalette({ open, onOpenChange, userRole }: Command
     // Focus input & fetch live servers when opened
     useEffect(() => {
         if (!open) {
+            hasFetchedRef.current=false;
             setQuery("");
             setSelectedIndex(0);
             return;
@@ -93,13 +94,13 @@ export default function CommandPalette({ open, onOpenChange, userRole }: Command
 
         const timer = window.setTimeout(() => inputRef.current?.focus(), 10);
 
-        if (!hasFetchedRef.current) {
+        if (!isStaff && !hasFetchedRef.current) {
             setLoadingServers(true);
             fetch("/api/client/stats")
                 .then((res) => (res.ok ? res.json() : null))
                 .then((data) => {
                     if (data && Array.isArray(data.servers)) {
-                        setServers(data.servers);
+                        setServers(data.servers.filter((s:ServerResult)=>s.status!=="VERIFYING"));
                         hasFetchedRef.current = true;
                     }
                 })
@@ -110,7 +111,7 @@ export default function CommandPalette({ open, onOpenChange, userRole }: Command
         }
 
         return () => window.clearTimeout(timer);
-    }, [open]);
+    }, [open,isStaff]);
 
     const navigate = useCallback(
         (href: string) => {
@@ -209,6 +210,9 @@ export default function CommandPalette({ open, onOpenChange, userRole }: Command
                       keywords: "cluster b cloud",
                       icon: Cloud,
                       onSelect: () => navigate("/admin/cluster-b"),
+                  },
+                  {
+                      id:"nav-removed", group:"Administration",label:"Removed Servers",subtitle:"/admin/removed-servers",keywords:"restore archive",icon:Server,onSelect:()=>navigate("/admin/removed-servers"),
                   },
                   {
                       id: "nav-admin-offerings",
@@ -312,7 +316,11 @@ export default function CommandPalette({ open, onOpenChange, userRole }: Command
             },
         ];
 
-        return [...serverItems, ...clientRoutes, ...adminRoutes, ...actions];
+        if (isStaff) return [...adminRoutes, {
+            id:"nav-admin-cluster-c", group:"Administration", label:"Cluster C", subtitle:"/admin/cluster-c",
+            keywords:"cluster c vm3", icon:Server, onSelect:()=>navigate("/admin/cluster-c"),
+        }, ...actions];
+        return [...serverItems, ...clientRoutes, ...actions];
     }, [servers, isStaff, theme, toggleTheme, navigate, onOpenChange]);
 
     const filteredItems = useMemo(() => {

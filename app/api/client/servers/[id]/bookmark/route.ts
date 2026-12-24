@@ -30,7 +30,7 @@ export async function PATCH(
 
         // Only the owning client can bookmark their own server.
         const updated = await Server.findOneAndUpdate(
-            { _id: id, ownerId: session.user.id },
+            { _id: id, ownerId: session.user.id,providerDeletedAt:null,missingSince:null },
             { bookmarked },
             { new: true }
         );

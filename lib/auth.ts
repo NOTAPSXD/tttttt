@@ -196,6 +196,7 @@ export const authOptions: NextAuthOptions = {
                     ]
                 });
 
+                if (dbUser?.suspended || dbUser?.status === "suspended") return false;
                 if (!dbUser) {
                     // Auto-register new Discord user
                     dbUser = await User.create({
@@ -251,7 +252,8 @@ export const authOptions: NextAuthOptions = {
             } else if (token.id) {
                 // Verify that the password in the database matches the token
                 await connectDB();
-                const dbUser = await User.findById(token.id).select("password twoFactor");
+                const dbUser = await User.findById(token.id).select("password twoFactor.enabled suspended status role");
+                if (!dbUser || dbUser.suspended || dbUser.status === "suspended" || dbUser.role !== token.role) return {};
                 const currentHash = dbUser?.password || "";
                 if (token.passwordHash !== currentHash) {
                     // Password changed! Invalidate session

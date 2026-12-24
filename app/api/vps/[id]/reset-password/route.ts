@@ -1,3 +1,4 @@
+import { activeServer } from "@/lib/removal-policy";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -17,7 +18,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
     const admin = isAdmin(String(session.user.role));
     const query = admin ? { _id: id } : { _id: id, ownerId: session.user.id };
 
-    const server: any = await Server.findOne(query);
+    const server: any = await Server.findOne({...query,...activeServer});
     if (!server) return new NextResponse("Not Found", { status: 404 });
 
     if (server.suspended && !admin) {

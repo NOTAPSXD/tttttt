@@ -5,6 +5,7 @@
  * with top-right theme toggle and clean footer.
  */
 
+import { BrandWordmark } from "@/app/components/BrandLogo";
 import { ThemeToggle } from "@/app/components/ThemeProvider";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -17,6 +18,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
             {/* Centered auth container */}
             <div className="relative z-10 w-full max-w-[400px]">
+                <div className="mb-7"><BrandWordmark /></div>
                 {children}
 
                 <footer className="mt-7 text-center text-[13px] text-subtle-foreground">

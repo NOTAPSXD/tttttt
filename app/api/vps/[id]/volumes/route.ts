@@ -1,3 +1,4 @@
+import { activeServer } from "@/lib/removal-policy";
 import mongoose from "mongoose";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
@@ -27,7 +28,7 @@ async function getAuthorizedServer(serverId: string, userId: string, role: strin
     if (!mongoose.isValidObjectId(serverId)) return null;
     const admin = isAdmin(role);
     const query = admin ? { _id: serverId } : { _id: serverId, ownerId: userId };
-    return Server.findOne(query).select("_id name ownerId suspended").lean();
+    return Server.findOne({...query,...activeServer}).select("_id name ownerId suspended").lean();
 }
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

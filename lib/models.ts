@@ -100,6 +100,14 @@ export interface IServer extends Document {
     statusCheckedAt?: Date | null;
     lastSyncedAt?: Date | null;
     providerDeletedAt?: Date | null;
+    lastSeenAt?: Date | null;
+    missingSince?: Date | null;
+    lastMissAt?: Date | null;
+    missingChecks?: number;
+    upstreamUuid?: string | null;
+    upstreamHost?: string | null;
+    identityReview?: boolean;
+    archiveConfirmedAt?: Date | null;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -427,6 +435,14 @@ const ServerSchema = new Schema<IServer>(
         statusCheckedAt: { type: Date, default: null },
         lastSyncedAt: { type: Date, default: null },
         providerDeletedAt: { type: Date, default: null },
+        lastSeenAt: Date,
+        missingSince: Date,
+        lastMissAt: Date,
+        missingChecks: Number,
+        upstreamUuid: String,
+        upstreamHost: String,
+        identityReview: Boolean,
+        archiveConfirmedAt: Date,
     },
     { timestamps: true }
 );

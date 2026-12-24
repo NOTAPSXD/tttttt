@@ -5,7 +5,7 @@ import { isAdmin, normalizeRole } from "@/lib/permissions";
 import { Server as ServerIcon, Cpu, Database, ArrowLeft, Zap } from "lucide-react";
 import Link from "next/link";
 import ServerAssigner from "@/app/components/ServerAssigner";
-import OrphanedServers from "@/app/components/OrphanedServers";
+
 import { Badge, StatusBadge } from "@/app/components/ui/badge";
 
 export default async function Vm1Page() {
@@ -62,6 +62,8 @@ export default async function Vm1Page() {
     }
 
     // 4. Merge provider catalog with DB assignments
+    const hidden = new Set(dbServers.filter(s=>s.providerDeletedAt || s.missingSince).map(s=>String(s.providerServerId)));
+    vfServers = vfServers.filter(s=>!hidden.has(String(s.id)));
     const dbServerMap = new Map(
         dbServers.filter((s: any) => !s.providerDeletedAt).map((s: any) => [s.providerServerId, s])
     );
@@ -230,11 +232,7 @@ export default async function Vm1Page() {
                 />
             </div>
 
-            {/* Orphaned Servers Section */}
-            <div className="space-y-3 pt-4 border-t border-border">
-                <h3 className="text-base font-semibold text-foreground">Cluster A Database Cleanup</h3>
-                <OrphanedServers />
-            </div>
+            <Link className="text-sm hover:underline" href="/admin/removed-servers">Review removed servers →</Link>
         </div>
     );
 }

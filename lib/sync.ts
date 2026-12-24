@@ -1,11 +1,10 @@
 import { connectDB, Server, SyncRun, TrafficBucket } from "@/lib/db";
-import { getAdapter, getCapabilities } from "@/lib/providers";
-import type { ProviderServerSummary } from "@/lib/providers";
+import { getAdapter } from "@/lib/providers";
 import { logAudit, ActorRef } from "@/lib/audit";
 import { resolveServerStatus } from "@/lib/status";
-import { countryNameFromCode } from "@/lib/geoip";
 import { backfillServerLocations } from "@/lib/location";
-import type { ServerLocation } from "@/lib/clientserver";
+import { pools, reconcile, withSyncLock } from "./reconcile";
+import { invalidateClientCache } from "./client-data";
 
 export interface SyncCounts {
     total: number;
@@ -34,15 +33,6 @@ export interface SyncOutcome {
     runId?: string | null;
 }
 
-/** Location fields reported by a provider catalog entry. */
-function summaryLocation(sv: ProviderServerSummary): ServerLocation | null {
-    const city = sv.city ?? null;
-    const countryCode = sv.countryCode ? String(sv.countryCode).toUpperCase() : null;
-    const country = sv.country ?? countryNameFromCode(countryCode);
-    if (!city && !country && !countryCode) return null;
-    return { city, country, countryCode, region: sv.region ?? null, source: "provider" };
-}
-
 const dayPeriod = (d: Date) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -50,7 +40,12 @@ const dayPeriod = (d: Date) =>
  * Record a traffic sample into the daily (and hourly) bucket via $inc upsert.
  * Kept here so the background sync job and dashboard share one path.
  */
-export async function recordTrafficSample(serverId: string, totalBytes: number, rxBytes: number, txBytes: number): Promise<void> {
+export async function recordTrafficSample(
+    serverId: string,
+    totalBytes: number,
+    rxBytes: number,
+    txBytes: number,
+): Promise<void> {
     if (!serverId || totalBytes <= 0) return;
     await connectDB();
     const now = new Date();
@@ -63,149 +58,58 @@ export async function recordTrafficSample(serverId: string, totalBytes: number, 
         TrafficBucket.updateOne(
             { serverId, bucket: "day", period: day },
             { $setOnInsert: { start: startOfDay }, $max: { total: totalBytes, rx: rxBytes, tx: txBytes } },
-            { upsert: true }
+            { upsert: true },
         ),
         TrafficBucket.updateOne(
             { serverId, bucket: "hour", period: hour },
             { $setOnInsert: { start: hourStart }, $max: { total: totalBytes, rx: rxBytes, tx: txBytes } },
-            { upsert: true }
+            { upsert: true },
         ),
     ]).catch((e) => console.error("recordTrafficSample error:", e));
 }
 
-/**
- * Reconcile the provider catalog against the ownership DB.
- *  - UNASSIGNED: exists upstream, not mapped to a user.
- *  - ORPHANED: mapped in the DB but missing upstream (flagged, never auto-deleted).
- *  - DRIFT: name/IP cached fields updated where they differ.
- * Ownership is never touched here.
- */
-export async function runSync(input?: { actor?: ActorRef; ip?: string; dryRun?: boolean }): Promise<SyncOutcome> {
-    const dryRun = !!input?.dryRun;
+type SyncInput = { actor?: ActorRef; ip?: string; dryRun?: boolean; scheduled?: boolean };
+export async function runSync(input: SyncInput = {}): Promise<SyncOutcome> {
+    await connectDB();
+    if (input.dryRun) return executeSync(input);
+    const result = await withSyncLock(() => executeSync(input), input.scheduled);
+    return (
+        result ?? {
+            ok: false,
+            status: 409,
+            error: "Another sync is running or this interval has already run.",
+        }
+    );
+}
+
+async function executeSync(input: SyncInput): Promise<SyncOutcome> {
+    const dryRun = !!input.dryRun;
     const startedAt = new Date();
-
+    const now = startedAt;
+    const usableSession = !dryRun;
+    const results: SyncResults = {
+        added: 0,
+        updated: 0,
+        missing: 0,
+        unassigned: 0,
+        orphaned: 0,
+        plan: [],
+        errors: [],
+    };
+    const writes: Promise<void>[] = [];
     try {
-        await connectDB();
-
-        const caps = await getCapabilities("provider_a");
-        if (!caps.upstreamList) {
-            return { ok: false, status: 503, error: "The primary cluster catalog is unavailable. Check VIRTFUSION_API_URL / VIRTFUSION_API_TOKEN." };
-        }
-
-        const adapter = getAdapter("provider_a");
-        const upstream = await adapter.listSummary();
-        const upstreamMap = new Map<string, ProviderServerSummary>();
-        upstream.forEach((s) => upstreamMap.set(s.id, s));
-
-        const dbServers = await Server.find({ providerType: { $in: ["provider_a","virtfusion"] } })
-            .select("providerServerId name ip ipLower status providerDeletedAt lastSyncedAt planLabel city country countryCode region locationSource locationCheckedAt locationIp")
-            .lean();
-
-        const dbMap = new Map<string, any>();
-        dbServers.forEach((s) => dbMap.set(s.providerServerId, s));
-
-        const results: SyncResults = { added: 0, updated: 0, missing: 0, unassigned: 0, orphaned: 0, plan: [], errors: [] };
-        const now = new Date();
-        const usableSession = !dryRun;
-
-        const writes: Promise<void>[] = [];
-
-        for (const sv of upstream) {
-            const existing = dbMap.get(sv.id);
-            const stateStatus = sv.state?.running === true ? "RUNNING" : sv.state && !sv.state.running ? "STOPPED" : null;
-
-            if (!existing) {
-                if (usableSession) {
-                    const location = summaryLocation(sv);
-                    writes.push(
-                        Server.create({
-                            providerServerId: sv.id,
-                            providerType: "provider_a",
-                            name: sv.name || "Unknown server",
-                            ip: sv.ip || undefined,
-                            ipLower: sv.ip ? sv.ip.toLowerCase() : undefined,
-                            status: stateStatus || "UNKNOWN",
-                            ownerId: null,
-                            lastSyncedAt: now,
-                            statusCheckedAt: now,
-                            providerDeletedAt: null,
-                            ...(location
-                                ? {
-                                      city: location.city ?? undefined,
-                                      country: location.country ?? undefined,
-                                      countryCode: location.countryCode ?? undefined,
-                                      region: location.region ?? undefined,
-                                      locationSource: location.source,
-                                      locationCheckedAt: now,
-                                      locationIp: sv.ip || undefined,
-                                  }
-                                : {}),
-                        }).then(() => undefined)
-                    );
+        const counts = await Promise.all(
+            (Object.keys(pools) as (keyof typeof pools)[]).map(async (pool) => {
+                try {
+                    return await reconcile(pool, results, input.actor || {}, dryRun, now);
+                } catch {
+                    results.errors.push(pool + ": inventory unavailable. No removals recorded.");
+                    return null;
                 }
-                results.added += 1;
-                continue;
-            }
-
-            // Drift correction on cached display fields.
-            const patches: Record<string, any> = {};
-            if (sv.name && sv.name !== existing.name) patches.name = sv.name;
-            if (sv.ip && sv.ip !== existing.ip) {
-                patches.ip = sv.ip;
-                patches.ipLower = sv.ip.toLowerCase();
-            }
-            if (stateStatus && existing.providerDeletedAt) patches.providerDeletedAt = null;
-            if (existing.providerDeletedAt) patches.providerDeletedAt = null;
-
-            // Provider node location is authoritative and cheap to keep in sync.
-            const location = summaryLocation(sv);
-            if (location) {
-                const unchanged =
-                    (existing.city ?? null) === location.city &&
-                    (existing.country ?? null) === location.country &&
-                    (existing.countryCode ?? null) === location.countryCode &&
-                    (existing.region ?? null) === location.region &&
-                    (existing.locationIp ?? null) === (sv.ip ?? existing.ip ?? null);
-                const stale =
-                    !existing.locationCheckedAt ||
-                    Date.now() - new Date(existing.locationCheckedAt).getTime() > 7 * 24 * 60 * 60 * 1000;
-
-                if (!unchanged || stale) {
-                    patches.city = location.city;
-                    patches.country = location.country;
-                    patches.countryCode = location.countryCode;
-                    patches.region = location.region;
-                    patches.locationSource = location.source;
-                    patches.locationCheckedAt = now;
-                    patches.locationIp = sv.ip || existing.ip || null;
-                }
-            }
-            if (Object.keys(patches).length > 0) {
-                results.updated += 1;
-                if (usableSession) {
-                    patches.lastSyncedAt = now;
-                    writes.push(Server.updateOne({ _id: existing._id }, { $set: patches }).then(() => undefined));
-                }
-            }
-        }
-
-        // Orphaned: mapped upstream ids that no longer appear in the provider catalog.
-        for (const db of dbServers) {
-            if (!upstreamMap.has(db.providerServerId)) {
-                if (db.providerDeletedAt == null) {
-                    results.missing += 1;
-                    if (usableSession) {
-                        writes.push(
-                            Server.updateOne(
-                                { _id: db._id },
-                                { $set: { providerDeletedAt: now, lastSyncedAt: now } }
-                            ).then(() => undefined)
-                        );
-                    }
-                }
-            }
-        }
-
+            }),
+        );
+        const failed = counts.every((c) => c === null);
+        if (!dryRun) invalidateClientCache();
         // Manual (health-check) hosts: refresh their last-known status.
         const manualServers = await Server.find({ providerType: "manual" })
             .select("providerServerId ip status statusCheckedAt")
@@ -226,8 +130,8 @@ export async function runSync(input?: { actor?: ActorRef; ip?: string; dryRun?: 
                         writes.push(
                             Server.updateOne(
                                 { _id: m._id },
-                                { $set: { status: label, statusCheckedAt: now, lastSyncedAt: now } }
-                            ).then(() => undefined)
+                                { $set: { status: label, statusCheckedAt: now, lastSyncedAt: now } },
+                            ).then(() => undefined),
                         );
                     }
                 }
@@ -258,14 +162,13 @@ export async function runSync(input?: { actor?: ActorRef; ip?: string; dryRun?: 
         ]);
         results.unassigned = unassigned;
         results.orphaned = orphaned;
-        results.plan = [...upstreamMap.keys()];
 
         // Persist the run summary and audit it (unless dry-run).
         if (!dryRun) {
             const run = await SyncRun.create({
                 startedAt,
                 finishedAt: new Date(),
-                status: "completed",
+                status: failed ? "failed" : "completed",
                 added: results.added,
                 updated: results.updated,
                 missing: results.missing,
@@ -273,8 +176,8 @@ export async function runSync(input?: { actor?: ActorRef; ip?: string; dryRun?: 
                 orphaned,
                 errorsList: results.errors,
                 totals: {
-                    upstream: upstream.length,
-                    mapped: dbServers.length,
+                    upstream: counts.reduce((n, c) => n + (c?.upstream || 0), 0),
+                    mapped: counts.reduce((n, c) => n + (c?.mapped || 0), 0),
                     manual: manualCount,
                 },
             });
@@ -290,8 +193,10 @@ export async function runSync(input?: { actor?: ActorRef; ip?: string; dryRun?: 
                     unassigned,
                     orphaned,
                 },
-                { ip: input?.ip }
+                { ip: input?.ip },
             );
+            if (failed)
+                return { ok: false, status: 503, error: "All provider inventories unavailable.", results };
             return { ok: true, status: 200, results, runId: String(run._id) };
         }
 

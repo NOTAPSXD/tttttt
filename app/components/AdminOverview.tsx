@@ -110,6 +110,7 @@ export default function AdminOverview({ initial, clusters }: { initial: Inventor
                     </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                    <Link className={button} href="/admin/removed-servers">Removed Servers</Link>
                     <button className={button} disabled={pending} onClick={refresh}>
                         <RefreshCw size={15} className={busy === "refresh" ? "animate-spin" : ""} />
                         Refresh

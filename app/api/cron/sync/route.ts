@@ -26,8 +26,9 @@ export async function POST(req: NextRequest) {
         return new NextResponse("Unauthorized", { status: 401 });
     }
 
-    const outcome = await runSync({});
+    const outcome = await runSync({scheduled:true});
 
+    if(outcome.status===409) return NextResponse.json({success:true,skipped:true});
     if (!outcome.ok) {
         return NextResponse.json({ success: false, error: outcome.error }, { status: outcome.status });
     }

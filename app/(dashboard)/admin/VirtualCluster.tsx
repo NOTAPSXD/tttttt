@@ -61,6 +61,8 @@ export default async function ClusterPage({third}: {third: boolean}) {
     }
 
     // 4. Merge provider catalog with DB assignments
+    const hidden = new Set(dbServers.filter(s=>s.providerDeletedAt || s.missingSince).map(s=>String(s.providerServerId)));
+    upstreamServers = upstreamServers.filter(s=>!hidden.has(String(s.id)));
     const dbServerMap = new Map(
         dbServers.map((s: any) => [s.providerServerId, s])
     );

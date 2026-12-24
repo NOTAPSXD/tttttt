@@ -10,36 +10,16 @@ export function validateCsrfOrigin(req: NextRequest | Request): boolean {
         return true;
     }
 
-    // Cron jobs or machine-to-machine integrations using Bearer tokens bypass browser origin checks
-    const authHeader = req.headers.get("authorization");
-    if (authHeader && authHeader.startsWith("Bearer ")) {
-        return true;
+    // Requests from non-browser integrations may have no Origin. When a browser
+    // supplies one, verify the entire origin even when Authorization is present.
+    if (req.headers.get('sec-fetch-site') === 'cross-site') return false;
+    const source = req.headers.get('origin') || req.headers.get('referer');
+    if (!source) return true;
+    try {
+        const allowed = new URL(process.env.NEXTAUTH_URL || req.url);
+        const actual = new URL(source);
+        return ['https:', 'http:'].includes(allowed.protocol) && actual.origin === allowed.origin;
+    } catch {
+        return false;
     }
-
-    const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
-    if (!host) return true;
-
-    const hostClean = host.toLowerCase().split(":")[0];
-
-    const origin = req.headers.get("origin");
-    if (origin) {
-        try {
-            const originHost = new URL(origin).host.toLowerCase().split(":")[0];
-            return originHost === hostClean;
-        } catch {
-            return false;
-        }
-    }
-
-    const referer = req.headers.get("referer");
-    if (referer) {
-        try {
-            const refererHost = new URL(referer).host.toLowerCase().split(":")[0];
-            return refererHost === hostClean;
-        } catch {
-            return false;
-        }
-    }
-
-    return true;
 }

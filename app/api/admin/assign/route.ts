@@ -51,7 +51,7 @@ export async function POST(req: Request) {
         ) {
             return NextResponse.json({ error: "Server ID belongs to another cluster." }, { status: 409 });
         }
-        if (server?.providerDeletedAt)
+        if (server?.providerDeletedAt || server?.missingSince)
             return NextResponse.json({ error: "Server missing from inventory." }, { status: 409 });
         if (!server) {
             if (
@@ -72,6 +72,9 @@ export async function POST(req: Request) {
             server = await Server.create({
                 providerServerId: resolvedId,
                 providerType,
+                lastSeenAt: new Date(),
+                upstreamHost: String(upstream.hostname || name).toLowerCase(),
+                upstreamUuid: typeof upstream.uuid === "string" && /^[a-f0-9-]{24,64}$/i.test(upstream.uuid) ? upstream.uuid : null,
                 name: String(name),
                 ip: String(ip),
                 ipLower: ip ? String(ip).toLowerCase() : undefined,

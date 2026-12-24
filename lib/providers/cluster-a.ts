@@ -192,7 +192,7 @@ export class ClusterAAdapter implements ProviderAdapter {
             });
             if (!Array.isArray(res?.data)) break;
             for (const server of res.data) {
-                if (!server.id || seen.has(String(server.id))) throw new ProviderError({code:'UNKNOWN',message:'Invalid inventory page.'});
+                if (!/^[1-9]\d*$/.test(String(server.id)) || seen.has(String(server.id))) throw new ProviderError({code:'UNKNOWN',message:'Invalid inventory page.'});
                 seen.add(String(server.id));
                 rows.push(server);
             }
@@ -207,7 +207,10 @@ export class ClusterAAdapter implements ProviderAdapter {
     private async fetchServer(serverId: string): Promise<VFServer | null> {
         try {
             const res = await this.request<{ data?: VFServer }>({ method: 'get', url: `/server/${serverId}?state=true`, retries: 2 });
-            return res?.data || null;
+            if (!res?.data || String(res.data.id) !== String(serverId)) {
+                throw new ProviderError({code:'UNKNOWN',message:'Invalid server detail.'});
+            }
+            return res.data;
         } catch (e) {
             if (e instanceof ProviderError && e.code === 'NOT_FOUND') return null;
             throw e;

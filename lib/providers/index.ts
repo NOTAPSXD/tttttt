@@ -5,7 +5,7 @@ import { manualAdapter } from './manual';
 
 export * from './types';
 export { clusterAAdapter } from './cluster-a';
-export { clusterBAdapter } from './cluster-b';
+export { clusterBAdapter, clusterCAdapter } from './cluster-b';
 export { manualAdapter } from './manual';
 
 export async function getCapabilities(providerType: ProviderType = 'provider_a'): Promise<ProviderCapabilities> {

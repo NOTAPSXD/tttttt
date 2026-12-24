@@ -92,3 +92,13 @@ $env:TEST_SMTP_KEY = Join-Path $testDir.FullName 'smtp.key'
 openssl req -x509 -newkey rsa:2048 -nodes -keyout $env:TEST_SMTP_KEY -out $env:NODE_EXTRA_CA_CERTS -days 1 -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost,IP:127.0.0.1'
 npx tsx scripts/admin-integration.cjs
 ~~~
+
+## Server inventory and removal
+
+A long-running production Node process starts a sync shortly after startup and checks VM1, VM2 and VM3 every 10 minutes. Set `PANEL_AUTO_SYNC=false` for short-lived hosts and schedule `POST /api/cron/sync` every 10 minutes with `Authorization: Bearer <CRON_SECRET>`. Use a unique secret. A shared MongoDB lease prevents overlapping jobs.
+
+A complete inventory must omit the server and a detail request must explicitly confirm its absence. Timeouts, access errors and incomplete responses do not count. The first confirmed miss blocks server controls. Three spaced misses move the record to **Admin → Removed Servers** at `/admin/removed-servers`. Check the sync results for provider errors if a record remains visible.
+
+The panel can automatically restore an archived server with a matching recorded UUID. Without a recorded UUID, verify the original IP and hostname before approving a restore. Conflicting identities stay isolated for review. Admins can recheck records or delete confirmed missing entries early. After 30 days the next confirmed absence permits automatic cleanup of the local record and associated panel data. Cleanup never sends a VPS deletion request to a provider.
+
+Run `npx tsx scripts/reconcile-integration.cjs` with the temporary NODE_PATH above to test inventory changes against synthetic provider responses and a disposable database.

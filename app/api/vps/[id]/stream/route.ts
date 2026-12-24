@@ -1,3 +1,4 @@
+import { activeServer } from "@/lib/removal-policy";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { connectDB, Server } from "@/lib/db";
@@ -74,7 +75,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     const admin = isAdmin(String(session.user.role));
     const query = admin ? { _id: id } : { _id: id, ownerId: session.user.id };
 
-    const server: any = await Server.findOne(query);
+    const server: any = await Server.findOne({...query,...activeServer});
     if (!server) return new Response("Not Found", { status: 404 });
 
     const encoder = new TextEncoder();
@@ -88,31 +89,26 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
                 }
             };
 
-            // Initial send
-            try {
-                const payload = await buildPayload(server);
-                send({ ...payload });
-            } catch (e) {
-                console.error("Stream initial fetch failed:", e);
-            }
-
-            const interval = setInterval(async () => {
+            let timer: ReturnType<typeof setTimeout>;
+            let stopped=false;
+            const stop=()=>{
+                stopped=true;
+                clearTimeout(timer);
+                try { controller.close(); } catch { /* already closed */ }
+            };
+            req.signal.addEventListener('abort',stop,{once:true});
+            const poll=async()=>{
+                if (stopped || req.signal.aborted) return;
                 try {
-                    const payload = await buildPayload(server);
-                    send({ ...payload });
-                } catch (e) {
-                    console.error("Stream error:", e);
-                }
-            }, 3000);
-
-            req.signal.addEventListener("abort", () => {
-                clearInterval(interval);
-                try {
-                    controller.close();
-                } catch {
-                    /* already closed */
-                }
-            });
+                    const current=await Server.findOne({...query,...activeServer});
+                    if(!current) return stop();
+                    const payload=await buildPayload(current);
+                    if(!await Server.exists({...query,...activeServer})) return stop();
+                    if(!stopped) send({...payload});
+                } catch {return stop();}
+                if(!stopped) timer=setTimeout(poll,3000);
+            };
+            await poll();
         },
     });
 

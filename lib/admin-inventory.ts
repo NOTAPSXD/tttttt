@@ -5,7 +5,7 @@ export async function inventory() {
     await connectDB();
     const [users, servers] = await Promise.all([
         User.find().select("name email suspended status").sort({ name: 1 }).lean(),
-        Server.find()
+        Server.find({providerDeletedAt:null,missingSince:null})
             .select(
                 "name ip providerType providerServerId ownerId suspended status renewalDate providerDeletedAt",
             )

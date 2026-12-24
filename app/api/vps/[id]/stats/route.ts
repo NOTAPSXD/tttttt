@@ -1,3 +1,4 @@
+import { activeServer } from "@/lib/removal-policy";
 import { NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
@@ -18,7 +19,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     const admin = isAdmin(String(session.user.role));
     const query = admin ? { _id: id } : { _id: id, ownerId: session.user.id };
 
-    const server: any = await Server.findOne(query)
+    const server: any = await Server.findOne({...query,...activeServer})
         .select("_id providerServerId providerType name hostname ram cpu ip")
         .lean();
     if (!server) return new NextResponse("Not Found", { status: 404 });

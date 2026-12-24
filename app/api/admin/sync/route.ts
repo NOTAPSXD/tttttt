@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getSyncCounts, listSyncRuns, runSync } from "@/lib/sync";
 import { isAdmin } from "@/lib/permissions";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,7 @@ export async function POST(req: Request) {
     const session = await getServerSession(authOptions);
     if (!session?.user || !isAdmin(String(session.user.role))) return new NextResponse("Unauthorized", { status: 403 });
 
+    if (!(await rateLimit("admin-sync-"+session.user.id,3,60000)).success) return NextResponse.json({error:"Please wait before syncing again."},{status:429});
     const body = await req.json().catch(() => ({}));
     const dryRun = body.dryRun === true;
     const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || undefined;

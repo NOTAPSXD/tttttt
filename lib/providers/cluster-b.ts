@@ -94,6 +94,12 @@ export class ClusterBAdapter implements ProviderAdapter {
             extraParams = { ...extraParams, svs: id };
         }
         const check = (data: any) => {
+            if (act === 'vpsmanage' && data?.error) {
+                const errors = typeof data.error === 'object' ? Object.values(data.error) : [data.error];
+                if (errors.length === 1 && /^(?:the )?(?:requested )?(?:vps|virtual server)(?: id)?(?: \d+)? (?:was not found|not found|does not exist|has been deleted)[.!]?$/i.test(String(errors[0]).trim())) {
+                    throw new ProviderError({code:'NOT_FOUND',message:'Server not found.'});
+                }
+            }
             if (!data || typeof data !== 'object' || Array.isArray(data) ||
                 (data.error && Object.keys(data.error).length) || data.error === true ||
                 (data.vpsid && extraParams.svs && String(data.vpsid) !== extraParams.svs)) {
@@ -181,6 +187,22 @@ export class ClusterBAdapter implements ProviderAdapter {
             countryCode: s.node?.location?.countryCode ?? null,
             region: s.node?.location?.region ?? null,
         }));
+    }
+
+    // Reconciliation must never substitute locally cached IDs for a failed catalog.
+    async inventoryIds(): Promise<string[]> {
+        const data = await this.callApi('listvs');
+        const rows = data.vs;
+        if (!rows || typeof rows !== 'object' || data.next || Number(data.total) > Object.keys(rows).length) {
+            throw new Error('Incomplete catalog');
+        }
+        const ids = Object.entries(rows).map(([key, row]:[string,any])=>{
+            const id=String(row?.vpsid ?? (Array.isArray(rows) ? '' : key));
+            if (!/^[1-9]\d*$/.test(id) || !row || typeof row !== 'object') throw new Error('Invalid inventory entry');
+            return this.providerType === 'provider_c' ? 'c:'+id : id;
+        });
+        if (new Set(ids).size !== ids.length) throw new Error('Duplicate inventory entry');
+        return ids;
     }
 
     async listUpstream(): Promise<any[]> {
@@ -329,6 +351,8 @@ export class ClusterBAdapter implements ProviderAdapter {
         return {
             id: this.providerType === 'provider_c' ? 'c:' + id : id,
             vpsid: String(id),
+            uuid: vps.uuid || info.uuid || null,
+            verifiedId: actual != null || data.vpsid != null,
             name: hostname,
             hostname,
             status: isRunning ? 'RUNNING' : 'STOPPED',

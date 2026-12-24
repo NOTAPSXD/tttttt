@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import axios from "axios";
 import { toast } from "sonner";
 import {
-    Play,
+    Play, ArrowDownToLine, ArrowUpFromLine,
     RotateCcw,
     Square,
     PowerOff,
@@ -29,7 +29,7 @@ import {
 import { Card } from "@/app/components/ui/card";
 import { Button } from "@/app/components/ui/button";
 import { StatusBadge } from "@/app/components/ui/badge";
-import { Progress } from "@/app/components/ui/progress";
+import { Switch } from "@/app/components/ui/switch";
 import { Input } from "@/app/components/ui/input";
 import {
     Tabs,
@@ -314,6 +314,7 @@ export default function ServerDetailContent({
     const [rebuilding, setRebuilding] = useState(false);
 
     // Logs pause toggle
+    const [live,setLive] = useState(true);
     const [logsPaused, setLogsPaused] = useState(false);
 
     // Sync activeTab with ?tab= URL query param
@@ -352,11 +353,14 @@ export default function ServerDetailContent({
 
     const { data: polled, error: metricsError, lastUpdated: metricsUpdatedAt, refresh } = usePolling(
         async () => {
-            const res = await axios.get<Record<string, any>>(`/api/vps/${serverId}/stats`);
+            const res = await axios.get<Record<string, any>>("/api/vps/"+serverId+"/stats").catch(error=>{
+                if (axios.isAxiosError(error) && error.response?.status===404) window.location.replace("/client/servers");
+                throw error;
+            });
             return res.data;
         },
         5000,
-        true,
+        live,
     );
 
     const { data: tasksData } = usePolling<Record<string, any>[]>(
@@ -443,7 +447,7 @@ export default function ServerDetailContent({
         prevNetRef.current = {
             rx: snapshot.trafficRxBytes,
             tx: snapshot.trafficTxBytes,
-            ts: snapshot.trafficRxBytes != null || snapshot.trafficTxBytes != null ? now : null,
+            ts: null,
         };
         setTelemetry([buildPoint(snapshot, now, null, null)]);
         // Seed once from the server-rendered payload.
@@ -456,7 +460,7 @@ export default function ServerDetailContent({
         const now = Date.now();
         const snapshot = snapshotFromPayload(polled, initial.memoryTotalMb);
         const prev = prevNetRef.current;
-        const elapsedSec = prev.ts != null ? (now - prev.ts) / 1000 : 0;
+        const elapsedSec = prev.ts != null && now - prev.ts < 30000 ? (now - prev.ts) / 1000 : 0;
 
         const rate = (
             next: number | null,
@@ -514,7 +518,7 @@ export default function ServerDetailContent({
         String(vfData?.host?.cpu ?? vfData?.cpuModel ?? "").trim() ||
         null;
     const osLabel = vfData?.os?.name || vfData?.osName || initial.os.label;
-    const osKernel = vfData?.os?.kernel || vfData?.kernel || "Linux";
+    const osKernel = vfData?.os?.kernel || vfData?.kernel || null;
     const loader = vfData?.uefi == null ? '—' : vfData.uefi ? 'UEFI' : 'BIOS';
 
     const executePower = async (pAction: PowerAction) => {
@@ -620,10 +624,10 @@ export default function ServerDetailContent({
     }, [tasksData]);
 
     return (
-        <div className="mx-auto max-w-6xl space-y-5 pb-16">
+        <div className="server-workspace min-w-0 space-y-5 pb-12">
             {/* Dokploy Outer / Inner Framing */}
-            <div className="rounded-xl border border-border bg-sidebar p-1.5 sm:p-2.5">
-                <div className="space-y-5 rounded-xl bg-background p-4 shadow-sm sm:p-5">
+            <div className="min-w-0">
+                <div className="space-y-5">
                     {/* Server Header */}
                     <div className="flex flex-col gap-3 border-b border-border pb-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex items-center gap-3 min-w-0">
@@ -635,7 +639,7 @@ export default function ServerDetailContent({
                                     </h1>
                                     <StatusBadge label={rawStatus} tone={statusTone} pulse={isRunning} />
                                 </div>
-                                <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                                <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                                     <span className="truncate font-mono">{hostname}</span>
                                     {ip && (
                                         <>
@@ -699,7 +703,7 @@ export default function ServerDetailContent({
                     {/* Dokploy-style Horizontal Tabs synced to ?tab= */}
                     <Tabs value={activeTab} onValueChange={handleTabChange}>
                         <div className="overflow-x-auto pb-1">
-                            <TabsList className="w-max min-w-full justify-start sm:w-fit">
+                            <TabsList className="server-tabs w-max min-w-full justify-start sm:w-fit">
                                 <TabsTrigger value="general">
                                     <ServerIcon className="h-3.5 w-3.5" /> Overview
                                 </TabsTrigger>
@@ -725,18 +729,18 @@ export default function ServerDetailContent({
                         </div>
 
                         <TabsContent value="general" className="mt-4 space-y-5">
-                            <UsageStrip points={telemetry} updated={metricsUpdatedAt} stale={Boolean(metricsError)} />
+                            <UsageStrip live={live} toggle={setLive} points={telemetry} updated={metricsUpdatedAt} stale={Boolean(metricsError)} />
 
-                            <Card className="p-4">
-                                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <Card className="power-row p-5">
+                                <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
                                     <div>
                                         <h2 className="text-sm font-semibold text-foreground">Power controls</h2>
                                         <p className="text-xs text-muted-foreground">
-                                            Force stop skips the operating system shutdown.
+                                            Force stop bypasses a safe shutdown.
                                         </p>
                                     </div>
                                     <div className="flex flex-wrap items-center gap-2">
-                                        <Button
+                                        {!isRunning && <Button
                                             size="sm"
                                             variant="success"
                                             disabled={Boolean(action) || isSuspended || isRunning}
@@ -744,7 +748,7 @@ export default function ServerDetailContent({
                                             onClick={() => handlePower("boot")}
                                         >
                                             <Play className="h-3.5 w-3.5" /> Start
-                                        </Button>
+                                        </Button>}
                                         <Button
                                             size="sm"
                                             variant="secondary"
@@ -765,7 +769,8 @@ export default function ServerDetailContent({
                                         </Button>
                                         <Button
                                             size="sm"
-                                            variant="destructive"
+                                            variant="outline"
+                                            className="text-red-500 hover:bg-red-500/10"
                                             disabled={Boolean(action) || isSuspended || !isRunning}
                                             loading={action === "powerOff"}
                                             onClick={() => handlePower("powerOff")}
@@ -807,76 +812,21 @@ export default function ServerDetailContent({
                                 </div>
                             </Card>
 
-                            {/* Inset Spec Well */}
-                            <div className="rounded-xl border border-border bg-surface-sunken p-4 sm:p-5 space-y-5">
-                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                                    <div className="rounded-lg border border-border bg-background p-3.5">
-                                        <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                            <span className="flex items-center gap-1.5">
-                                                <Cpu className="h-3.5 w-3.5 text-primary" /> CPU
-                                            </span>
-                                            <span className="font-mono font-semibold tabular-nums text-foreground">
-                                                {cpuPct == null ? "—" : `${cpuPct.toFixed(1)}%`}
-                                            </span>
-                                        </div>
-                                        {cpuPct != null ? (
-                                            <Progress value={cpuPct} className="mt-2.5 h-1.5" />
-                                        ) : (
-                                            <div className="mt-2.5 h-1.5 rounded-full bg-surface-sunken" aria-hidden="true" />
-                                        )}
-                                        <p className="mt-2 truncate text-xs text-muted-foreground">
-                                            {cores} vCPU
-                                            {cpuModel ? ` · ${cpuModel}` : ""}
-                                            {cpuPct == null ? " · Live CPU not reported" : ""}
-                                        </p>
-                                    </div>
-
-                                    <div className="rounded-lg border border-border bg-background p-3.5">
-                                        <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                            <span className="flex items-center gap-1.5">
-                                                <MemoryStick className="h-3.5 w-3.5 text-amber-500" /> Memory
-                                            </span>
-                                            <span className="font-mono font-semibold tabular-nums text-foreground">
-                                                {memPct == null ? "—" : `${memPct.toFixed(1)}%`}
-                                            </span>
-                                        </div>
-                                        {memPct != null ? (
-                                            <Progress value={memPct} className="mt-2.5 h-1.5" indicatorClassName="bg-amber-500" />
-                                        ) : (
-                                            <div className="mt-2.5 h-1.5 rounded-full bg-surface-sunken" aria-hidden="true" />
-                                        )}
-                                        <p className="mt-2 font-mono text-xs tabular-nums text-muted-foreground">
-                                            {memUsedGb == null ? "—" : memUsedGb.toFixed(2)} / {memTotalGb > 0 ? memTotalGb.toFixed(2) : "—"} GB
-                                            {memPct == null ? " · Not reported" : ""}
-                                        </p>
-                                    </div>
-
-                                    <div className="rounded-lg border border-border bg-background p-3.5">
-                                        <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                            <span className="flex items-center gap-1.5">
-                                                <HardDrive className="h-3.5 w-3.5 text-emerald-500" /> Storage
-                                            </span>
-                                            <span className="font-mono font-semibold tabular-nums text-foreground">
-                                                {diskTotalGb > 0 ? `${diskTotalGb} GB` : initial.capacity || "—"}
-                                            </span>
-                                        </div>
-                                        <p className="mt-5 truncate text-xs text-muted-foreground">
-                                            Primary NVMe / Block Disk
-                                        </p>
-                                    </div>
-
-                                    <div className="rounded-lg border border-border bg-background p-3.5">
-                                        <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                            <span className="flex items-center gap-1.5">
-                                                <Shield className="h-3.5 w-3.5 text-primary" /> OS Image
-                                            </span>
-                                        </div>
-                                        <p className="mt-2 truncate text-sm font-medium text-foreground">{osLabel}</p>
-                                        <p className="mt-1 truncate font-mono text-xs text-muted-foreground">{osKernel}</p>
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-1 gap-x-8 divide-y divide-border rounded-lg border border-border bg-background px-4 md:grid-cols-2 md:divide-y-0">
+                            <div className="space-y-4">
+                                <h2 className="text-sm font-semibold">Server details</h2>
+                                <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-4">
+                                    {([
+                                        [Cpu,'Processor',cores + ' vCPU',cpuModel],
+                                        [MemoryStick,'Memory',memTotalGb>0?Number(memTotalGb.toFixed(2))+' GiB':'—',null],
+                                        [HardDrive,'Storage',initial.capacity || '—',null],
+                                        [Shield,'OS image',osLabel,osKernel],
+                                    ] as const).map(([Icon,label,value,detail])=><div key={label} className="min-w-0 bg-surface p-4">
+                                        <dt className="flex items-center gap-2 text-xs text-muted-foreground"><Icon size={15}/>{label}</dt>
+                                        <dd title={String(value)} className="mt-2 truncate text-sm font-medium">{value}</dd>
+                                        {detail && <dd className="truncate text-xs text-muted-foreground">{detail}</dd>}
+                                    </div>)}
+                                </dl>
+                                <div className="grid grid-cols-1 gap-x-8 divide-y divide-border rounded-xl border border-border bg-surface px-5 md:grid-cols-2 md:divide-y-0">
                                     <div className="divide-y divide-border">
                                         <div className="flex items-center justify-between py-2.5 text-xs">
                                             <span className="text-muted-foreground">Primary IPv4</span>
@@ -914,7 +864,7 @@ export default function ServerDetailContent({
                         </TabsContent>
 
                         {activeTab !== "general" && (
-                            <TabsContent value={activeTab} className="mt-4">
+                            <TabsContent key={activeTab} value={activeTab} className="mt-4">
                                 <DetailTabs
                                     activeTab={activeTab}
                                     server={initial}
@@ -1049,41 +999,90 @@ export default function ServerDetailContent({
     );
 }
 
-function UsageStrip({points, updated, stale}: {points: TelemetryPoint[]; updated: number | null; stale: boolean}) {
+
+function UsageStrip({points, updated, stale, live, toggle}: {live:boolean; toggle:(on:boolean)=>void; points: TelemetryPoint[]; updated: number | null; stale: boolean}) {
+    const [cursor, setCursor] = useState<number | null>(null);
     const metrics = [
-        ['CPU', 'cpuPct', '%', '#0ea5e9'],
-        ['Memory', 'memPct', '%', '#14b8a6'],
-        ['Inbound', 'netRxMiBps', ' MiB/s', '#818cf8'],
-        ['Outbound', 'netTxMiBps', ' MiB/s', '#f59e0b'],
+        ['CPU', 'cpuPct', '%', '#0ea5e9', Cpu],
+        ['Memory', 'memPct', '%', '#14b8a6', MemoryStick],
+        ['Inbound', 'netRxMiBps', ' MiB/s', '#9081ee', ArrowDownToLine],
+        ['Outbound', 'netTxMiBps', ' MiB/s', '#f28740', ArrowUpFromLine],
     ] as const;
-    return <section aria-label="Resource usage" className="overflow-hidden rounded-xl border border-border bg-surface">
-        <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+    const first = points[0]?.timestamp ?? 0;
+    const end = points.at(-1)?.timestamp ?? first;
+    const x = (t:number) => first===end ? 244 : 6+238*(t-first)/(end-first);
+    const index = points.findIndex(p=>p.timestamp===cursor);
+    const selected = points[index<0 ? points.length-1 : index];
+    const inspect = (ratio:number) => {
+        if (!points.length) return;
+        const target = ratio*250;
+        const nearest = points.reduce((a,b)=>Math.abs(x(a.timestamp)-target)<Math.abs(x(b.timestamp)-target)?a:b);
+        setCursor(nearest.timestamp);
+    };
+    return <section aria-label="Resource usage" className="space-y-3">
+        <header className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-sm font-semibold">Resource usage</h2>
-            <span className="text-xs text-muted-foreground">
-                {stale ? 'Refresh delayed' : updated ? 'Updated ' + formatTimeLabel(new Date(updated)) : 'Connecting…'}
+            <div className="flex items-center gap-3">
+            <span className="inline-flex items-center gap-2 text-xs tabular-nums text-muted-foreground">
+                <span className={'size-1.5 rounded-full '+(!live?'bg-zinc-400':stale?'bg-amber-500':updated?'bg-emerald-500':'bg-zinc-400')}/>
+                {!live ? 'Paused' : stale ? 'Refresh delayed' : updated ? 'Updated ' + formatTimeLabel(new Date(updated)) : 'Waiting for update'}
             </span>
+            <Switch aria-label="Live updates" checked={live} className="data-[state=checked]:bg-emerald-600" onCheckedChange={value=>{
+                setCursor(null);
+                toggle(value);
+            }}/>
+            </div>
         </header>
-        <div className="grid grid-cols-2 gap-px bg-border lg:grid-cols-4">
-            {metrics.map(([title,key,unit,color]) => {
-                const value = points.at(-1)?.[key];
-                const max = unit === '%' ? 100 : Math.max(0.01, ...points.map(p => p[key] ?? 0));
-                const y = (n:number) => 44 - 40 * Math.min(n/max, 1);
-                const path = points.map((p,i) => {
-                    const n = p[key];
-                    if (n == null) return '';
-                    return (points[i-1]?.[key] == null ? 'M' : 'L') + (176 - (points.length-1-i)*5) + ',' + y(n);
-                }).join(' ');
-                return <div className="min-w-0 bg-surface p-4" key={key}>
-                    <div className="text-xs text-muted-foreground">{title}</div>
-                    <div className="mt-1 text-xl font-medium tracking-tight tabular-nums">
-                        {value == null ? '—' : value.toFixed(unit === '%' ? 1 : 2)}
-                        <span className="text-xs text-muted-foreground">{value != null && unit}</span>
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            {metrics.map(([title,key,unit,color,Icon]) => {
+                const value = selected?.[key];
+                const max = unit === '%' ? 100 : Math.max(0.01, ...points.map(p => p[key] ?? 0))*1.1;
+                const y = (n:number) => 72 - 65 * Math.min(n/max, 1);
+                const lines:string[] = [], fills:string[]=[];
+                let start=0;
+                points.forEach((p,i)=>{
+                    const n=p[key];
+                    if(n==null) return;
+                    const px=x(p.timestamp);
+                    if(points[i-1]?.[key]==null) { start=px;lines.push('M'+px+','+y(n)); }
+                    else lines[lines.length-1]+=' L'+px+','+y(n);
+                    if(points[i+1]?.[key]==null) fills.push(lines[lines.length-1]+' L'+px+',77 L'+start+',77 Z');
+                });
+                const display=value==null?'—':value.toFixed(unit==='%'?1:2)+unit;
+                return <div key={key} className="metric-tile relative min-w-0 rounded-xl border border-border bg-surface px-3 pb-3 pt-4 sm:px-4">
+                    <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><Icon size={16} color={color}/>{title}</div>
+                    <div className="mt-2 truncate text-base font-semibold tracking-tight tabular-nums sm:text-xl">{display}</div>
+                    <div aria-label={title+' reading'} role="slider" tabIndex={0}
+                        aria-valuemin={0} aria-valuemax={Math.max(0,points.length-1)} aria-valuenow={index<0?Math.max(0,points.length-1):index}
+                        aria-valuetext={(selected?.time || '')+' '+display}
+                        className="relative mt-2 cursor-crosshair touch-pan-y rounded focus-visible:outline-2 focus-visible:outline-orange-500"
+                        onPointerMove={e=>{ const r=e.currentTarget.getBoundingClientRect();inspect((e.clientX-r.left)/r.width); }}
+                        onPointerDown={e=>{ const r=e.currentTarget.getBoundingClientRect();inspect((e.clientX-r.left)/r.width); }}
+                        onPointerLeave={e=>{if(e.pointerType!=='touch')setCursor(null);}}
+                        onBlur={()=>setCursor(null)}
+                        onKeyDown={e=>{
+                            if(e.key==='Escape')setCursor(null);
+                            if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key)||!points.length)return;
+                            e.preventDefault();
+                            const pos=index<0?points.length-1:index;
+                            const next=e.key==='Home'?0:e.key==='End'?points.length-1:pos+(e.key==='ArrowLeft'?-1:1);
+                            setCursor(points[Math.min(points.length-1,Math.max(0,next))].timestamp);
+                        }}>
+                        <svg aria-hidden="true" className="h-20 w-full" viewBox="0 0 250 80" preserveAspectRatio="none">
+                            <defs><linearGradient id={'chart-'+key} x1="0" x2="0" y1="0" y2="1">
+                                <stop stopColor={color} stopOpacity=".28"/><stop offset="1" stopColor={color} stopOpacity=".02"/>
+                            </linearGradient></defs>
+                            <path d="M0 7H250 M0 39H250 M0 72H250" stroke="currentColor" strokeOpacity=".1" strokeDasharray="3 4"/>
+                            <path d={fills.join(' ')} fill={'url(#chart-'+key+')'}/>
+                            <path d={lines.join(' ')} stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" fill="none"/>
+                            {index>=0 && <line x1={x(selected.timestamp)} x2={x(selected.timestamp)} y1="0" y2="78" stroke={color} strokeDasharray="3 2"/>}
+                            {value!=null && <circle cx={x(selected.timestamp)} cy={y(value)} r="3.5" fill={color}/>}
+                        </svg>
+                        {index>=0 && <span className="pointer-events-none absolute right-0 top-0 rounded-md border border-border bg-canvas px-1 py-1 font-mono text-[10px] shadow-sm sm:px-2 sm:text-[11px]">{selected.time} · {display}</span>}
                     </div>
-                    <svg aria-hidden="true" className="mt-2 h-12 w-full" viewBox="0 0 180 48" preserveAspectRatio="none">
-                        <path d="M0 4H180 M0 24H180 M0 44H180" stroke="currentColor" strokeOpacity=".1" strokeDasharray="2 3" />
-                        <path d={path} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" />
-                        {value != null && <circle cx="176" cy={y(value)} r="3" fill={color} />}
-                    </svg>
+                    <div className="mt-1 flex justify-between text-[11px] tabular-nums text-muted-foreground">
+                        {lines.length===0 ? <span>{points.length<2?'Collecting samples…':'No readings available'}</span> : points.length<2 ? <span>First reading</span> : <><span>{points[0].time}</span><span>{points.at(-1)?.time}</span></>}
+                    </div>
                 </div>;
             })}
         </div>

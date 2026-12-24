@@ -12,6 +12,7 @@ export type ServerStatusLabel =
     | "OFFLINE"
     | "SUSPENDED"
     | "PROVISIONING"
+    | "VERIFYING"
     | "UNKNOWN";
 
 export interface ServerStatus {

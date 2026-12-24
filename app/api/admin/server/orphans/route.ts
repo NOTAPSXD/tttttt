@@ -1,69 +1,65 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { connectDB, Server } from "@/lib/db";
-import { unassignServer } from "@/lib/ownership";
-import { isAdmin } from "@/lib/permissions";
+import { Server, SyncRun } from "@/lib/db";
+import { adminAccess } from "@/lib/admin-access";
+import { reviewRemoved } from "@/lib/reconcile";
+import { normalizeProviderType } from "@/lib/providers";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const dynamic = "force-dynamic";
+const forbidden = () => Response.json({ error: "Administrator sign-in required." }, { status: 403 });
 
-/**
- * ORPHANED = a mapped record whose provider no longer lists the asset
- * (flagged automatically by the provider sync via `providerDeletedAt`).
- * GET lists them; DELETE purges the record after detaching ownership so the
- * operation is auditable and never silently destroys an assignment.
- */
-export async function GET() {
-    const session = await getServerSession(authOptions);
-    if (!session || !isAdmin(String(session.user.role))) return new NextResponse("Unauthorized", { status: 403 });
-
-    await connectDB();
-
-    const records = await Server.find({ providerDeletedAt: { $ne: null } })
-        .populate("ownerId", "name email")
-        .lean();
-
-    const orphans = records.map((s: any) => {
-        const owner = s.ownerId;
-        return {
-            id: String(s._id),
-            providerServerId: s.providerServerId,
-            providerType: s.providerType === "provider_c" ? "provider_c" : (s.providerType === "provider_b" || s.providerType === "virtualizor" ? "provider_b" : (s.providerType === "manual" ? "manual" : "provider_a")),
-            name: s.name,
-            ip: s.ip || null,
-            user: owner
-                ? { id: String(owner._id), name: owner.name || "Unknown", email: owner.email || "" }
-                : { id: null, name: "Unknown", email: "" },
-            deletedOnProviderAt: s.providerDeletedAt ? new Date(s.providerDeletedAt).toISOString() : null,
-        };
-    });
-
-    return NextResponse.json({ orphans });
+export async function GET(req: Request) {
+    const actor = await adminAccess(req);
+    if (!actor || actor.machine) return forbidden();
+    const [records, last] = await Promise.all([
+        Server.find({ $or: [{ providerDeletedAt: { $ne: null } }, { missingSince: { $ne: null } }] })
+            .sort({ providerDeletedAt: -1, missingSince: -1 })
+            .populate("ownerId", "name email")
+            .lean(),
+        SyncRun.findOne().sort({ startedAt: -1 }).select("finishedAt errorsList").lean(),
+    ]);
+    const orphans = records.map((s) => ({
+        id: String(s._id),
+        provider: normalizeProviderType(s.providerType),
+        ref: s.providerServerId,
+        name: s.name,
+        ip: s.ip || null,
+        owner: s.ownerId?.email || s.ownerEmail || s.ownerName || null,
+        lastSeen: s.lastSeenAt || null,
+        missingSince: s.missingSince || s.providerDeletedAt,
+        archived: s.providerDeletedAt || null,
+        checks: s.missingChecks || 0,
+        review: Boolean(s.identityReview),
+        confirmed: s.archiveConfirmedAt || null,
+    }));
+    return Response.json(
+        { orphans, lastRun: last?.finishedAt || null, issues: last?.errorsList?.length || 0 },
+        { headers: { "Cache-Control": "private, no-store" } },
+    );
 }
-
-export async function DELETE(req: NextRequest) {
-    const session = await getServerSession(authOptions);
-    if (!session || !isAdmin(String(session.user.role))) return new NextResponse("Unauthorized", { status: 403 });
-
-    await connectDB();
-
-    const body = await req.json().catch(() => ({}));
-    const ids = Array.isArray(body.ids) ? body.ids.map(String).filter(Boolean) : [];
-    if (ids.length === 0) return NextResponse.json({ error: "No server ids provided" }, { status: 400 });
-
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || undefined;
-    const actor = { id: String(session.user.id), role: String(session.user.role), email: session.user.email ?? undefined };
-
-    let purged = 0;
-    for (const id of ids) {
-        const server: any = await Server.findById(id);
-        // Only orphaned records may be purged (protects live assignments).
-        if (!server || !server.providerDeletedAt) continue;
-
-        await unassignServer({ serverId: id, actor, reason: "Orphaned record purged", ip });
-        await Server.findByIdAndDelete(id);
-        purged += 1;
+async function change(req: Request) {
+    const actor = await adminAccess(req);
+    if (!actor || actor.machine) return forbidden();
+    const body = await req.json().catch(() => null);
+    const { action, ids } = body || {};
+    if (
+        !Array.isArray(ids) ||
+        !ids.length ||
+        ids.length > 50 ||
+        new Set(ids).size !== ids.length ||
+        !ids.every((id) => typeof id === "string" && /^[a-f0-9]{24}$/.test(id)) ||
+        (req.method === "DELETE"
+            ? action !== "delete" || body.confirm !== "DELETE"
+            : !["recheck", "restore"].includes(action))
+    ) {
+        return Response.json(
+            { error: "Invalid action or selection. Select up to 50 records." },
+            { status: 400 },
+        );
     }
-
-    return NextResponse.json({ success: true, deletedCount: purged });
+    if (!(await rateLimit("archive_" + actor.user.id, 20, 60000)).success)
+        return Response.json({ error: "Please wait before retrying." }, { status: 429 });
+    const results = await reviewRemoved(ids, action, actor.user);
+    if (!results) return Response.json({ error: "Sync in progress. Try again shortly." }, { status: 409 });
+    return Response.json({ results });
 }
+export { change as POST, change as DELETE };

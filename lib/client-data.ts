@@ -27,43 +27,20 @@ interface CacheEntry<T> {
     timestamp: number;
 }
 
-const DASHBOARD_CACHE_TTL_MS = 15_000;      // 15 seconds for aggregated dashboard
 const SERVER_PAYLOAD_CACHE_TTL_MS = 20_000; // 20 seconds for upstream provider payload
 const TASKS_CACHE_TTL_MS = 30_000;          // 30 seconds for tasks list
-const SERVER_DETAIL_CACHE_TTL_MS = 15_000;  // 15 seconds for single server detail view
 
-const dashboardCache = new Map<string, CacheEntry<ClientDashboardData>>();
 const serverPayloadCache = new Map<string, CacheEntry<ServerProviderPayload>>();
 const tasksCache = new Map<string, CacheEntry<ClientTask[]>>();
-const serverDetailCache = new Map<string, CacheEntry<{ initial: ClientServer; providerServerId: string; providerType: string }>>();
 
 export function invalidateClientCache(userId?: string, serverId?: string) {
-    if (userId) {
-        dashboardCache.delete(userId);
-        for (const key of serverDetailCache.keys()) {
-            if (key.endsWith(`:${userId}`)) {
-                serverDetailCache.delete(key);
-            }
-        }
-    }
     if (serverId) {
-        serverPayloadCache.delete(serverId);
-        for (const [key] of serverDetailCache.entries()) {
-            if (key.startsWith(`${serverId}:`)) {
-                serverDetailCache.delete(key);
-            }
-        }
-        for (const key of tasksCache.keys()) {
-            if (key.includes(serverId)) {
-                tasksCache.delete(key);
-            }
-        }
-    }
-    if (!userId && !serverId) {
-        dashboardCache.clear();
         serverPayloadCache.clear();
         tasksCache.clear();
-        serverDetailCache.clear();
+    }
+    if (!userId && !serverId) {
+        serverPayloadCache.clear();
+        tasksCache.clear();
     }
 }
 
@@ -105,8 +82,9 @@ export async function buildServerProviderPayload(
     db: Record<string, any>,
     options?: { forceFresh?: boolean }
 ): Promise<ServerProviderPayload> {
+    if (db.missingSince || db.providerDeletedAt) return {raw:null,state:null};
     const pId = db.providerServerId ?? db._id;
-    const cacheKey = `${db.providerType || "provider_a"}:${pId}`;
+    const cacheKey = `${db._id}:${db.providerType || "provider_a"}:${pId}`;
 
     if (!options?.forceFresh) {
         const cached = serverPayloadCache.get(cacheKey);
@@ -141,7 +119,7 @@ function mapServer(
     const status = resolveServerStatus({
         providerType: db.providerType,
         state,
-        cachedStatus: db.status,
+        cachedStatus: state ? db.status : "UNKNOWN",
         suspended: !!db.suspended,
     });
     const os = detectOs(raw?.name || db.name, raw?.hostname || db.hostname);
@@ -165,7 +143,7 @@ function mapServer(
         countryCode: location?.countryCode ?? null,
         region: location?.region ?? null,
         locationSource: location?.source ?? null,
-        status: status.label,
+        status: db.missingSince ? "VERIFYING" : status.label,
         tone: status.tone,
         suspended: !!db.suspended,
         cpuCores,
@@ -234,7 +212,7 @@ export async function fetchClientTasks(
 ): Promise<ClientTask[]> {
     const batches = await Promise.all(
         servers.map(async (server) => {
-            if (server.providerServerId == null) return [] as ClientTask[];
+            if (server.status==="VERIFYING" || server.providerServerId == null) return [] as ClientTask[];
             const cacheKey = `${server.providerType || "provider_a"}:${server.providerServerId}`;
             if (!options?.forceFresh) {
                 const cached = tasksCache.get(cacheKey);
@@ -295,18 +273,11 @@ export async function fetchClientDashboardData(
     userId: string,
     options?: { forceFresh?: boolean }
 ): Promise<ClientDashboardData | null> {
-    if (!options?.forceFresh) {
-        const cached = dashboardCache.get(userId);
-        if (cached && Date.now() - cached.timestamp < DASHBOARD_CACHE_TTL_MS) {
-            return cached.data;
-        }
-    }
-
     try {
         await connectDB();
 
         const [dbServers, user] = await Promise.all([
-            Server.find({ ownerId: userId }).sort({ createdAt: -1 }).lean(),
+            Server.find({ ownerId: userId,providerDeletedAt:null }).sort({ createdAt: -1 }).lean(),
             fetchClientUser(userId),
         ]);
 
@@ -341,12 +312,11 @@ export async function fetchClientDashboardData(
             tasks,
         };
 
-        dashboardCache.set(userId, { data, timestamp: Date.now() });
+
         return data;
     } catch (e) {
         console.error("fetchClientDashboardData error:", e);
-        const stale = dashboardCache.get(userId);
-        if (stale && !options?.forceFresh) return stale.data;
+
         return null;
     }
 }
@@ -358,16 +328,8 @@ export async function fetchClientServer(
     userId: string,
     options?: { forceFresh?: boolean }
 ) {
-    const cacheKey = `${docId}:${userId}`;
-    if (!options?.forceFresh) {
-        const cached = serverDetailCache.get(cacheKey);
-        if (cached && Date.now() - cached.timestamp < SERVER_DETAIL_CACHE_TTL_MS) {
-            return cached.data;
-        }
-    }
-
     await connectDB();
-    const doc: any = await Server.findOne({ _id: docId, ownerId: userId }).lean();
+    const doc: any = await Server.findOne({ _id: docId, ownerId: userId,providerDeletedAt:null,missingSince:null }).lean();
     if (!doc) return null;
     const payload = await buildServerProviderPayload(doc, options);
     // Opening a server detail page always corrects a missing/stale location
@@ -376,7 +338,7 @@ export async function fetchClientServer(
     const initial = publicServer(mapServer(doc, payload, location));
     const result = { initial, providerServerId: doc.providerServerId!, providerType: doc.providerType! };
 
-    serverDetailCache.set(cacheKey, { data: result, timestamp: Date.now() });
+
     return result;
 }
 

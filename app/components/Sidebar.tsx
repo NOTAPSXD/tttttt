@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 import { signOut } from "next-auth/react";
 import {
-    Activity,
+    Activity, Archive,
     BarChart3,
     Bell,
     Cloud,
@@ -17,7 +17,7 @@ import {
     Mail,
     Megaphone,
     Menu,
-    PanelLeftClose,
+    Box,
     PanelLeftOpen,
     Server,
     Settings,
@@ -45,16 +45,16 @@ interface NavSection {
 }
 
 const computeSections: NavSection = {
-    label: "Compute & Cloud",
+    label: "Workspace",
     items: [
         { name: "Overview", icon: LayoutDashboard, href: "/client" },
         {
-            name: "Instances",
+            name: "Servers",
             icon: Server,
             href: "/client/servers",
             matchPrefix: ["/client/vps"],
         },
-        { name: "SSH Keys & Cloud-Init", icon: KeyRound, href: "/client/ssh-keys" },
+        { name: "SSH keys & cloud-init", icon: KeyRound, href: "/client/ssh-keys" },
         { name: "Notifications", icon: Bell, href: "/client/notifications" },
         { name: "Settings", icon: Settings, href: "/client/settings" },
     ],
@@ -67,6 +67,7 @@ const adminSection: NavSection = {
         { name: "Cluster A", icon: Server, href: "/admin/cluster-a" },
         { name: "Cluster B", icon: Cloud, href: "/admin/cluster-b" },
         { name: "Cluster C", icon: Cloud, href: "/admin/cluster-c" },
+        { name: "Removed Servers", icon: Archive, href: "/admin/removed-servers" },
         { name: "Offerings", icon: Layers, href: "/admin/offerings" },
         { name: "Users & Quotas", icon: Users, href: "/admin/users" },
         { name: "Events & Audit", icon: Activity, href: "/admin/events" },
@@ -124,9 +125,22 @@ export default function Sidebar({
         user?.role === "SUPPORT";
     const isAdminPath = pathname.startsWith("/admin");
 
-    const sections: NavSection[] = isStaff
-        ? [computeSections, adminSection]
-        : [computeSections];
+    const [shortcuts,setShortcuts] = useState<{id:string;name:string;ip:string}[]>([]);
+    useEffect(()=>{
+        if(isAdminPath) return;
+        const ctrl = new AbortController();
+        const load=()=>fetch('/api/client/shortcuts',{signal:ctrl.signal}).then(res=>res.ok ? res.json() : [])
+            .then(rows=>setShortcuts(rows)).catch(()=>{});
+        void load();
+        const timer=setInterval(load,60000);
+        return ()=>{clearInterval(timer);ctrl.abort();};
+    },[isAdminPath,user?.email,pathname]);
+    const sections: NavSection[] = isAdminPath && isStaff
+        ? [adminSection, {label:"Workspace",items:[{name:"Client portal",href:"/client",icon:LayoutDashboard}]}]
+        : [
+            {...computeSections,items:computeSections.items.slice(0,3)},
+            {label:"Account",items:computeSections.items.slice(3)},
+        ];
 
     const [internalCollapsed, setInternalCollapsed] = useState(false);
     const isCollapsedControlled = typeof controlledCollapsed === "boolean";
@@ -208,7 +222,7 @@ export default function Sidebar({
             {/* Brand Header */}
             <div
                 className={cn(
-                    "flex h-14 shrink-0 items-center",
+                    "flex h-16 shrink-0 items-center border-b border-border",
                     isIconCollapsed ? "justify-center px-2" : "justify-between px-3.5"
                 )}
             >
@@ -223,7 +237,7 @@ export default function Sidebar({
 
                 {!isIconCollapsed && (
                     <div className="flex items-center gap-1.5">
-                        {isMobile ? (
+                        {isMobile && (
                             <button
                                 type="button"
                                 onClick={closeDrawer}
@@ -231,16 +245,6 @@ export default function Sidebar({
                                 aria-label="Close navigation menu"
                             >
                                 <X className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                        ) : (
-                            <button
-                                type="button"
-                                onClick={handleToggleCollapse}
-                                className="flex h-7 w-7 items-center justify-center rounded-sm text-subtle-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                                aria-label="Collapse sidebar"
-                                title="Collapse sidebar"
-                            >
-                                <PanelLeftClose className="h-4 w-4" aria-hidden="true" />
                             </button>
                         )}
                     </div>
@@ -250,13 +254,13 @@ export default function Sidebar({
             {/* Navigation */}
             <nav
                 className={cn(
-                    "flex flex-1 flex-col gap-4 overflow-y-auto py-3",
+                    "flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto py-5",
                     isIconCollapsed ? "px-2" : "px-2.5"
                 )}
                 aria-label="Sidebar Navigation"
             >
                 {sections.map((section, idx) => (
-                    <div key={section.label} className="flex flex-col gap-0.5">
+                    <div key={section.label} className="flex flex-col gap-1">
                         {isIconCollapsed ? (
                             idx > 0 && (
                                 <div
@@ -284,20 +288,20 @@ export default function Sidebar({
                                     aria-label={isIconCollapsed ? route.name : undefined}
                                     aria-current={active ? "page" : undefined}
                                     className={cn(
-                                        "group relative flex h-8 items-center rounded-md text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                                        "group relative flex h-10 items-center rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                                         isIconCollapsed
                                             ? "mx-auto w-10 justify-center px-0"
-                                            : "gap-2.5 px-2.5",
+                                            : "gap-3 px-3",
                                         active
-                                            ? "bg-surface-hover font-medium text-foreground"
+                                            ? "bg-orange-500/10 font-semibold text-orange-700 dark:text-orange-300"
                                             : "font-normal text-muted-foreground hover:bg-surface-hover/70 hover:text-foreground"
                                     )}
                                 >
                                     <route.icon
                                         className={cn(
-                                            "h-4 w-4 shrink-0 transition-colors",
+                                            "size-[18px] shrink-0 transition-transform group-hover:scale-105",
                                             active
-                                                ? "text-foreground"
+                                                ? "text-orange-500"
                                                 : "text-subtle-foreground group-hover:text-foreground"
                                         )}
                                         strokeWidth={1.75}
@@ -311,6 +315,18 @@ export default function Sidebar({
                         })}
                     </div>
                 ))}
+                {!isAdminPath && !isIconCollapsed && shortcuts.length>0 && <div className="space-y-1 border-t border-border pt-5">
+                    <div className="flex items-center justify-between px-3 pb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                        Your servers <span className="font-mono">{shortcuts.length}</span>
+                    </div>
+                    {shortcuts.map(s=><Link key={s.id} prefetch={false} href={'/client/servers/'+s.id} onClick={closeDrawer}
+                        aria-current={pathname==='/client/servers/'+s.id?'page':undefined}
+                        className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground aria-[current=page]:bg-surface-hover aria-[current=page]:text-foreground">
+                        <Box size={17} className="shrink-0"/>
+                        <span className="min-w-0"><span className="block truncate text-[13px] font-medium">{s.name}</span>
+                        {s.ip && <span className="block truncate font-mono text-[11px] opacity-75">{s.ip}</span>}</span>
+                    </Link>)}
+                </div>}
             </nav>
 
             {/* Footer User Card + Quick Sign Out */}
@@ -333,7 +349,7 @@ export default function Sidebar({
                         </button>
                         <div
                             className="flex h-8 w-8 items-center justify-center rounded-md border border-border/60 bg-surface-hover text-xs font-semibold text-foreground"
-                            title={`${user?.name || "Client User"} (${formatRoleLabel(user?.role)})`}
+                            title={`${user?.name || "Client User"} (${isAdminPath ? formatRoleLabel(user?.role) : "Client"})`}
                         >
                             {user?.name?.[0]?.toUpperCase() ?? "U"}
                         </div>
@@ -361,7 +377,7 @@ export default function Sidebar({
                                     {user?.name || "Client User"}
                                 </p>
                                 <span className="shrink-0 rounded-sm border border-border bg-surface px-1.5 py-0.5 text-[9px] font-medium text-muted-foreground">
-                                    {formatRoleLabel(user?.role)}
+                                    {isAdminPath ? formatRoleLabel(user?.role) : "Client"}
                                 </span>
                             </div>
                             <p className="truncate font-mono text-[10px] text-subtle-foreground">
@@ -408,7 +424,7 @@ export default function Sidebar({
             <aside
                 className={cn(
                     "hidden h-full shrink-0 flex-col overflow-hidden bg-[var(--sidebar-background)] transition-[width] duration-200 ease-out md:flex",
-                    collapsed ? "w-[64px]" : "w-[240px]"
+                    collapsed ? "w-[64px]" : "w-[248px]"
                 )}
             >
                 <SidebarContent isIconCollapsed={collapsed} />

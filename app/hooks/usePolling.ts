@@ -51,7 +51,9 @@ export function usePolling<T>(fetcher: () => Promise<T>, intervalMs: number, ena
             await run();
             if (!cancelled) timer = setTimeout(loop, intervalMs);
         };
-        void loop();
+        // Let React finish mounting before starting network work. A discarded
+        // Strict Mode effect must not occupy the first polling interval.
+        queueMicrotask(() => { if (!cancelled) void loop(); });
 
         return () => {
             cancelled = true;

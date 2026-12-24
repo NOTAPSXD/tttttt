@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import axios from "axios";
 import { toast } from "sonner";
-import { Server as ServerIcon, Bookmark } from "lucide-react";
+import { Server as ServerIcon, Bookmark, Cpu, MemoryStick, ArrowLeftRight, ArrowUpRight } from "lucide-react";
 import { ServerCard } from "@/app/components/client/ServerCard";
 import { TaskTable } from "@/app/components/client/TaskTable";
 import { EmptyState, InlineErrorPanel } from "@/app/components/ui/primitives";
@@ -86,17 +86,17 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
 
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <h1 className="text-2xl font-semibold tracking-tight">Server overview</h1>
-                <Link href="/client/servers" className="text-sm font-medium hover:underline">All servers →</Link>
+                <Link href="/client/servers" className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">All servers <ArrowUpRight size={16}/></Link>
             </header>
-            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-4">
-                {[
-                    ["Running", servers.filter(s => s.status === 'RUNNING').length + ' / ' + servers.length],
-                    ["Allocated vCPUs", servers.reduce((sum,s) => sum + s.cpuCores, 0)],
-                    ["Memory allocated", (servers.reduce((sum,s) => sum + s.memoryTotalMb, 0)/1024).toLocaleString() + ' GiB'],
-                    ["Data transferred", servers.some(s => s.state?.trafficAvailable) ? traffic.totalGb.toFixed(2) + ' GiB' : '—'],
-                ].map(([label,value]) => <div key={label} className="bg-surface p-4 md:p-5">
-                    <dt className="text-xs text-muted-foreground">{label}</dt>
-                    <dd className="mt-2 text-xl font-medium tracking-tight tabular-nums md:text-2xl">{value}</dd>
+            <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {([
+                    [ServerIcon,"Running", servers.filter(s => s.status === 'RUNNING').length + ' / ' + servers.length, 'text-emerald-500'],
+                    [Cpu,"Virtual CPUs", servers.reduce((sum,s) => sum + s.cpuCores, 0), 'text-sky-500'],
+                    [MemoryStick,"Memory", (servers.reduce((sum,s) => sum + s.memoryTotalMb, 0)/1024).toLocaleString(undefined,{maximumFractionDigits:1}) + ' GiB', 'text-teal-500'],
+                    [ArrowLeftRight,"Data transferred", servers.some(s => s.state?.trafficAvailable) ? (traffic.totalGb>=1024 ? (traffic.totalGb/1024).toFixed(2)+' TiB' : traffic.totalGb.toFixed(2)+' GiB') : '—', 'text-orange-500'],
+                ] as const).map(([Icon,label,value,tint]) => <div key={label} className="rounded-xl border border-border bg-surface p-4 sm:p-5">
+                    <dt className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><Icon size={17} className={tint}/>{label}</dt>
+                    <dd className="mt-3 text-xl font-semibold tracking-tight tabular-nums md:text-2xl">{value}</dd>
                 </div>)}
             </dl>
             <section aria-label="Servers">
@@ -147,7 +147,7 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
                             }
                         />
                     ) : (
-                        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                        <div key={tab} className="instance-grid switch-in">
                             {visibleServers.map((server) => (
                                 <ServerCard
                                     key={server.id}

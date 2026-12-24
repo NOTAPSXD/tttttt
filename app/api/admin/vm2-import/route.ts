@@ -73,6 +73,7 @@ export async function POST(req: Request) {
         // global. Never convert an existing different-cluster/manual record into a
         // secondary-cluster one just because the numeric ID happens to match.
         let server = await Server.findOne({ providerServerId: upstream.id, providerType: { $in: third ? [provider] : [provider,"virtualizor"] } });
+        if(server?.providerDeletedAt || server?.missingSince) return NextResponse.json({error:"Review this server in Removed Servers."},{status:409});
         if (!server) {
             const conflict = await Server.findOne({ providerServerId: upstream.id }).lean();
             if (conflict) {
@@ -85,6 +86,9 @@ export async function POST(req: Request) {
             server = await Server.create({
                 providerServerId: upstream.id,
                 providerType: provider,
+                lastSeenAt: new Date(),
+                upstreamHost: String(upstream.hostname || name).toLowerCase(),
+                upstreamUuid: typeof upstream.uuid === "string" && /^[a-f0-9-]{24,64}$/i.test(upstream.uuid) ? upstream.uuid : null,
                 name: String(name),
                 ip: String(ip),
                 ipLower: ip ? String(ip).toLowerCase() : undefined,
