@@ -6,15 +6,15 @@ import { BrandWordmark } from "./BrandLogo";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import {
-    Menu,
-    ChevronRight,
-    ChevronDown,
-    LogOut,
-    Settings,
-    Shield,
-    Search,
-    PanelLeft,
-} from "lucide-react";
+    AdminShieldIcon,
+    ChevronDownIcon,
+    ChevronRightIcon,
+    LogoutIcon,
+    MenuIcon,
+    PanelLeftIcon,
+    SearchIcon,
+    SlidersIcon,
+} from "@/app/components/icons/AdminIcons";
 import Sidebar from "@/app/components/Sidebar";
 import NotificationCenter from "@/app/components/notifications/NotificationCenter";
 import CommandPalette from "@/app/components/CommandPalette";
@@ -148,7 +148,12 @@ export default function DashboardShell({
     const isAdminPath = pathname.startsWith("/admin");
 
     return (
-        <div className="flex h-screen min-h-dvh overflow-hidden bg-[var(--sidebar-background)] text-foreground">
+        <div
+            className={cn(
+                "flex h-screen min-h-dvh overflow-hidden bg-[var(--sidebar-background)] text-foreground",
+                isAdminPath && "ch-admin-scope"
+            )}
+        >
             {/* Sidebar (Desktop collapsible + Mobile Drawer) */}
             <Sidebar
                 user={user}
@@ -158,7 +163,12 @@ export default function DashboardShell({
                 onToggleCollapse={toggleSidebarCollapse}
             />
 
-            <div className="relative flex min-h-[calc(100svh-1rem)] flex-1 flex-col overflow-hidden bg-canvas md:border-l md:border-border">
+            <div
+                className={cn(
+                    "relative flex min-h-[calc(100svh-1rem)] flex-1 flex-col overflow-hidden bg-canvas md:border-l md:border-border",
+                    isAdminPath && "ch-chassis-grid"
+                )}
+            >
                 {/* ── Mobile Sticky Header ── */}
                 <header className="flex h-14 shrink-0 items-center justify-between border-b border-border/60 bg-canvas/95 px-4 backdrop-blur md:hidden">
                     <div className="flex items-center gap-2.5">
@@ -168,7 +178,7 @@ export default function DashboardShell({
                             className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface-sunken text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                             aria-label="Open navigation menu"
                         >
-                            <Menu className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                            <MenuIcon size={16} aria-hidden="true" />
                         </button>
                         <Link
                             href={isAdminPath ? "/admin" : "/client"}
@@ -185,7 +195,7 @@ export default function DashboardShell({
                             className="flex h-8 w-8 items-center justify-center rounded-md border border-border bg-surface-sunken text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                             aria-label="Open command palette"
                         >
-                            <Search className="h-4 w-4" aria-hidden="true" />
+                            <SearchIcon size={16} aria-hidden="true" />
                         </button>
                         <ThemeToggle />
                         <NotificationCenter />
@@ -202,7 +212,7 @@ export default function DashboardShell({
                             aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
                             title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
                         >
-                            <PanelLeft className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                            <PanelLeftIcon size={16} aria-hidden="true" />
                         </button>
 
                         <div className="h-4 w-px shrink-0 bg-border" aria-hidden="true" />
@@ -213,8 +223,9 @@ export default function DashboardShell({
                                 return (
                                     <Fragment key={crumb.href}>
                                         {index > 0 && (
-                                            <ChevronRight
-                                                className="h-3.5 w-3.5 shrink-0 text-subtle-foreground"
+                                            <ChevronRightIcon
+                                                size={14}
+                                                className="shrink-0 text-subtle-foreground"
                                                 aria-hidden="true"
                                             />
                                         )}
@@ -244,7 +255,7 @@ export default function DashboardShell({
                             className="flex h-9 items-center gap-2.5 rounded-lg border border-border bg-canvas px-3 lg:w-60 text-xs text-muted-foreground transition-colors hover:border-border-strong hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                             aria-label="Search commands and instances"
                         >
-                            <Search className="h-3.5 w-3.5 text-subtle-foreground" aria-hidden="true" />
+                            <SearchIcon size={14} className="text-subtle-foreground" aria-hidden="true" />
                             <span className="hidden flex-1 text-left lg:inline">Search or jump to…</span>
                             <kbd className="rounded-sm border border-border bg-surface px-1.5 py-0.5 font-mono text-[10px] text-subtle-foreground">
                                 Ctrl K
@@ -277,8 +288,9 @@ export default function DashboardShell({
                                 <span className="max-w-[120px] truncate text-xs font-medium text-foreground">
                                     {user?.name || "Account"}
                                 </span>
-                                <ChevronDown
-                                    className="h-3.5 w-3.5 text-subtle-foreground"
+                                <ChevronDownIcon
+                                    size={14}
+                                    className="text-subtle-foreground"
                                     aria-hidden="true"
                                 />
                             </button>
@@ -312,7 +324,7 @@ export default function DashboardShell({
                                             onClick={() => setUserMenuOpen(false)}
                                             className="flex h-8 items-center gap-2 rounded-sm px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
                                         >
-                                            <Settings className="h-3.5 w-3.5 text-subtle-foreground" aria-hidden="true" />
+                                            <SlidersIcon size={14} className="text-subtle-foreground" aria-hidden="true" />
                                             Account Settings
                                         </Link>
 
@@ -323,7 +335,7 @@ export default function DashboardShell({
                                                 onClick={() => setUserMenuOpen(false)}
                                                 className="flex h-8 items-center gap-2 rounded-sm px-2.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground"
                                             >
-                                                <Shield className="h-3.5 w-3.5 text-subtle-foreground" aria-hidden="true" />
+                                                <AdminShieldIcon size={14} className="text-subtle-foreground" aria-hidden="true" />
                                                 {isAdminPath ? "Client Portal" : "Admin Console"}
                                             </Link>
                                         )}
@@ -336,7 +348,7 @@ export default function DashboardShell({
                                             onClick={() => signOut({ callbackUrl: "/login" })}
                                             className="flex h-8 w-full items-center gap-2 rounded-sm px-2.5 text-xs font-medium text-status-stopped transition-colors hover:bg-status-stopped-bg"
                                         >
-                                            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                                            <LogoutIcon size={14} aria-hidden="true" />
                                             Sign out
                                         </button>
                                     </div>

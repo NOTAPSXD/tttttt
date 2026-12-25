@@ -2,39 +2,45 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { signOut } from "next-auth/react";
 import {
-    Activity, Archive,
-    BarChart3,
-    Bell,
-    Cloud,
-    FileText,
-    KeyRound,
-    Layers,
-    LayoutDashboard,
-    LogOut,
-    Mail,
-    Megaphone,
-    Menu,
-    Box,
-    PanelLeftOpen,
-    Server,
-    Settings,
-    Shield,
-    Terminal,
-    Users,
-    X,
-    type LucideIcon,
-} from "lucide-react";
+    ActivityIcon,
+    AdminShieldIcon,
+    ArchiveIcon,
+    BellIcon,
+    BrowserIcon,
+    ChartBarsIcon,
+    CloseIcon,
+    FileTextIcon,
+    FingerprintIcon,
+    GridIcon,
+    KeyIcon,
+    LayersIcon,
+    LogoutIcon,
+    MailIcon,
+    MegaphoneIcon,
+    MenuIcon,
+    NodeMeshIcon,
+    PanelLeftOpenIcon,
+    ServerIcon,
+    ServerStackIcon,
+    SlidersIcon,
+    TerminalIcon,
+    UsersIcon,
+    type AdminIconProps,
+} from "@/app/components/icons/AdminIcons";
 import { cn } from "@/app/components/ui/cn";
 import { BrandWordmark } from "@/app/components/BrandLogo";
 
 const COLLAPSE_STORAGE_KEY = "cratehost_sidebar_collapsed";
 
+type AdminIcon = (props: AdminIconProps) => React.ReactNode;
+
 interface NavItem {
     name: string;
-    icon: LucideIcon;
+    icon: AdminIcon;
     href: string;
     matchPrefix?: string[];
 }
@@ -47,37 +53,37 @@ interface NavSection {
 const computeSections: NavSection = {
     label: "Workspace",
     items: [
-        { name: "Overview", icon: LayoutDashboard, href: "/client" },
+        { name: "Overview", icon: GridIcon, href: "/client" },
         {
             name: "Servers",
-            icon: Server,
+            icon: ServerStackIcon,
             href: "/client/servers",
             matchPrefix: ["/client/vps"],
         },
-        { name: "SSH keys & cloud-init", icon: KeyRound, href: "/client/ssh-keys" },
-        { name: "API Keys", icon: Terminal, href: "/client/api-keys" },
-        { name: "Notifications", icon: Bell, href: "/client/notifications" },
-        { name: "Settings", icon: Settings, href: "/client/settings" },
+        { name: "SSH keys & cloud-init", icon: FingerprintIcon, href: "/client/ssh-keys" },
+        { name: "API Keys", icon: TerminalIcon, href: "/client/api-keys" },
+        { name: "Notifications", icon: BellIcon, href: "/client/notifications" },
+        { name: "Settings", icon: SlidersIcon, href: "/client/settings" },
     ],
 };
 
 const adminSection: NavSection = {
     label: "Administration",
     items: [
-        { name: "Admin Overview", icon: Shield, href: "/admin" },
-        { name: "Cluster A", icon: Server, href: "/admin/cluster-a" },
-        { name: "Cluster B", icon: Cloud, href: "/admin/cluster-b" },
-        { name: "Cluster C", icon: Cloud, href: "/admin/cluster-c" },
-        { name: "Removed Servers", icon: Archive, href: "/admin/removed-servers" },
-        { name: "Offerings", icon: Layers, href: "/admin/offerings" },
-        { name: "Users & Quotas", icon: Users, href: "/admin/users" },
-        { name: "API Keys", icon: KeyRound, href: "/admin/api-keys" },
-        { name: "Events & Audit", icon: Activity, href: "/admin/events" },
-        { name: "Analytics", icon: BarChart3, href: "/admin/analytics" },
-        { name: "Announcements", icon: Megaphone, href: "/admin/announcements" },
-        { name: "Send Mail", icon: Mail, href: "/admin/mail/send" },
-        { name: "Mail Logs", icon: FileText, href: "/admin/mail/logs" },
-        { name: "DB Console", icon: Terminal, href: "/admin/console" },
+        { name: "Admin Overview", icon: AdminShieldIcon, href: "/admin" },
+        { name: "Cluster A", icon: ServerStackIcon, href: "/admin/cluster-a" },
+        { name: "Cluster B", icon: BrowserIcon, href: "/admin/cluster-b" },
+        { name: "Cluster C", icon: NodeMeshIcon, href: "/admin/cluster-c" },
+        { name: "Removed Servers", icon: ArchiveIcon, href: "/admin/removed-servers" },
+        { name: "Offerings", icon: LayersIcon, href: "/admin/offerings" },
+        { name: "Users & Quotas", icon: UsersIcon, href: "/admin/users" },
+        { name: "API Keys", icon: KeyIcon, href: "/admin/api-keys" },
+        { name: "Events & Audit", icon: ActivityIcon, href: "/admin/events" },
+        { name: "Analytics", icon: ChartBarsIcon, href: "/admin/analytics" },
+        { name: "Announcements", icon: MegaphoneIcon, href: "/admin/announcements" },
+        { name: "Send Mail", icon: MailIcon, href: "/admin/mail/send" },
+        { name: "Mail Logs", icon: FileTextIcon, href: "/admin/mail/logs" },
+        { name: "DB Console", icon: TerminalIcon, href: "/admin/console" },
     ],
 };
 
@@ -99,6 +105,12 @@ function isRouteActive(pathname: string, route: NavItem): boolean {
         );
     }
     return false;
+}
+
+interface RailTip {
+    label: string;
+    top: number;
+    left: number;
 }
 
 interface SidebarProps {
@@ -127,22 +139,33 @@ export default function Sidebar({
         user?.role === "SUPPORT";
     const isAdminPath = pathname.startsWith("/admin");
 
-    const [shortcuts,setShortcuts] = useState<{id:string;name:string;ip:string}[]>([]);
-    useEffect(()=>{
-        if(isAdminPath) return;
+    const [shortcuts, setShortcuts] = useState<{ id: string; name: string; ip: string }[]>([]);
+    useEffect(() => {
+        if (isAdminPath) return;
         const ctrl = new AbortController();
-        const load=()=>fetch('/api/client/shortcuts',{signal:ctrl.signal}).then(res=>res.ok ? res.json() : [])
-            .then(rows=>setShortcuts(rows)).catch(()=>{});
+        const load = () =>
+            fetch("/api/client/shortcuts", { signal: ctrl.signal })
+                .then((res) => (res.ok ? res.json() : []))
+                .then((rows) => setShortcuts(rows))
+                .catch(() => {});
         void load();
-        const timer=setInterval(load,60000);
-        return ()=>{clearInterval(timer);ctrl.abort();};
-    },[isAdminPath,user?.email,pathname]);
-    const sections: NavSection[] = isAdminPath && isStaff
-        ? [adminSection, {label:"Workspace",items:[{name:"Client portal",href:"/client",icon:LayoutDashboard}]}]
-        : [
-            {...computeSections,items:computeSections.items.slice(0,3)},
-            {label:"Account",items:computeSections.items.slice(3)},
-        ];
+        const timer = setInterval(load, 60000);
+        return () => {
+            clearInterval(timer);
+            ctrl.abort();
+        };
+    }, [isAdminPath, user?.email, pathname]);
+
+    const sections: NavSection[] =
+        isAdminPath && isStaff
+            ? [
+                  adminSection,
+                  { label: "Workspace", items: [{ name: "Client portal", href: "/client", icon: GridIcon }] },
+              ]
+            : [
+                  { ...computeSections, items: computeSections.items.slice(0, 3) },
+                  { label: "Account", items: computeSections.items.slice(3) },
+              ];
 
     const [internalCollapsed, setInternalCollapsed] = useState(false);
     const isCollapsedControlled = typeof controlledCollapsed === "boolean";
@@ -208,6 +231,44 @@ export default function Sidebar({
         };
     }, [open]);
 
+    /* ── Collapsed-rail tooltip (portalled so it is never clipped) ────── */
+    const [railTip, setRailTip] = useState<RailTip | null>(null);
+    const railTipRef = useRef<RailTip | null>(null);
+
+    const showRailTip = (
+        event: React.MouseEvent<HTMLElement> | React.FocusEvent<HTMLElement>,
+        label: string
+    ) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        const tip = { label, top: rect.top + rect.height / 2, left: rect.right + 10 };
+        railTipRef.current = tip;
+        setRailTip(tip);
+    };
+
+    const hideRailTip = () => {
+        railTipRef.current = null;
+        setRailTip(null);
+    };
+
+    useEffect(() => {
+        hideRailTip();
+    }, [collapsed, pathname, open]);
+
+    const railTipNode =
+        railTip && typeof document !== "undefined"
+            ? createPortal(
+                  <div
+                      className="ch-rail-tip"
+                      style={{ top: railTip.top, left: railTip.left }}
+                      role="tooltip"
+                      aria-hidden="true"
+                  >
+                      {railTip.label}
+                  </div>,
+                  document.body
+              )
+            : null;
+
     const SidebarContent = ({
         isMobile,
         isIconCollapsed,
@@ -215,12 +276,7 @@ export default function Sidebar({
         isMobile?: boolean;
         isIconCollapsed?: boolean;
     }) => (
-        <div
-            className={cn(
-                "flex h-full flex-col bg-[var(--sidebar-background)] text-foreground",
-                isMobile ? "w-full" : "w-full"
-            )}
-        >
+        <div className="flex h-full w-full flex-col bg-[var(--sidebar-background)] text-foreground">
             {/* Brand Header */}
             <div
                 className={cn(
@@ -237,26 +293,22 @@ export default function Sidebar({
                     <BrandWordmark collapsed={isIconCollapsed} />
                 </Link>
 
-                {!isIconCollapsed && (
-                    <div className="flex items-center gap-1.5">
-                        {isMobile && (
-                            <button
-                                type="button"
-                                onClick={closeDrawer}
-                                className="flex h-8 w-8 items-center justify-center rounded-sm text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                                aria-label="Close navigation menu"
-                            >
-                                <X className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                        )}
-                    </div>
+                {isMobile && !isIconCollapsed && (
+                    <button
+                        type="button"
+                        onClick={closeDrawer}
+                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        aria-label="Close navigation menu"
+                    >
+                        <CloseIcon size={16} />
+                    </button>
                 )}
             </div>
 
             {/* Navigation */}
             <nav
                 className={cn(
-                    "flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto py-5",
+                    "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overflow-x-hidden py-4",
                     isIconCollapsed ? "px-2" : "px-2.5"
                 )}
                 aria-label="Sidebar Navigation"
@@ -271,71 +323,119 @@ export default function Sidebar({
                                 />
                             )
                         ) : (
-                            <div className="px-2.5 pb-1 pt-0.5">
-                                <span className="text-[11px] font-medium uppercase tracking-wider text-subtle-foreground">
+                            <div className="flex items-center gap-2 px-2.5 pb-1 pt-0.5">
+                                <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-subtle-foreground">
                                     {section.label}
                                 </span>
+                                <span
+                                    className="h-px flex-1 bg-border/70"
+                                    aria-hidden="true"
+                                />
                             </div>
                         )}
 
                         {section.items.map((route) => {
                             const active = isRouteActive(pathname, route);
+                            const Icon = route.icon;
 
                             return (
                                 <Link
                                     key={route.href}
                                     href={route.href}
                                     onClick={closeDrawer}
-                                    title={isIconCollapsed ? route.name : undefined}
                                     aria-label={isIconCollapsed ? route.name : undefined}
                                     aria-current={active ? "page" : undefined}
-                                    className={cn(
-                                        "group relative flex h-10 items-center rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                                    onMouseEnter={
                                         isIconCollapsed
-                                            ? "mx-auto w-10 justify-center px-0"
-                                            : "gap-3 px-3",
+                                            ? (e) => showRailTip(e, route.name)
+                                            : undefined
+                                    }
+                                    onMouseLeave={isIconCollapsed ? hideRailTip : undefined}
+                                    onFocus={
+                                        isIconCollapsed
+                                            ? (e) => showRailTip(e, route.name)
+                                            : undefined
+                                    }
+                                    onBlur={isIconCollapsed ? hideRailTip : undefined}
+                                    className={cn(
+                                        "group relative flex items-center rounded-lg text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                                        isIconCollapsed
+                                            ? "mx-auto h-10 w-10 justify-center px-0"
+                                            : "h-11 gap-3 px-3",
                                         active
-                                            ? "bg-orange-500/10 font-semibold text-orange-700 dark:text-orange-300"
+                                            ? cn(
+                                                  "ch-nav-active",
+                                                  isIconCollapsed && "ch-rail-active"
+                                              )
                                             : "font-normal text-muted-foreground hover:bg-surface-hover/70 hover:text-foreground"
                                     )}
                                 >
-                                    <route.icon
+                                    <Icon
+                                        size={18}
                                         className={cn(
-                                            "size-[18px] shrink-0 transition-transform group-hover:scale-105",
+                                            "shrink-0 transition-transform duration-150 group-hover:scale-105",
                                             active
-                                                ? "text-orange-500"
-                                                : "text-subtle-foreground group-hover:text-foreground"
+                                                ? "text-[color:var(--ch-accent,#ff6b00)]"
+                                                : cn(
+                                                      "text-subtle-foreground group-hover:text-foreground",
+                                                      isIconCollapsed && "text-muted-foreground"
+                                                  )
                                         )}
-                                        strokeWidth={1.75}
                                         aria-hidden="true"
                                     />
                                     {!isIconCollapsed && (
-                                        <span className="truncate">{route.name}</span>
+                                        <span className="min-w-0 truncate">{route.name}</span>
                                     )}
                                 </Link>
                             );
                         })}
                     </div>
                 ))}
-                {!isAdminPath && !isIconCollapsed && shortcuts.length>0 && <div className="space-y-1 border-t border-border pt-5">
-                    <div className="flex items-center justify-between px-3 pb-2 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                        Your servers <span className="font-mono">{shortcuts.length}</span>
+
+                {!isAdminPath && !isIconCollapsed && shortcuts.length > 0 && (
+                    <div className="space-y-1 border-t border-border pt-4">
+                        <div className="flex items-center gap-2 px-2.5 pb-1.5">
+                            <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-subtle-foreground">
+                                Your servers
+                            </span>
+                            <span className="h-px flex-1 bg-border/70" aria-hidden="true" />
+                            <span className="ch-readout text-[11px] text-subtle-foreground">
+                                {shortcuts.length}
+                            </span>
+                        </div>
+                        {shortcuts.map((s) => (
+                            <Link
+                                key={s.id}
+                                prefetch={false}
+                                href={"/client/servers/" + s.id}
+                                onClick={closeDrawer}
+                                aria-current={
+                                    pathname === "/client/servers/" + s.id ? "page" : undefined
+                                }
+                                className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground aria-[current=page]:bg-surface-hover aria-[current=page]:text-foreground"
+                            >
+                                <ServerIcon size={17} className="shrink-0" />
+                                <span className="min-w-0">
+                                    <span className="block truncate text-[13px] font-medium">
+                                        {s.name}
+                                    </span>
+                                    {s.ip && (
+                                        <span className="ch-readout block truncate text-[11px] opacity-75">
+                                            {s.ip}
+                                        </span>
+                                    )}
+                                </span>
+                            </Link>
+                        ))}
                     </div>
-                    {shortcuts.map(s=><Link key={s.id} prefetch={false} href={'/client/servers/'+s.id} onClick={closeDrawer}
-                        aria-current={pathname==='/client/servers/'+s.id?'page':undefined}
-                        className="flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-colors hover:bg-surface-hover hover:text-foreground aria-[current=page]:bg-surface-hover aria-[current=page]:text-foreground">
-                        <Box size={17} className="shrink-0"/>
-                        <span className="min-w-0"><span className="block truncate text-[13px] font-medium">{s.name}</span>
-                        {s.ip && <span className="block truncate font-mono text-[11px] opacity-75">{s.ip}</span>}</span>
-                    </Link>)}
-                </div>}
+                )}
             </nav>
 
             {/* Footer User Card + Quick Sign Out */}
             <div
                 className={cn(
-                    "shrink-0",
-                    isIconCollapsed ? "flex flex-col items-center gap-2 p-2" : "p-2.5"
+                    "shrink-0 border-t border-border/70",
+                    isIconCollapsed ? "flex flex-col items-center gap-2 p-2.5" : "p-2.5"
                 )}
             >
                 {isIconCollapsed ? (
@@ -347,7 +447,7 @@ export default function Sidebar({
                             aria-label="Expand sidebar"
                             title="Expand sidebar"
                         >
-                            <PanelLeftOpen className="h-4 w-4" aria-hidden="true" />
+                            <PanelLeftOpenIcon size={16} />
                         </button>
                         <div
                             className="flex h-8 w-8 items-center justify-center rounded-md border border-border/60 bg-surface-hover text-xs font-semibold text-foreground"
@@ -362,27 +462,27 @@ export default function Sidebar({
                             aria-label="Sign out"
                             title="Sign out"
                         >
-                            <LogOut className="h-4 w-4" aria-hidden="true" />
+                            <LogoutIcon size={16} />
                         </button>
                     </>
                 ) : (
-                    <div className="flex items-center gap-2 rounded-md border border-border/60 bg-surface-hover/40 px-2.5 py-2">
+                    <div className="flex items-center gap-2.5 rounded-lg border border-border/60 bg-surface-hover/40 px-2.5 py-2">
                         <div
-                            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-border/60 bg-surface-hover text-xs font-semibold text-foreground"
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-border/60 bg-surface-hover text-xs font-semibold text-foreground"
                             aria-hidden="true"
                         >
                             {user?.name?.[0]?.toUpperCase() ?? "U"}
                         </div>
                         <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5">
-                                <p className="truncate text-xs font-medium text-foreground">
+                                <p className="min-w-0 truncate text-xs font-medium text-foreground">
                                     {user?.name || "Client User"}
                                 </p>
                                 <span className="shrink-0 rounded-sm border border-border bg-surface px-1.5 py-0.5 text-[9px] font-medium text-muted-foreground">
                                     {isAdminPath ? formatRoleLabel(user?.role) : "Client"}
                                 </span>
                             </div>
-                            <p className="truncate font-mono text-[10px] text-subtle-foreground">
+                            <p className="ch-readout truncate text-[10px] text-subtle-foreground">
                                 {user?.email || "Authenticated"}
                             </p>
                         </div>
@@ -393,7 +493,7 @@ export default function Sidebar({
                             aria-label="Sign out"
                             title="Sign out"
                         >
-                            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                            <LogoutIcon size={14} />
                         </button>
                     </div>
                 )}
@@ -411,14 +511,14 @@ export default function Sidebar({
                     aria-label="Open navigation menu"
                     aria-expanded="false"
                 >
-                    <Menu className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    <MenuIcon size={16} />
                 </button>
             )}
 
             {open && (
                 <div
                     onClick={closeDrawer}
-                    className="fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px] md:hidden"
+                    className="fixed inset-0 z-40 bg-black/60 backdrop-blur-[2px] md:hidden"
                     aria-hidden="true"
                 />
             )}
@@ -432,9 +532,10 @@ export default function Sidebar({
                 <SidebarContent isIconCollapsed={collapsed} />
             </aside>
 
+            {/* Mobile drawer — slides in from the left edge */}
             <div
                 className={cn(
-                    "fixed inset-y-0 left-0 z-50 h-full w-[260px] max-w-[85vw] transform border-r border-border bg-[var(--sidebar-background)] transition-transform duration-200 md:hidden",
+                    "fixed inset-y-0 left-0 z-50 h-full w-[272px] max-w-[84vw] overflow-hidden border-r border-border bg-[var(--sidebar-background)] shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] md:hidden",
                     open ? "translate-x-0" : "-translate-x-full pointer-events-none"
                 )}
                 role="dialog"
@@ -444,6 +545,8 @@ export default function Sidebar({
             >
                 <SidebarContent isMobile />
             </div>
+
+            {railTipNode}
         </>
     );
 }
