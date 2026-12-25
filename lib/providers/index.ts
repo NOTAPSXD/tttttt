@@ -1,11 +1,13 @@
 import { ProviderAdapter, ProviderCapabilities, ProviderType } from './types';
 import { clusterAAdapter } from './cluster-a';
 import { clusterBAdapter, clusterCAdapter } from './cluster-b';
+import { visihostWebAdapter } from './visihost-web';
 import { manualAdapter } from './manual';
 
 export * from './types';
 export { clusterAAdapter } from './cluster-a';
 export { clusterBAdapter, clusterCAdapter } from './cluster-b';
+export { visihostWebAdapter } from './visihost-web';
 export { manualAdapter } from './manual';
 
 export async function getCapabilities(providerType: ProviderType = 'provider_a'): Promise<ProviderCapabilities> {
@@ -31,7 +33,16 @@ export function getAdapter(providerType?: string | null): ProviderAdapter {
 /** Select the adapter for a DB server record. */
 export function getAdapterForServer(server: {
     providerType?: string | null;
+    providerServerId?: string | null;
 }): ProviderAdapter {
+    const pid = String(server?.providerServerId || '');
+    if (
+        (pid.startsWith('vh:') || /^[a-f0-9]{24}$/i.test(pid)) &&
+        process.env.VISIHOST_WEB_USER &&
+        process.env.VISIHOST_WEB_PASS
+    ) {
+        return visihostWebAdapter;
+    }
     return getAdapter(server?.providerType);
 }
 
