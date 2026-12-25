@@ -4,7 +4,14 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import axios from "axios";
 import { toast } from "sonner";
-import { Server as ServerIcon, Bookmark, Cpu, MemoryStick, ArrowLeftRight, ArrowUpRight } from "lucide-react";
+import {
+    ArrowLeftRightIcon,
+    ArrowUpRightIcon,
+    BookmarkIcon,
+    CpuIcon,
+    MemoryIcon,
+    ServerStackIcon,
+} from "@/app/components/icons/AdminIcons";
 import { ServerCard } from "@/app/components/client/ServerCard";
 import { TaskTable } from "@/app/components/client/TaskTable";
 import { EmptyState, InlineErrorPanel } from "@/app/components/ui/primitives";
@@ -72,6 +79,52 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
     const visibleServers =
         tab === "bookmarked" ? servers.filter((s) => s.bookmarked) : servers;
 
+    const runningCount = servers.filter((s) => s.status === "RUNNING").length;
+    const totalCpu = servers.reduce((sum, s) => sum + s.cpuCores, 0);
+    const totalMemoryGib =
+        servers.reduce((sum, s) => sum + s.memoryTotalMb, 0) / 1024;
+    const trafficAvailable = servers.some((s) => s.state?.trafficAvailable);
+    const trafficValue = !trafficAvailable
+        ? "—"
+        : traffic.totalGb >= 1024
+          ? `${(traffic.totalGb / 1024).toFixed(2)} TiB`
+          : `${traffic.totalGb.toFixed(2)} GiB`;
+
+    const kpis = [
+        {
+            key: "running",
+            label: "Running",
+            value: `${runningCount} / ${servers.length}`,
+            icon: <ServerStackIcon size={16} aria-hidden="true" />,
+            foot: (
+                <span className="ch-pill ch-pill-ok">
+                    {runningCount} online
+                </span>
+            ),
+        },
+        {
+            key: "cpu",
+            label: "Virtual CPUs",
+            value: totalCpu.toLocaleString(),
+            icon: <CpuIcon size={16} aria-hidden="true" />,
+            foot: <span className="truncate">Allocated cores</span>,
+        },
+        {
+            key: "memory",
+            label: "Memory",
+            value: `${totalMemoryGib.toLocaleString(undefined, { maximumFractionDigits: 1 })} GiB`,
+            icon: <MemoryIcon size={16} aria-hidden="true" />,
+            foot: <span className="truncate">Allocated RAM</span>,
+        },
+        {
+            key: "traffic",
+            label: "Data transferred",
+            value: trafficValue,
+            icon: <ArrowLeftRightIcon size={16} aria-hidden="true" />,
+            foot: <span className="truncate">Current billing period</span>,
+        },
+    ];
+
     return (
         <div className="space-y-5 pb-10">
             {pollError && (
@@ -84,44 +137,74 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
                 />
             )}
 
-            <header className="flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-2xl font-semibold tracking-tight">Server overview</h1>
-                <Link href="/client/servers" className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground">All servers <ArrowUpRight size={16}/></Link>
+            {/* ── Console bar ── */}
+            <header className="ch-panel-depth flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3.5 sm:px-5">
+                <div className="flex min-w-0 items-center gap-3">
+                    <span className="ch-panel-icon">
+                        <ServerStackIcon size={18} aria-hidden="true" />
+                    </span>
+                    <div className="min-w-0">
+                        <p className="ch-eyebrow">Cloud console</p>
+                        <h1 className="truncate text-xl font-semibold tracking-tight text-foreground">
+                            Server overview
+                        </h1>
+                    </div>
+                </div>
+                <Link
+                    href="/client/servers"
+                    className="ch-btn-3d ch-btn-3d-primary shrink-0"
+                >
+                    All servers
+                    <ArrowUpRightIcon size={14} aria-hidden="true" />
+                </Link>
             </header>
+
+            {/* ── Readouts ── */}
             <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                {([
-                    [ServerIcon,"Running", servers.filter(s => s.status === 'RUNNING').length + ' / ' + servers.length, 'text-emerald-500'],
-                    [Cpu,"Virtual CPUs", servers.reduce((sum,s) => sum + s.cpuCores, 0), 'text-sky-500'],
-                    [MemoryStick,"Memory", (servers.reduce((sum,s) => sum + s.memoryTotalMb, 0)/1024).toLocaleString(undefined,{maximumFractionDigits:1}) + ' GiB', 'text-teal-500'],
-                    [ArrowLeftRight,"Data transferred", servers.some(s => s.state?.trafficAvailable) ? (traffic.totalGb>=1024 ? (traffic.totalGb/1024).toFixed(2)+' TiB' : traffic.totalGb.toFixed(2)+' GiB') : '—', 'text-orange-500'],
-                ] as const).map(([Icon,label,value,tint]) => <div key={label} className="rounded-xl border border-border bg-surface p-4 sm:p-5">
-                    <dt className="flex items-center gap-2 text-xs font-medium text-muted-foreground"><Icon size={17} className={tint}/>{label}</dt>
-                    <dd className="mt-3 text-xl font-semibold tracking-tight tabular-nums md:text-2xl">{value}</dd>
-                </div>)}
+                {kpis.map((kpi) => (
+                    <div key={kpi.key} className="ch-kpi rounded-xl p-4">
+                        <div className="flex items-start justify-between gap-2">
+                            <dt className="ch-eyebrow truncate">{kpi.label}</dt>
+                            <span
+                                className="shrink-0 text-[color:var(--ch-accent)]"
+                                aria-hidden="true"
+                            >
+                                {kpi.icon}
+                            </span>
+                        </div>
+                        <dd className="ch-readout mt-2.5 truncate text-xl font-semibold leading-tight text-foreground sm:text-2xl">
+                            {kpi.value}
+                        </dd>
+                        <div className="mt-2 flex min-h-[22px] items-center text-[11px] text-muted-foreground">
+                            {kpi.foot}
+                        </div>
+                    </div>
+                ))}
             </dl>
+
             <section aria-label="Servers">
                 <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <Tabs value={tab} onValueChange={(v) => setTab(v as ServerTab)}>
                             <TabsList
                                 aria-label="Server filter"
-                                className="inline-flex h-auto items-center rounded-lg border border-border bg-surface-sunken p-1"
+                                className="ch-seg h-auto w-auto"
                             >
                                 <TabsTrigger
                                     value="recent"
-                                    className="rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground transition-all duration-150 hover:text-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:shadow-xs"
+                                    className="ch-seg-item h-auto flex-none"
                                 >
                                     All
                                 </TabsTrigger>
                                 <TabsTrigger
                                     value="bookmarked"
-                                    className="rounded-md px-3 py-1.5 text-xs font-medium text-muted-foreground transition-all duration-150 hover:text-foreground data-[state=active]:bg-surface data-[state=active]:text-foreground data-[state=active]:shadow-xs"
+                                    className="ch-seg-item h-auto flex-none"
                                 >
                                     Bookmarked
                                 </TabsTrigger>
                             </TabsList>
                         </Tabs>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="ch-readout text-xs text-muted-foreground">
                             {visibleServers.length} {visibleServers.length === 1 ? "server" : "servers"}
                         </span>
                     </div>
@@ -130,9 +213,9 @@ export default function DashboardContent({ initial }: DashboardContentProps) {
                         <EmptyState
                             icon={
                                 tab === "bookmarked" ? (
-                                    <Bookmark className="h-5 w-5" />
+                                    <BookmarkIcon size={20} />
                                 ) : (
-                                    <ServerIcon className="h-5 w-5" />
+                                    <ServerStackIcon size={20} />
                                 )
                             }
                             title={

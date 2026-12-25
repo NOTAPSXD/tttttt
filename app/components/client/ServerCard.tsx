@@ -5,14 +5,17 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import { toast } from "sonner";
 import {
-    Bookmark, ArrowUpRight, Cpu, MemoryStick,
-    Check,
-    Copy,
-    Play,
-    RotateCcw,
-    Square,
-    Terminal,
-} from "lucide-react";
+    ArrowUpRightIcon,
+    BookmarkIcon,
+    CheckIcon,
+    CopyIcon,
+    CpuIcon,
+    MemoryIcon,
+    PlayIcon,
+    RefreshIcon,
+    StopIcon,
+    TerminalIcon,
+} from "@/app/components/icons/AdminIcons";
 import { Skeleton } from "@/app/components/ui/skeleton";
 import {
     ContextMenu,
@@ -33,11 +36,20 @@ interface ServerCardProps {
     onActionComplete?: () => void;
 }
 
+type PillTone = "ok" | "warn" | "err" | "idle";
+
+const PILL_TONE: Record<PillTone, string> = {
+    ok: "ch-pill-ok",
+    warn: "ch-pill-warn",
+    err: "ch-pill-err",
+    idle: "ch-pill-idle",
+};
+
 export function ServerCardSkeleton({ variant = "compact" }: { variant?: "compact" | "list" }) {
     return (
         <div
             className={cn(
-                "rounded-xl border border-border bg-surface p-4",
+                "ch-panel-depth rounded-xl p-4",
                 variant === "list" && "min-h-[124px]",
             )}
             aria-hidden="true"
@@ -65,24 +77,32 @@ export function ServerCard({ server, onBookmark, onActionComplete }: ServerCardP
 
     const isRunning = server.status === "RUNNING";
     const isStopped = server.status === "STOPPED" || server.status === "OFFLINE";
-    const verifying=server.status==="VERIFYING";
+    const verifying = server.status === "VERIFYING";
     const isSuspended = server.suspended || server.status === "SUSPENDED";
 
-    const statusText = verifying ? "Verifying" : server.status==="UNKNOWN" ? "Unavailable" : isRunning
-        ? "Running"
-        : isStopped
-          ? "Stopped"
-          : isSuspended
-            ? "Suspended"
-            : "Pending";
+    const statusText = verifying
+        ? "Verifying"
+        : server.status === "UNKNOWN"
+          ? "Unavailable"
+          : isRunning
+            ? "Running"
+            : isStopped
+              ? "Stopped"
+              : isSuspended
+                ? "Suspended"
+                : "Pending";
 
-    const statusDotClass = isRunning
-        ? "bg-emerald-500"
-        : isStopped
-          ? "bg-red-500"
-          : isSuspended
-            ? "bg-muted-foreground"
-            : "bg-amber-500";
+    const statusTone: PillTone = verifying
+        ? "warn"
+        : server.status === "UNKNOWN"
+          ? "idle"
+          : isRunning
+            ? "ok"
+            : isStopped
+              ? "err"
+              : isSuspended
+                ? "idle"
+                : "warn";
 
     const cpuLabel = server.cpuCores > 0 ? `${server.cpuCores} vCPU` : null;
     const ramLabel =
@@ -144,11 +164,19 @@ export function ServerCard({ server, onBookmark, onActionComplete }: ServerCardP
         router.push(href);
     };
 
-    if(verifying) return <div className="rounded-xl border border-border bg-surface p-5">
-        <h3 className="truncate font-semibold">{server.name}</h3>
-        <p className="mt-4 text-sm text-amber-600 dark:text-amber-400">Verifying availability</p>
-        <p className="mt-2 text-xs text-muted-foreground">Controls are paused while we check this server.</p>
-    </div>;
+    if (verifying)
+        return (
+            <div className="ch-panel-depth rounded-xl p-5">
+                <h3 className="truncate font-semibold">{server.name}</h3>
+                <p className="mt-4 flex items-center gap-2 text-sm text-amber-600 dark:text-amber-400">
+                    <span className="ch-pill ch-pill-warn">Verifying</span>
+                </p>
+                <p className="mt-2 text-xs text-muted-foreground">
+                    Controls are paused while we check this server.
+                </p>
+            </div>
+        );
+
     return (
         <ContextMenu>
             <ContextMenuTrigger asChild>
@@ -162,67 +190,93 @@ export function ServerCard({ server, onBookmark, onActionComplete }: ServerCardP
                             handleCardClick();
                         }
                     }}
-                    className="instance-card group relative flex h-full min-w-0 cursor-pointer flex-col rounded-xl border border-border bg-surface p-5 outline-none focus-visible:ring-2 focus-visible:ring-orange-500"
+                    className="ch-panel-depth instance-card group relative flex h-full min-w-0 cursor-pointer flex-col rounded-xl p-4 outline-none focus-visible:ring-2 focus-visible:ring-primary sm:p-5"
                 >
-                    <div className="flex items-center gap-3">
-                        <span className="grid size-10 shrink-0 place-items-center rounded-xl border border-border bg-canvas">
-                            <OsIcon os={server.os.icon} size={24} className="size-6" />
+                    {/* ── Identity row ── */}
+                    <div className="flex items-start gap-3">
+                        <span className="ch-panel-icon shrink-0">
+                            <OsIcon os={server.os.icon} size={20} />
                         </span>
                         <div className="min-w-0 flex-1">
-                            <h3 title={server.name} className="truncate text-[15px] font-semibold tracking-tight text-foreground">
+                            <h3
+                                title={server.name}
+                                className="truncate text-[15px] font-semibold tracking-tight text-foreground"
+                            >
                                 {server.name}
                             </h3>
-                            <p title={subtitle} className="mt-1 truncate text-xs text-muted-foreground">
+                            <p title={subtitle} className="mt-0.5 truncate text-xs text-muted-foreground">
                                 {subtitle || "Cloud VPS"}
                             </p>
                         </div>
 
-                        <div className="flex shrink-0 items-center gap-1.5">
-
-                            {onBookmark && (
-                                <button
-                                    type="button"
-                                    onClick={(e) => {
-                                        e.preventDefault();
-                                        e.stopPropagation();
-                                        onBookmark(server.id, !server.bookmarked);
-                                    }}
-                                    className={cn(
-                                        "flex h-7 w-7 items-center justify-center rounded-md border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                                        server.bookmarked
-                                            ? "border-border-strong bg-surface-sunken text-foreground"
-                                            : "border-transparent text-subtle-foreground opacity-70 hover:bg-surface-hover hover:text-foreground group-hover:opacity-100",
-                                    )}
-                                    aria-label={server.bookmarked ? "Remove bookmark" : "Bookmark this server"}
-                                    title={server.bookmarked ? "Remove bookmark" : "Bookmark server"}
-                                >
-                                    <Bookmark
-                                        className="h-3.5 w-3.5"
-                                        style={{ fill: server.bookmarked ? "currentColor" : "none" }}
-                                    />
-                                </button>
-                            )}
-                        </div>
+                        {onBookmark && (
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    onBookmark(server.id, !server.bookmarked);
+                                }}
+                                className={cn(
+                                    "flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                                    server.bookmarked
+                                        ? "border-border-strong bg-surface-sunken text-[color:var(--ch-accent)]"
+                                        : "border-transparent text-subtle-foreground opacity-70 hover:bg-surface-hover hover:text-foreground group-hover:opacity-100",
+                                )}
+                                aria-label={server.bookmarked ? "Remove bookmark" : "Bookmark this server"}
+                                title={server.bookmarked ? "Remove bookmark" : "Bookmark server"}
+                            >
+                                <BookmarkIcon
+                                    size={14}
+                                    style={{ fill: server.bookmarked ? "currentColor" : "none" }}
+                                    aria-hidden="true"
+                                />
+                            </button>
+                        )}
                     </div>
 
-                    <div className="my-6 grid grid-cols-2 gap-6">
+                    {/* ── Live meters ── */}
+                    <div className="my-5 grid grid-cols-2 gap-x-4 gap-y-3">
                         {[
-                            {label:'CPU', value:server.state?.cpuPct, color:'bg-sky-500'},
-                            {label:'Memory', value:server.state?.memPct, color:'bg-teal-500'}
-                        ].map(({label, value, color}) => (
-                            <div key={label}>
-                                <div className="flex justify-between text-xs text-muted-foreground">
-                                    <span className="flex items-center gap-1.5">{label==="CPU"?<Cpu size={14}/>:<MemoryStick size={14}/>}{label}</span><span className="font-mono text-foreground">{value == null ? '—' : Math.round(value) + '%'}</span>
+                            {
+                                label: "CPU",
+                                value: server.state?.cpuPct,
+                                color: "bg-sky-500",
+                                icon: <CpuIcon size={13} aria-hidden="true" />,
+                            },
+                            {
+                                label: "Memory",
+                                value: server.state?.memPct,
+                                color: "bg-teal-500",
+                                icon: <MemoryIcon size={13} aria-hidden="true" />,
+                            },
+                        ].map(({ label, value, color, icon }) => (
+                            <div key={label} className="min-w-0">
+                                <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
+                                    <span className="flex items-center gap-1.5 truncate">
+                                        {icon}
+                                        {label}
+                                    </span>
+                                    <span className="ch-readout shrink-0 text-foreground">
+                                        {value == null ? "—" : Math.round(value) + "%"}
+                                    </span>
                                 </div>
-                                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border">
-                                    {value != null && <div className={'h-full transition-[width] ' + color} style={{width:Math.min(100,value)+'%'}} />}
+                                <div className="ch-meter mt-1.5">
+                                    {value != null && (
+                                        <span
+                                            className={color}
+                                            style={{ width: Math.min(100, value) + "%" }}
+                                        />
+                                    )}
                                 </div>
                             </div>
                         ))}
                     </div>
-                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-xs text-subtle-foreground">
-                        <span className="inline-flex items-center gap-2 font-medium text-muted-foreground">
-                            <span className={cn("size-2 rounded-full",statusDotClass)}/>{statusText}
+
+                    {/* ── Footer ── */}
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3.5">
+                        <span className={cn("ch-pill", PILL_TONE[statusTone])}>
+                            {statusText}
                         </span>
 
                         <div className="flex min-w-0 items-center gap-2">
@@ -234,20 +288,29 @@ export function ServerCard({ server, onBookmark, onActionComplete }: ServerCardP
                                         e.stopPropagation();
                                         copyIpv4();
                                     }}
-                                    className="inline-flex min-w-0 items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[11px] tabular-nums text-muted-foreground transition-colors hover:bg-surface-sunken hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                    className="ch-readout-chip hover:border-border-strong hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                     title="Copy IPv4"
                                     aria-label={`Copy IPv4 ${server.ip}`}
                                 >
                                     <span className="truncate">{server.ip}</span>
                                     {copiedIp ? (
-                                        <Check className="h-3 w-3 text-emerald-500" aria-hidden="true" />
+                                        <CheckIcon
+                                            size={12}
+                                            className="shrink-0 text-status-running"
+                                            aria-hidden="true"
+                                        />
                                     ) : (
-                                        <Copy className="h-3 w-3 opacity-60" aria-hidden="true" />
+                                        <CopyIcon size={12} className="shrink-0 opacity-70" aria-hidden="true" />
                                     )}
                                 </button>
                             )}
-                            <span className="inline-flex shrink-0 items-center gap-1 font-medium text-foreground transition-colors group-hover:text-orange-500">
-                                Manage <ArrowUpRight size={14} className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"/>
+                            <span className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[color:var(--ch-accent)]">
+                                Manage
+                                <ArrowUpRightIcon
+                                    size={13}
+                                    className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                                    aria-hidden="true"
+                                />
                             </span>
                         </div>
                     </div>
@@ -261,14 +324,14 @@ export function ServerCard({ server, onBookmark, onActionComplete }: ServerCardP
                     disabled={Boolean(pendingAction) || isSuspended || isRunning}
                     onSelect={() => runPower("boot", "Start")}
                 >
-                    <Play className="h-3.5 w-3.5 text-status-running" />
+                    <PlayIcon size={13} className="text-status-running" aria-hidden="true" />
                     Start
                 </ContextMenuItem>
                 <ContextMenuItem
                     disabled={Boolean(pendingAction) || isSuspended || !isRunning}
                     onSelect={() => runPower("restart", "Restart")}
                 >
-                    <RotateCcw className="h-3.5 w-3.5" />
+                    <RefreshIcon size={13} aria-hidden="true" />
                     Restart
                 </ContextMenuItem>
                 <ContextMenuItem
@@ -276,16 +339,18 @@ export function ServerCard({ server, onBookmark, onActionComplete }: ServerCardP
                     disabled={Boolean(pendingAction) || isSuspended || !isRunning}
                     onSelect={() => runPower("shutdown", "Stop")}
                 >
-                    <Square className="h-3.5 w-3.5" />
+                    <StopIcon size={13} aria-hidden="true" />
                     Stop
                 </ContextMenuItem>
                 <ContextMenuSeparator />
-                {server.consoleAvailable && <ContextMenuItem disabled={isSuspended} onSelect={openConsole}>
-                    <Terminal className="h-3.5 w-3.5" />
-                    Open Console
-                </ContextMenuItem>}
+                {server.consoleAvailable && (
+                    <ContextMenuItem disabled={isSuspended} onSelect={openConsole}>
+                        <TerminalIcon size={13} aria-hidden="true" />
+                        Open Console
+                    </ContextMenuItem>
+                )}
                 <ContextMenuItem disabled={!server.ip} onSelect={copyIpv4}>
-                    <Copy className="h-3.5 w-3.5" />
+                    <CopyIcon size={13} aria-hidden="true" />
                     Copy IPv4
                 </ContextMenuItem>
             </ContextMenuContent>

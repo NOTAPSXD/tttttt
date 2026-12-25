@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
 import { fetchClientDashboardData } from "@/lib/client-data";
 import DashboardContent from "@/app/components/client/DashboardContent";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { RefreshIcon, WarningIcon } from "@/app/components/icons/AdminIcons";
 
 export default async function ClientDashboardPage() {
     const session = await getServerSession(authOptions);
@@ -15,8 +15,8 @@ export default async function ClientDashboardPage() {
     if (!data) {
         return (
             <div className="flex flex-col items-center justify-center gap-4 px-4 py-20 text-center">
-                <div className="flex h-11 w-11 items-center justify-center rounded-full border border-status-stopped/25 bg-status-stopped-bg text-status-stopped">
-                    <AlertCircle className="h-5 w-5" aria-hidden="true" />
+                <div className="grid h-11 w-11 place-items-center rounded-full border border-status-stopped/25 bg-status-stopped-bg text-status-stopped">
+                    <WarningIcon size={20} aria-hidden="true" />
                 </div>
                 <div className="max-w-md space-y-1">
                     <h1 className="text-lg font-semibold tracking-tight text-foreground">
@@ -28,9 +28,9 @@ export default async function ClientDashboardPage() {
                 </div>
                 <a
                     href="/client"
-                    className="inline-flex h-9 items-center gap-2 rounded-sm bg-primary px-4 text-[13px] font-medium text-primary-foreground transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="ch-btn-3d ch-btn-3d-primary"
                 >
-                    <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <RefreshIcon size={14} aria-hidden="true" />
                     Retry now
                 </a>
             </div>

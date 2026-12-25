@@ -2,13 +2,14 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { notFound } from "next/navigation";
 import { connectDB, User, Server } from "@/lib/db";
-import { getAdapter } from "@/lib/providers";
+import { getAdapter, visihostWebAdapter } from "@/lib/providers";
 import { isAdmin, normalizeRole } from "@/lib/permissions";
 import { Cloud, Cpu, Database, ArrowLeft, Zap, Globe } from "lucide-react";
 import Link from "next/link";
 import ServerAssigner from "@/app/components/ServerAssigner";
 import VmImporter from "@/app/components/VmImporter";
 import { Badge, StatusBadge } from "@/app/components/ui/badge";
+import { ChassisAlert } from "@/app/components/ui/chassis-alert";
 
 export default async function ClusterPage({third}: {third: boolean}) {
     const session = await getServerSession(authOptions);
@@ -51,13 +52,59 @@ export default async function ClusterPage({third}: {third: boolean}) {
         console.error("[vm2] DB Error", e);
     }
 
-    // 3. Upstream catalog (VM2)
+    // 3. Upstream catalog (VM2 / VM3)
     let upstreamServers: any[] = [];
+    let upstreamError: string | null = null;
     try {
         const adapter = getAdapter(provider);
         upstreamServers = (await adapter.listUpstream()) || [];
     } catch (e: any) {
-        console.warn("Virtual server catalog unavailable:", e?.message || e);
+        upstreamError = e?.message || "Upstream catalog unavailable.";
+        console.warn("Virtual server catalog unavailable:", upstreamError);
+    }
+
+    // 3b. Merge VisiHost web-session VPSes (vps2.visihost.in) into Cluster B
+    if (!third && process.env.VISIHOST_WEB_USER && process.env.VISIHOST_WEB_PASS) {
+        try {
+            const webRows = (await visihostWebAdapter.listUpstream()) || [];
+            const seenIps = new Set(upstreamServers.map((s: any) => String(s.ip || "")).filter(Boolean));
+            for (const w of webRows) {
+                if (w.ip && seenIps.has(String(w.ip))) continue;
+                const running = Number(w.status) === 1;
+                upstreamServers.push({
+                    id: `vh:${w.id}`,
+                    name: w.hostname || w.ip || `VisiHost ${w.vpsid || w.id}`,
+                    hostname: w.hostname || null,
+                    ip: w.ip || null,
+                    cores: w.cores || 1,
+                    ram: w.ram || 1024,
+                    disk: w.disk || null,
+                    os: w.os || null,
+                    status: running ? "RUNNING" : "STOPPED",
+                    state: { running, status: running ? "RUNNING" : "STOPPED" },
+                    source: "visihost-web",
+                });
+            }
+            if (upstreamServers.length > 0) upstreamError = null;
+        } catch (e: any) {
+            if (!upstreamError) upstreamError = e?.message || "VisiHost web panel unavailable.";
+            console.warn("[vm2] VisiHost web catalog unavailable:", e?.message || e);
+        }
+    }
+
+    // 3c. Fallback to DB records if upstream failed so real servers never vanish as 0
+    if (upstreamServers.length === 0 && dbServers.length > 0) {
+        upstreamServers = dbServers.map((s: any) => ({
+            id: s.providerServerId || s.id,
+            name: s.name || s.hostname || s.ip || "Server",
+            hostname: s.hostname || null,
+            ip: s.ip || null,
+            cpu: s.cpu || null,
+            ram: s.ram || null,
+            disk: s.disk || null,
+            status: s.suspended ? "SUSPENDED" : (s.status || "UNKNOWN"),
+            state: { running: String(s.status || "").toUpperCase() === "RUNNING" },
+        }));
     }
 
     // 4. Merge provider catalog with DB assignments
@@ -100,6 +147,20 @@ export default async function ClusterPage({third}: {third: boolean}) {
 
     return (
         <div className="space-y-6 pb-16 w-full">
+            {/* Upstream health — surfaced so a token/credential fault is never silent */}
+            {upstreamError && (
+                <ChassisAlert
+                    tone="warn"
+                    title={`${third ? "Ateex Cloud" : "VisiHost"} upstream API unreachable`}
+                    detail={
+                        <>
+                            <code>{upstreamError}</code> — live inventory could not be read.
+                            The table below falls back to the last recorded database state.
+                        </>
+                    }
+                />
+            )}
+
             {/* Breadcrumb & Header */}
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div>

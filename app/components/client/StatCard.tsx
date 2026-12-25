@@ -1,5 +1,7 @@
 /**
  * StatCard — compact VirtFusion-style metric card for dashboard & fleet stats.
+ * Rendered as a machined chassis tile (`.ch-kpi`) so client and admin
+ * readouts share the same hardware-console language.
  */
 import React from "react";
 import { StatusDot } from "@/app/components/ui/primitives";
@@ -43,18 +45,11 @@ export function StatCard({
     const displayValue = value && value.trim().length > 0 ? value : "-";
 
     return (
-        <div
-            className={cn(
-                "relative rounded-md border border-border bg-surface p-4 transition-colors duration-150 hover:border-border-strong",
-                className,
-            )}
-        >
+        <div className={cn("ch-kpi rounded-xl p-4", className)}>
             {/* Header row: label + status dot / muted icon */}
-            <div className="mb-2 flex items-center justify-between gap-2">
-                <span className="text-xs font-medium text-muted-foreground">
-                    {label}
-                </span>
-                <div className="flex items-center gap-2">
+            <div className="flex items-start justify-between gap-2">
+                <span className="ch-eyebrow truncate">{label}</span>
+                <div className="flex shrink-0 items-center gap-2">
                     {showDot && (
                         <StatusDot
                             tone={tone}
@@ -62,7 +57,7 @@ export function StatCard({
                         />
                     )}
                     {icon && (
-                        <span className="text-subtle-foreground" aria-hidden="true">
+                        <span className="text-[color:var(--ch-accent)]" aria-hidden="true">
                             {icon}
                         </span>
                     )}
@@ -70,8 +65,8 @@ export function StatCard({
             </div>
 
             {/* Value row */}
-            <div className="flex items-baseline gap-1.5">
-                <span className="text-2xl font-semibold leading-tight tracking-tight text-foreground tabular-nums">
+            <div className="mt-2.5 flex items-baseline gap-1.5">
+                <span className="ch-readout truncate text-2xl font-semibold leading-tight text-foreground">
                     {displayValue}
                 </span>
                 {unit && displayValue !== "-" && (
@@ -105,7 +100,7 @@ export function StatCard({
 
 export function StatCardSkeleton() {
     return (
-        <div className="rounded-md border border-border bg-surface p-4" aria-hidden="true">
+        <div className="ch-kpi rounded-xl p-4" aria-hidden="true">
             <div className="mb-3 flex items-center justify-between">
                 <Skeleton className="h-3.5 w-20" />
                 <Skeleton className="h-4 w-4 rounded-sm" />

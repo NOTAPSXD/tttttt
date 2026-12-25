@@ -450,5 +450,161 @@ export function ChevronDownIcon(props: AdminIconProps) {
     );
 }
 
+/* ── Client console ─────────────────────────────────────────────────── */
+
+/** Triangle with a bang — degraded / failed upstream. */
+export function WarningIcon(props: AdminIconProps) {
+    return (
+        <Icon {...props}>
+            <path d="M10.6 3.9 2.5 18.2a1.6 1.6 0 0 0 1.4 2.4h16.2a1.6 1.6 0 0 0 1.4-2.4L13.4 3.9a1.6 1.6 0 0 0-2.8 0Z" />
+            <path d="M12 9v4.25" />
+            <circle cx="12" cy="16.75" r="1" fill="currentColor" stroke="none" />
+        </Icon>
+    );
+}
+
+/** Silicon die with pins — vCPU / compute. */
+export function CpuIcon(props: AdminIconProps) {
+    return (
+        <Icon {...props}>
+            <rect x="6.5" y="6.5" width="11" height="11" rx="2" />
+            <rect x="10" y="10" width="4" height="4" rx="1" />
+            <path d="M9.5 3.5v3M14.5 3.5v3M9.5 17.5v3M14.5 17.5v3" />
+            <path d="M3.5 9.5h3M3.5 14.5h3M17.5 9.5h3M17.5 14.5h3" />
+        </Icon>
+    );
+}
+
+/** DIMM stick — memory. */
+export function MemoryIcon(props: AdminIconProps) {
+    return (
+        <Icon {...props}>
+            <rect x="2.75" y="7" width="18.5" height="8.5" rx="1.75" />
+            <path d="M6 10.25v2.5M9.75 10.25v2.5M13.5 10.25v2.5M17.25 10.25v2.5" />
+            <path d="M5.5 15.5v2.75M10 15.5v2.75M14.5 15.5v2.75M19 15.5v2.75" />
+        </Icon>
+    );
+}
+
+/** Two opposed arrows — data transferred. */
+export function ArrowLeftRightIcon(props: AdminIconProps) {
+    return (
+        <Icon {...props}>
+            <path d="M4 8.5h13" />
+            <path d="m13.5 5 3.5 3.5-3.5 3.5" />
+            <path d="M20 15.5H7" />
+            <path d="M10.5 12 7 15.5 10.5 19" />
+        </Icon>
+    );
+}
+
+/** Power symbol — start / stop. */
+export function PowerIcon(props: AdminIconProps) {
+    return (
+        <Icon {...props}>
+            <path d="M12 3.5v7.5" />
+            <path d="M7.4 6.6a7.5 7.5 0 1 0 9.2 0" />
+        </Icon>
+    );
+}
+
+/** Play triangle — boot an instance. */
+export function PlayIcon(props: AdminIconProps) {
+    return (
+        <Icon {...props}>
+            <path d="M7.5 4.75 19 12 7.5 19.25V4.75Z" />
+        </Icon>
+    );
+}
+
+/** Rounded square — halt an instance. */
+export function StopIcon(props: AdminIconProps) {
+    return (
+        <Icon {...props}>
+            <rect x="5.5" y="5.5" width="13" height="13" rx="2.5" />
+        </Icon>
+    );
+}
+
+/** Two stacked sheets — copy to clipboard. */
+export function CopyIcon(props: AdminIconProps) {
+    return (
+        <Icon {...props}>
+            <rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2" />
+            <path d="M15.5 5.5v-.25A1.75 1.75 0 0 0 13.75 3.5H5.75A1.75 1.75 0 0 0 4 5.25v8a1.75 1.75 0 0 0 1.75 1.75H6" />
+        </Icon>
+    );
+}
+
+/** Ribbon bookmark — pin a server. */
+export function BookmarkIcon(props: AdminIconProps) {
+    return (
+        <Icon {...props}>
+            <path d="M6.5 4.75A1.75 1.75 0 0 1 8.25 3h7.5a1.75 1.75 0 0 1 1.75 1.75V21l-5.5-3.9L6.5 21V4.75Z" />
+        </Icon>
+    );
+}
+
+/** Three rules with bullets — table view. */
+export function ListIcon(props: AdminIconProps) {
+    return (
+        <Icon {...props}>
+            <path d="M9 6.5h11M9 12h11M9 17.5h11" />
+            <path d="M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01" />
+        </Icon>
+    );
+}
+
+/** Shield with a tick — two-factor authentication. */
+export function ShieldCheckIcon(props: AdminIconProps) {
+    return (
+        <Icon {...props}>
+            <path d="M12 2.75 19.25 5.4v6.05c0 4.35-2.95 8.25-7.25 9.8-4.3-1.55-7.25-5.45-7.25-9.8V5.4L12 2.75Z" />
+            <path d="m8.75 12 2.2 2.2 4.3-4.3" />
+        </Icon>
+    );
+}
+
+/** Dial — last login stamp. */
+export function ClockIcon(props: AdminIconProps) {
+    return (
+        <Icon {...props}>
+            <circle cx="12" cy="12" r="8.25" />
+            <path d="M12 7.5V12l3 1.75" />
+        </Icon>
+    );
+}
+
+/** Meridians — timezone. */
+export function GlobeIcon(props: AdminIconProps) {
+    return (
+        <Icon {...props}>
+            <circle cx="12" cy="12" r="8.25" />
+            <path d="M3.75 12h16.5" />
+            <path d="M12 3.75c2.2 2.3 3.3 5.2 3.3 8.25s-1.1 5.95-3.3 8.25c-2.2-2.3-3.3-5.2-3.3-8.25S9.8 6.05 12 3.75Z" />
+        </Icon>
+    );
+}
+
+/** Single figure — account holder. */
+export function UserIcon(props: AdminIconProps) {
+    return (
+        <Icon {...props}>
+            <circle cx="12" cy="8" r="3.5" />
+            <path d="M4.75 20a7.25 7.25 0 0 1 14.5 0" />
+        </Icon>
+    );
+}
+
+/** Two stacked plates — disk volume. */
+export function DiskIcon(props: AdminIconProps) {
+    return (
+        <Icon {...props}>
+            <ellipse cx="12" cy="6.5" rx="7.5" ry="3" />
+            <path d="M4.5 6.5v11c0 1.66 3.36 3 7.5 3s7.5-1.34 7.5-3v-11" />
+        </Icon>
+    );
+}
+
 /** Shared type for every icon in this file. */
 export type AdminIconType = (props: AdminIconProps) => ReactNode;

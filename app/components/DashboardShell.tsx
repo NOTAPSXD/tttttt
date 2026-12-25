@@ -146,12 +146,15 @@ export default function DashboardShell({
         user?.role === "SUPER_ADMIN" ||
         user?.role === "SUPPORT";
     const isAdminPath = pathname.startsWith("/admin");
+    // The customer console shares the machined chassis with the admin
+    // surface so both halves of the product read as one machine.
+    const chassisScope = isAdminPath ? "ch-admin-scope" : "ch-client-scope";
 
     return (
         <div
             className={cn(
                 "flex h-screen min-h-dvh overflow-hidden bg-[var(--sidebar-background)] text-foreground",
-                isAdminPath && "ch-admin-scope"
+                chassisScope
             )}
         >
             {/* Sidebar (Desktop collapsible + Mobile Drawer) */}
@@ -166,7 +169,7 @@ export default function DashboardShell({
             <div
                 className={cn(
                     "relative flex min-h-[calc(100svh-1rem)] flex-1 flex-col overflow-hidden bg-canvas md:border-l md:border-border",
-                    isAdminPath && "ch-chassis-grid"
+                    "ch-chassis-grid"
                 )}
             >
                 {/* ── Mobile Sticky Header ── */}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useNotifications } from "@/app/contexts/NotificationContext";
-import { CheckCheck } from "lucide-react";
+import { BellIcon, CheckIcon } from "@/app/components/icons/AdminIcons";
 import { StatusDot } from "@/app/components/ui/primitives";
 import { timeAgo, ServerTone } from "@/lib/clientserver";
 import NotificationCenter from "@/app/components/notifications/NotificationCenter";
@@ -26,23 +26,28 @@ export function CompactNotificationsPanel() {
     const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications();
 
     return (
-        <div className="flex flex-col justify-between rounded-lg border border-border bg-surface p-5">
+        <div className="ch-panel-depth flex flex-col justify-between rounded-xl p-5">
             <div className="flex items-center justify-between gap-3">
-                <h2 className="text-[17px] font-medium tracking-tight text-foreground">
-                    Notifications
-                </h2>
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 items-center gap-3">
+                    <span className="ch-panel-icon shrink-0">
+                        <BellIcon size={18} aria-hidden="true" />
+                    </span>
+                    <h2 className="truncate text-[17px] font-medium tracking-tight text-foreground">
+                        Notifications
+                    </h2>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
                     {unreadCount > 0 && (
                         <button
                             type="button"
                             onClick={markAllAsRead}
-                            className="text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
+                            className="ch-btn-3d ch-btn-3d-sm"
                             aria-label="Mark all notifications as read"
                         >
                             Mark all read
                         </button>
                     )}
-                    <span className="inline-flex min-w-[28px] items-center justify-center rounded bg-status-running-bg px-2 py-1 text-xs font-semibold tabular-nums text-status-running">
+                    <span className="ch-pill ch-pill-accent ch-pill-no-dot tabular-nums">
                         {unreadCount}
                     </span>
                 </div>
@@ -50,11 +55,12 @@ export function CompactNotificationsPanel() {
 
             {notifications.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-8 text-center">
-                    <CheckCheck
-                        className="mb-2.5 h-11 w-11 text-status-running/60"
-                        strokeWidth={2}
+                    <span
+                        className="mb-2.5 grid h-11 w-11 place-items-center rounded-full border border-border bg-surface-sunken text-status-running/70"
                         aria-hidden="true"
-                    />
+                    >
+                        <CheckIcon size={20} />
+                    </span>
                     <p className="text-sm text-muted-foreground">
                         No unread notifications
                     </p>

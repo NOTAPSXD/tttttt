@@ -7,6 +7,7 @@ import Link from "next/link";
 import ServerAssigner from "@/app/components/ServerAssigner";
 
 import { Badge, StatusBadge } from "@/app/components/ui/badge";
+import { ChassisAlert } from "@/app/components/ui/chassis-alert";
 
 export default async function Vm1Page() {
     await connectDB();
@@ -54,11 +55,28 @@ export default async function Vm1Page() {
 
     // 3. Upstream catalog (VM1)
     let vfServers: any[] = [];
+    let upstreamError: string | null = null;
     try {
         const adapter = getAdapter("provider_a");
         vfServers = (await adapter.listUpstream()) || [];
     } catch (e: any) {
-        console.warn("[vm1] VM1 catalog unavailable:", e?.message || e);
+        upstreamError = e?.message || "VirtFusion API unavailable.";
+        console.warn("[vm1] VM1 catalog unavailable:", upstreamError);
+    }
+
+    // Fallback to DB records if upstream API failed/returned empty
+    if (vfServers.length === 0 && dbServers.length > 0) {
+        vfServers = dbServers.map((s: any) => ({
+            id: s.providerServerId || s.id,
+            name: s.name || s.hostname || s.ip || "Server",
+            hostname: s.hostname || null,
+            ip: s.ip || null,
+            cpu: s.cpu || null,
+            ram: s.ram || null,
+            disk: s.disk || null,
+            status: s.suspended ? "SUSPENDED" : (s.status || "UNKNOWN"),
+            state: { running: String(s.status || "").toUpperCase() === "RUNNING" },
+        }));
     }
 
     // 4. Merge provider catalog with DB assignments
@@ -101,6 +119,20 @@ export default async function Vm1Page() {
 
     return (
         <div className="space-y-6 pb-16 w-full">
+            {/* Upstream health — surfaced so a token/credential fault is never silent */}
+            {upstreamError && (
+                <ChassisAlert
+                    tone="warn"
+                    title="Cluster A upstream API unreachable"
+                    detail={
+                        <>
+                            <code>{upstreamError}</code> — live inventory could not be read.
+                            The table below falls back to the last recorded database state.
+                        </>
+                    }
+                />
+            )}
+
             {/* Breadcrumb & Header */}
             <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
                 <div>
