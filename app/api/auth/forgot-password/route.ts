@@ -25,8 +25,11 @@ export async function POST(req: Request) {
 
         const user = await User.findOne({ emailLower: parsed.data.email });
         if (user && !user.suspended && user.status !== 'suspended') {
-            void accountMail({id:String(user._id),name:user.name,email:user.email},true,'SYSTEM',true)
-                .catch(() => console.error('Unable to prepare recovery email.'));
+            try {
+                await accountMail({id:String(user._id),name:user.name,email:user.email},true,'SYSTEM',true);
+            } catch (mailErr) {
+                console.error('Unable to send recovery email:', mailErr instanceof Error ? mailErr.message : mailErr);
+            }
         }
 
         // Ensure normalized response timing
