@@ -4,6 +4,7 @@ import "./globals.css";
 import { NotificationProvider } from "@/app/contexts/NotificationContext";
 import { AuthProvider } from "@/app/components/AuthProvider";
 import { AppToaster, ThemeProvider } from "@/app/components/ThemeProvider";
+import { PwaRegister } from "@/app/components/PwaRegister";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -21,6 +22,14 @@ export const metadata: Metadata = {
   title: "CrateHost.in — VPS Control Panel",
   description: "Manage and monitor your CrateHost VPS infrastructure.",
   applicationName: "CrateHost.in",
+  appleWebApp: {
+    capable: true,
+    title: "CrateHost VPS",
+    statusBarStyle: "black-translucent",
+  },
+  formatDetection: {
+    telephone: false,
+  },
 };
 
 export const viewport: Viewport = {
@@ -44,6 +53,7 @@ export default function RootLayout({
             <NotificationProvider>
               {children}
               <AppToaster />
+              <PwaRegister />
             </NotificationProvider>
           </AuthProvider>
         </ThemeProvider>
