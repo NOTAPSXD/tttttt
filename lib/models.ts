@@ -15,6 +15,7 @@ export type TaskStatusValue = 'queued' | 'running' | 'done' | 'failed' | 'cancel
 export type AssignmentStatusValue = 'active' | 'closed';
 export type ShareStatusValue = 'pending' | 'accepted' | 'revoked';
 export type BucketGranularity = 'hour' | 'day';
+export type ApiKeyKind = 'user' | 'admin';
 
 // ── Interfaces ────────────────────────────────────────────────
 
@@ -341,6 +342,25 @@ export interface IFirewallRule extends Document {
     action: 'allow' | 'deny';
     description?: string;
     createdAt: Date;
+}
+
+export interface IApiKey extends Document {
+    _id: any;
+    userId: any;
+    name: string;
+    prefix: string;
+    keyHash: string;
+    kind: ApiKeyKind;
+    scopes: string[];
+    allowedServerIds: any[];
+    allowedIps: string[];
+    usageCount: number;
+    lastUsedAt?: Date | null;
+    lastUsedIp?: string | null;
+    expiresAt?: Date | null;
+    revokedAt?: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
 }
 
 // ── Schemas ───────────────────────────────────────────────────
@@ -790,6 +810,28 @@ const FirewallRuleSchema = new Schema<IFirewallRule>(
 
 FirewallRuleSchema.index({ serverId: 1, direction: 1, createdAt: -1 });
 
+const ApiKeySchema = new Schema<IApiKey>(
+    {
+        userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+        name: { type: String, required: true, trim: true, maxlength: 80 },
+        prefix: { type: String, required: true, trim: true },
+        keyHash: { type: String, required: true, unique: true },
+        kind: { type: String, enum: ['user', 'admin'], default: 'user', required: true },
+        scopes: { type: [String], default: [] },
+        allowedServerIds: { type: [Schema.Types.ObjectId], ref: 'Server', default: [] },
+        allowedIps: { type: [String], default: [] },
+        usageCount: { type: Number, default: 0, min: 0 },
+        lastUsedAt: { type: Date, default: null },
+        lastUsedIp: { type: String, default: null },
+        expiresAt: { type: Date, default: null },
+        revokedAt: { type: Date, default: null },
+    },
+    { timestamps: true }
+);
+
+ApiKeySchema.index({ userId: 1, createdAt: -1 });
+ApiKeySchema.index({ kind: 1, revokedAt: 1 });
+
 // ── Model registration ────────────────────────────────────────
 
 export const User: Model<IUser> = mongoose.models.User || mongoose.model<IUser>('User', UserSchema);
@@ -824,6 +866,8 @@ export const Volume: Model<IVolume> = mongoose.models.Volume || mongoose.model<I
 export const Snapshot: Model<ISnapshot> = mongoose.models.Snapshot || mongoose.model<ISnapshot>('Snapshot', SnapshotSchema);
 export const FirewallRule: Model<IFirewallRule> =
     mongoose.models.FirewallRule || mongoose.model<IFirewallRule>('FirewallRule', FirewallRuleSchema);
+export const ApiKey: Model<IApiKey> =
+    mongoose.models.ApiKey || mongoose.model<IApiKey>('ApiKey', ApiKeySchema);
 
 // All models that should be index-verified at boot.
 export const ALL_MODELS: Model<any>[] = [
@@ -850,4 +894,5 @@ export const ALL_MODELS: Model<any>[] = [
     Volume,
     Snapshot,
     FirewallRule,
+    ApiKey,
 ];

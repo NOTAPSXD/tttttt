@@ -23,6 +23,7 @@ import {
     Volume,
     Snapshot,
     FirewallRule,
+    ApiKey,
     type IUser,
     type IPasswordResetToken,
     type IServer,
@@ -46,6 +47,8 @@ import {
     type IVolume,
     type ISnapshot,
     type IFirewallRule,
+    type IApiKey,
+    type ApiKeyKind,
     type UserRole,
     type ProviderType,
     type ServerStatusValue,
@@ -80,6 +83,7 @@ export {
     Volume,
     Snapshot,
     FirewallRule,
+    ApiKey,
 };
 
 // Export types
@@ -107,6 +111,8 @@ export type {
     IVolume,
     ISnapshot,
     IFirewallRule,
+    IApiKey,
+    ApiKeyKind,
     UserRole,
     ProviderType,
     ServerStatusValue,

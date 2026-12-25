@@ -739,74 +739,71 @@ export default function ServerDetailContent({
                                             Force stop bypasses a safe shutdown.
                                         </p>
                                     </div>
-                                    <div className="flex flex-wrap items-center gap-2">
-                                        {!isRunning && <Button
-                                            size="sm"
-                                            variant="success"
-                                            disabled={Boolean(action) || isSuspended || isRunning}
-                                            loading={action === "boot"}
-                                            onClick={() => handlePower("boot")}
-                                        >
-                                            <Play className="h-3.5 w-3.5" /> Start
-                                        </Button>}
-                                        <Button
-                                            size="sm"
-                                            variant="secondary"
+                                    <div className="ch-console-tray flex flex-wrap items-center gap-2.5 rounded-xl p-3">
+                                        {!isRunning && (
+                                            <button
+                                                type="button"
+                                                className="ch-btn-3d ch-btn-3d-start"
+                                                disabled={Boolean(action) || isSuspended || isRunning}
+                                                onClick={() => handlePower("boot")}
+                                            >
+                                                <Play className="h-3.5 w-3.5" /> {action === "boot" ? "Starting..." : "Start"}
+                                            </button>
+                                        )}
+                                        <button
+                                            type="button"
+                                            className="ch-btn-3d ch-btn-3d-restart"
                                             disabled={Boolean(action) || isSuspended || !isRunning}
-                                            loading={action === "restart"}
                                             onClick={() => handlePower("restart")}
                                         >
-                                            <RotateCcw className="h-3.5 w-3.5" /> Restart
-                                        </Button>
-                                        <Button
-                                            size="sm"
-                                            variant="secondary"
+                                            <RotateCcw className={`h-3.5 w-3.5 ${action === "restart" ? "animate-spin" : ""}`} /> Restart
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="ch-btn-3d ch-btn-3d-stop"
                                             disabled={Boolean(action) || isSuspended || !isRunning}
-                                            loading={action === "shutdown"}
                                             onClick={() => handlePower("shutdown")}
                                         >
-                                            <Square className="h-3.5 w-3.5" /> Stop
-                                        </Button>
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            className="text-red-500 hover:bg-red-500/10"
+                                            <Square className="h-3.5 w-3.5" /> {action === "shutdown" ? "Stopping..." : "Stop"}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            className="ch-btn-3d ch-btn-3d-kill"
                                             disabled={Boolean(action) || isSuspended || !isRunning}
-                                            loading={action === "powerOff"}
                                             onClick={() => handlePower("powerOff")}
                                         >
                                             <PowerOff className="h-3.5 w-3.5" /> Force Stop
-                                        </Button>
-                                        {caps.vnc && <a
-                                            href={`/api/vps/${serverId}/vnc`}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            aria-disabled={isSuspended}
-                                            className={
-                                                isSuspended
-                                                    ? "pointer-events-none inline-flex h-8 items-center gap-1.5 rounded-sm border border-border-strong bg-surface-elevated px-2.5 text-xs font-medium text-foreground opacity-50"
-                                                    : "inline-flex h-8 items-center gap-1.5 rounded-sm border border-border-strong bg-surface-elevated px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-surface-hover"
-                                            }
-                                        >
-                                            <Terminal className="h-3.5 w-3.5" /> Open VNC Console
-                                        </a>}
-                                        {caps.resetPassword && <Button
-                                            size="sm"
-                                            variant="outline"
-                                            disabled={isSuspended || resettingPassword}
-                                            onClick={resetPassword}
-                                        >
-                                            <Lock className="h-3.5 w-3.5" /> Reset Password
-                                        </Button>}
+                                        </button>
+                                        {caps.vnc && (
+                                            <a
+                                                href={`/api/vps/${serverId}/vnc`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                aria-disabled={isSuspended}
+                                                className={`ch-btn-3d ${isSuspended ? "pointer-events-none opacity-45" : ""}`}
+                                            >
+                                                <Terminal className="h-3.5 w-3.5" /> VNC Console
+                                            </a>
+                                        )}
+                                        {caps.resetPassword && (
+                                            <button
+                                                type="button"
+                                                className="ch-btn-3d"
+                                                disabled={isSuspended || resettingPassword}
+                                                onClick={resetPassword}
+                                            >
+                                                <Lock className="h-3.5 w-3.5" /> {resettingPassword ? "Resetting..." : "Reset Password"}
+                                            </button>
+                                        )}
                                         {caps.rebuild && (
-                                            <Button
-                                                size="sm"
-                                                variant="destructive"
+                                            <button
+                                                type="button"
+                                                className="ch-btn-3d ch-btn-3d-kill"
                                                 disabled={Boolean(action) || isSuspended}
                                                 onClick={() => setRebuildOpen(true)}
                                             >
                                                 <RefreshCw className="h-3.5 w-3.5" /> Rebuild OS
-                                            </Button>
+                                            </button>
                                         )}
                                     </div>
                                 </div>
@@ -814,15 +811,15 @@ export default function ServerDetailContent({
 
                             <div className="space-y-4">
                                 <h2 className="text-sm font-semibold">Server details</h2>
-                                <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border lg:grid-cols-4">
+                                <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                                     {([
                                         [Cpu,'Processor',cores + ' vCPU',cpuModel],
                                         [MemoryStick,'Memory',memTotalGb>0?Number(memTotalGb.toFixed(2))+' GiB':'—',null],
                                         [HardDrive,'Storage',initial.capacity || '—',null],
                                         [Shield,'OS image',osLabel,osKernel],
-                                    ] as const).map(([Icon,label,value,detail])=><div key={label} className="min-w-0 bg-surface p-4">
+                                    ] as const).map(([Icon,label,value,detail])=><div key={label} className="ch-panel-depth min-w-0 rounded-xl p-4">
                                         <dt className="flex items-center gap-2 text-xs text-muted-foreground"><Icon size={15}/>{label}</dt>
-                                        <dd title={String(value)} className="mt-2 truncate text-sm font-medium">{value}</dd>
+                                        <dd title={String(value)} className="mt-2 truncate text-sm font-semibold">{value}</dd>
                                         {detail && <dd className="truncate text-xs text-muted-foreground">{detail}</dd>}
                                     </div>)}
                                 </dl>
