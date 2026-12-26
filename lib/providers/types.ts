@@ -129,6 +129,14 @@ export interface ResetPasswordResult {
     expectedPassword?: string;
 }
 
+export interface OsTemplate {
+    id: string;
+    name: string;
+    group?: string;
+    version?: string;
+    arch?: string;
+}
+
 export interface ProviderAdapter {
     readonly providerType: ProviderType;
     getCapabilities(): Promise<ProviderCapabilities>;
@@ -141,7 +149,8 @@ export interface ProviderAdapter {
     getDetail(serverId: string): Promise<ProviderDetail | null>;
     getState(serverId: string): Promise<ProviderState | null>;
     power(serverId: string, action: PowerAction): Promise<ServerPowerResult>;
-    resetPassword(serverId: string, opts?: { user?: string }): Promise<ResetPasswordResult>;
+    resetPassword(serverId: string, opts?: { user?: string; password?: string }): Promise<ResetPasswordResult>;
+    listOsTemplates?(serverId: string): Promise<OsTemplate[]>;
     getVNC(serverId: string): Promise<{ url: string } | null>;
     getTasks(serverId: string): Promise<any[]>;
     getBackups(serverId: string): Promise<ServerBackupRef[]>;

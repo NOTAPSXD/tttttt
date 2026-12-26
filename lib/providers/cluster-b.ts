@@ -10,6 +10,7 @@ import {
     ProviderState,
     PowerAction,
     ResetPasswordResult,
+    OsTemplate,
     ServerBackupRef,
     ServerPowerResult,
     unsupported,
@@ -150,14 +151,14 @@ export class ClusterBAdapter implements ProviderAdapter {
         const caps: ProviderCapabilities = {
             liveStats: true,
             power: true,
-            rebuild: false,
+            rebuild: true,
             resetPassword: true,
             rename: true,
             rdns: false,
             isoMount: false,
             backups: false,
             backupsRestore: false,
-            osList: false,
+            osList: true,
             storageDetail: true,
             networkInfo: true,
             vnc: false,
@@ -462,12 +463,12 @@ export class ClusterBAdapter implements ProviderAdapter {
         };
     }
 
-    async resetPassword(serverId: string, opts?: { user?: string }): Promise<ResetPasswordResult> {
-        // `opts.user` is the account whose password is reset (kept for signature
-        // compatibility with existing control flows). The password itself is
-        // always generated here — it must never be derived from the username.
-        void opts;
-        const newpass = generateSecurePassword();
+    async resetPassword(serverId: string, opts?: { user?: string; password?: string }): Promise<ResetPasswordResult> {
+        // `opts.user` is kept for signature compatibility. When the caller provides
+        // a validated password we pass it through; otherwise generate a random 20-char password.
+        void opts?.user;
+        const requested = typeof opts?.password === 'string' ? opts.password.trim() : '';
+        const newpass = requested.length >= 8 ? requested : generateSecurePassword();
         const postData = {
             changepass: '1',
             changepass_submit: 'Change Password',
@@ -513,8 +514,76 @@ export class ClusterBAdapter implements ProviderAdapter {
         return raw?.storage || [];
     }
 
+    async listOsTemplates(serverId: string): Promise<OsTemplate[]> {
+        try {
+            const res = await this.callApi('ostemplate', { svs: serverId }, 'GET');
+            const rawMap = res?.oslist || res?.ostemplates || res?.data?.oslist || {};
+            const out: OsTemplate[] = [];
+            if (rawMap && typeof rawMap === 'object') {
+                for (const [groupOrKey, value] of Object.entries(rawMap)) {
+                    if (value && typeof value === 'object' && !Array.isArray(value)) {
+                        const obj = value as Record<string, any>;
+                        if (obj.name || obj.os_name) {
+                            const id = String(obj.osid ?? obj.id ?? groupOrKey);
+                            out.push({
+                                id,
+                                name: String(obj.name || obj.os_name),
+                                group: obj.distro ? String(obj.distro) : undefined,
+                                version: obj.version ? String(obj.version) : undefined,
+                            });
+                        } else {
+                            // Virtualizor nested map: { ubuntu: { "123": { name: "Ubuntu 22.04" } } }
+                            for (const [subId, subVal] of Object.entries(obj)) {
+                                if (subVal && typeof subVal === 'object') {
+                                    const s = subVal as Record<string, any>;
+                                    out.push({
+                                        id: String(s.osid ?? s.id ?? subId),
+                                        name: String(s.name || s.os_name || `OS ${subId}`),
+                                        group: groupOrKey,
+                                        version: s.version ? String(s.version) : undefined,
+                                    });
+                                } else if (typeof subVal === 'string') {
+                                    out.push({
+                                        id: String(subId),
+                                        name: subVal,
+                                        group: groupOrKey,
+                                    });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return out;
+        } catch {
+            return [];
+        }
+    }
+
     async rebuild(serverId: string, opts: { osId: string; hostname?: string; password?: string }): Promise<ServerPowerResult> {
-        return unsupported('This feature is not available for this server.');
+        try {
+            const newpass = opts.password && opts.password.trim().length >= 8
+                ? opts.password.trim()
+                : generateSecurePassword();
+            const postData: Record<string, string> = {
+                reinsos: '1',
+                newos: opts.osId,
+                newpass,
+                conf: newpass,
+                ...(opts.hostname ? { hostname: opts.hostname } : {}),
+            };
+            const res = await this.callApi('ostemplate', { svs: serverId }, 'POST', postData);
+            if (!confirmed(res)) {
+                return {
+                    success: false,
+                    error: { code: 'UNKNOWN', message: 'OS reinstall was not confirmed by provider.', retryable: false },
+                };
+            }
+            return { success: true, data: { ok: true, expectedPassword: opts.password ? undefined : newpass } };
+        } catch (e) {
+            const err = e instanceof ProviderError ? e : new ProviderError({ code: 'UNKNOWN', message: 'OS reinstall failed.', retryable: false });
+            return { success: false, error: err.toPayload() };
+        }
     }
 
     async setRdns(serverId: string, ip: string, ptr: string): Promise<ServerPowerResult> {

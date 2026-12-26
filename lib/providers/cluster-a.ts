@@ -8,6 +8,7 @@ import {
     ProviderState,
     PowerAction,
     ResetPasswordResult,
+    OsTemplate,
     ServerBackupRef,
     ServerPowerResult,
     unsupported,
@@ -400,6 +401,44 @@ export class ClusterAAdapter implements ProviderAdapter {
         const res = await this.request<{ data?: any }>({ method: 'get', url: `/server/${serverId}/media` });
         const data = res?.data;
         return Array.isArray(data?.data) ? data.data : Array.isArray(data) ? data : [];
+    }
+
+    async listOsTemplates(serverId: string): Promise<OsTemplate[]> {
+        try {
+            const res = await this.request<{ data?: any }>({ method: 'get', url: `/server/${serverId}/templates` });
+            const raw = res?.data;
+            const list = Array.isArray(raw?.data) ? raw.data : Array.isArray(raw) ? raw : [];
+            const mapped: OsTemplate[] = [];
+            for (const item of list) {
+                if (Array.isArray(item?.templates)) {
+                    const groupName = String(item.name || item.group || 'Other');
+                    for (const t of item.templates) {
+                        const id = String(t.id ?? t.uuid ?? '').trim();
+                        if (!id) continue;
+                        mapped.push({
+                            id,
+                            name: String(t.name || t.label || `Template ${id}`),
+                            group: groupName,
+                            version: t.version ? String(t.version) : undefined,
+                            arch: t.arch ? String(t.arch) : undefined,
+                        });
+                    }
+                } else {
+                    const id = String(item?.id ?? item?.uuid ?? '').trim();
+                    if (!id) continue;
+                    mapped.push({
+                        id,
+                        name: String(item.name || item.label || `Template ${id}`),
+                        group: item.group ? String(item.group) : item.distro ? String(item.distro) : undefined,
+                        version: item.version ? String(item.version) : undefined,
+                        arch: item.arch ? String(item.arch) : undefined,
+                    });
+                }
+            }
+            return mapped;
+        } catch {
+            return [];
+        }
     }
 
     async getStorage(serverId: string): Promise<any[]> {

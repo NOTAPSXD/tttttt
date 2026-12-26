@@ -7,11 +7,34 @@ import { getAdapterForServer, getCapabilities } from "@/lib/providers";
 import { isAdmin } from "@/lib/permissions";
 import { sendEmail } from "@/lib/email";
 import { notifyUser, logAudit, providerErrorToResponse } from "@/lib/audit";
+import { z } from "@/lib/validation";
+
+const resetPasswordBodySchema = z.object({
+    password: z.string().min(8).max(72).optional(),
+}).optional();
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
     const session = await getServerSession(authOptions);
     if (!session) return new NextResponse("Unauthorized", { status: 401 });
+
+    // Optional JSON body with custom password (8-72 chars)
+    let requestedPassword: string | undefined;
+    try {
+        const raw = await req.text();
+        if (raw.trim()) {
+            const parsed = resetPasswordBodySchema.safeParse(JSON.parse(raw));
+            if (!parsed.success) {
+                return NextResponse.json(
+                    { error: "Password must be between 8 and 72 characters." },
+                    { status: 400 }
+                );
+            }
+            requestedPassword = parsed.data?.password?.trim() || undefined;
+        }
+    } catch {
+        return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    }
 
     await connectDB();
 
@@ -32,7 +55,10 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
 
     try {
         const adapter = getAdapterForServer(server);
-        const data = await adapter.resetPassword(server.providerServerId, { user: "root" });
+        const data = await adapter.resetPassword(server.providerServerId, {
+            user: "root",
+            password: requestedPassword,
+        });
         const newPassword = data.expectedPassword;
 
         const user = server.ownerId ? await User.findById(server.ownerId).lean() : null;

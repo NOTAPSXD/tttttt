@@ -98,13 +98,10 @@ const POWER_TOAST: Record<PowerAction, string> = {
     restart: "Restart request queued",
 };
 
-const REBUILD_OS_TEMPLATES = [
-    { id: "ubuntu-24.04", label: "Ubuntu 24.04 LTS" },
-    { id: "ubuntu-22.04", label: "Ubuntu 22.04 LTS" },
-    { id: "debian-12", label: "Debian 12 (Bookworm)" },
-    { id: "almalinux-9", label: "AlmaLinux 9" },
-    { id: "rocky-9", label: "Rocky Linux 9" },
-];
+import { ReinstallOsDialog } from "./ReinstallOsDialog";
+import { ChangePasswordDialog } from "./ChangePasswordDialog";
+
+const REBUILD_BUTTON_LABEL = "Reinstall OS";
 
 function extractErrorMessage(error: unknown): string {
     if (axios.isAxiosError(error)) {
@@ -302,16 +299,9 @@ export default function ServerDetailContent({
     const [action, setAction] = useState<PowerAction | null>(null);
     const [powerOffOpen, setPowerOffOpen] = useState(false);
     const [passwordOpen, setPasswordOpen] = useState(false);
-    const [resettingPassword, setResettingPassword] = useState(false);
-    const [fallbackPassword, setFallbackPassword] = useState<string | null>(null);
-    const [passwordDispatched, setPasswordDispatched] = useState(false);
 
     // Rebuild OS dialog
     const [rebuildOpen, setRebuildOpen] = useState(false);
-    const [rebuildOsId, setRebuildOsId] = useState(REBUILD_OS_TEMPLATES[0].id);
-    const [rebuildHostname, setRebuildHostname] = useState("");
-    const [rebuildPassword, setRebuildPassword] = useState("");
-    const [rebuilding, setRebuilding] = useState(false);
 
     // Logs pause toggle
     const [live,setLive] = useState(true);
@@ -562,51 +552,6 @@ export default function ServerDetailContent({
         }
     };
 
-    const resetPassword = async () => {
-        if (!window.confirm("Reset the root password for " + name + "? The current password may stop working.")) return;
-        setFallbackPassword(null);
-        setResettingPassword(true);
-        setPasswordDispatched(false);
-        setPasswordOpen(true);
-        try {
-            const {data} = await axios.post("/api/vps/" + serverId + "/reset-password");
-            setFallbackPassword(data.expectedPassword ?? null);
-            setPasswordDispatched(true);
-            toast.success("Password reset requested");
-        } catch (e) {
-            toast.error(extractErrorMessage(e));
-            setPasswordOpen(false);
-        } finally {
-            setResettingPassword(false);
-        }
-    };
-
-    const handleRebuild = async (e: React.FormEvent) => {
-        e.preventDefault();
-        if (!rebuildOsId.trim()) {
-            toast.error("Select an OS template");
-            return;
-        }
-        setRebuilding(true);
-        try {
-            await axios.post(`/api/vps/${serverId}/rebuild`, {
-                osId: rebuildOsId.trim(),
-                hostname: rebuildHostname.trim() || undefined,
-                password: rebuildPassword.trim() || undefined,
-            });
-            toast.success("OS rebuild initiated", {
-                description: "Reinstallation is in progress.",
-            });
-            setRebuildOpen(false);
-            setRebuildPassword("");
-            setTimeout(() => refresh(), 1500);
-        } catch (err) {
-            toast.error(extractErrorMessage(err));
-        } finally {
-            setRebuilding(false);
-        }
-    };
-
     const normalizedTasks: NormalizedTaskItem[] = useMemo(() => {
         return (tasksData ?? []).map((t: any, idx: number) => {
             const rawAction = String(t.action || t.type || t.name || t.reference || "Server operation");
@@ -789,10 +734,10 @@ export default function ServerDetailContent({
                                             <button
                                                 type="button"
                                                 className="ch-btn-3d"
-                                                disabled={isSuspended || resettingPassword}
-                                                onClick={resetPassword}
+                                                disabled={isSuspended}
+                                                onClick={() => setPasswordOpen(true)}
                                             >
-                                                <Lock className="h-3.5 w-3.5" /> {resettingPassword ? "Resetting..." : "Reset Password"}
+                                                <Lock className="h-3.5 w-3.5" /> Change Password
                                             </button>
                                         )}
                                         {caps.rebuild && (
@@ -802,7 +747,7 @@ export default function ServerDetailContent({
                                                 disabled={Boolean(action) || isSuspended}
                                                 onClick={() => setRebuildOpen(true)}
                                             >
-                                                <RefreshCw className="h-3.5 w-3.5" /> Rebuild OS
+                                                <RefreshCw className="h-3.5 w-3.5" /> {REBUILD_BUTTON_LABEL}
                                             </button>
                                         )}
                                     </div>
@@ -903,95 +848,23 @@ export default function ServerDetailContent({
                 loading={action === "powerOff"}
             />
 
-            {/* Rebuild OS Dialog (wired to POST /api/vps/[id]/rebuild) */}
-            <Dialog open={rebuildOpen} onOpenChange={setRebuildOpen}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Rebuild Operating System</DialogTitle>
-                        <DialogDescription>
-                            Reinstalling {name} will wipe the primary disk and deploy a fresh OS image. All existing data will be permanently lost.
-                        </DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={handleRebuild} className="space-y-4">
-                        <div className="space-y-1.5">
-                            <label className="block text-xs font-medium text-muted-foreground">OS Template</label>
-                            <Select value={rebuildOsId} onValueChange={setRebuildOsId}>
-                                <SelectTrigger className="w-full">
-                                    <SelectValue placeholder="Select OS template" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    {REBUILD_OS_TEMPLATES.map((tpl) => (
-                                        <SelectItem key={tpl.id} value={tpl.id}>
-                                            {tpl.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div className="space-y-1.5">
-                            <label className="block text-xs font-medium text-muted-foreground">
-                                Hostname (optional)
-                            </label>
-                            <Input
-                                value={rebuildHostname}
-                                onChange={(e) => setRebuildHostname(e.target.value)}
-                                placeholder={hostname}
-                            />
-                        </div>
-                        <div className="space-y-1.5">
-                            <label className="block text-xs font-medium text-muted-foreground">
-                                Root Password (optional, min 8 chars)
-                            </label>
-                            <Input
-                                type="password"
-                                value={rebuildPassword}
-                                onChange={(e) => setRebuildPassword(e.target.value)}
-                                placeholder="Leave blank for auto-generated"
-                            />
-                        </div>
-                        <DialogFooter>
-                            <Button type="button" variant="secondary" onClick={() => setRebuildOpen(false)}>
-                                Cancel
-                            </Button>
-                            <Button type="submit" variant="destructive" loading={rebuilding}>
-                                Rebuild OS
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            {/* Live OS Reinstall Dialog (wired to GET /api/vps/[id]/os-templates + POST /api/vps/[id]/rebuild) */}
+            <ReinstallOsDialog
+                open={rebuildOpen}
+                onOpenChange={setRebuildOpen}
+                serverId={serverId}
+                serverName={name}
+                defaultHostname={hostname}
+                onSuccess={() => setTimeout(() => refresh(), 1500)}
+            />
 
-            {/* Root Password Notification Dialog */}
-            <ConfirmDialog
+            {/* Change / Reset Root Password Dialog (wired to POST /api/vps/[id]/reset-password) */}
+            <ChangePasswordDialog
                 open={passwordOpen}
-                onCancel={() => { setPasswordOpen(false); setFallbackPassword(null); }}
-                onConfirm={() => { setPasswordOpen(false); setFallbackPassword(null); }}
-                title="Root Password Reset"
-                confirmLabel="Done"
-                cancelLabel="Close"
-            >
-                <div className="space-y-3 py-2 text-sm text-muted-foreground">
-                    {resettingPassword ? (
-                        <div className="flex items-center justify-center gap-2.5 py-4 text-center">
-                            <RefreshCw className="h-4 w-4 animate-spin text-primary" />
-                            <span>Requesting password rotation…</span>
-                        </div>
-                    ) : passwordDispatched ? (
-                        <div className="space-y-1 rounded-sm border border-status-running/25 bg-status-running-bg p-4 text-status-running">
-                            <p className="flex items-center gap-1.5 font-semibold">
-                                <CheckCircle2 className="h-4 w-4" /> Password Reset Requested
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                                {fallbackPassword ? <>Email unavailable. Save this password before closing.
-                                    <code className="mt-2 block select-all break-all text-sm text-foreground">{fallbackPassword}</code></>
-                                    : "Check your account email for instructions."} A restart may be required.
-                            </p>
-                        </div>
-                    ) : (
-                        <p>Initiating credential reset...</p>
-                    )}
-                </div>
-            </ConfirmDialog>
+                onOpenChange={setPasswordOpen}
+                serverId={serverId}
+                serverName={name}
+            />
         </div>
     );
 }
